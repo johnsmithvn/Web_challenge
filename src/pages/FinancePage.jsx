@@ -17,7 +17,6 @@ import RecurringScreen from '../components/finance/RecurringScreen';
 import '../styles/finance.css';
 import '../styles/skeleton.css';
 
-// 'in' (Thu định kỳ) đã gỡ — handoff cũ mang kind 'in' rơi vào nhánh bỏ qua, không mở tab chết.
 const RECURRING_SEGS = ['out', 'loan', 'card', 'lend', 'saving'];
 
 const SCREENS = [
@@ -60,12 +59,11 @@ export default function FinancePage() {
     : SCREENS.some(s => s.key === routeScreen) ? routeScreen : 'overview';
   const setScreen = useCallback((target) => navigate(`/finance/${target}`), [navigate]);
   // Trang chủ mở thẳng tab con qua navigation state (cảnh báo thẻ → tab Thẻ...).
-  // Kiểm như handoff: segment lạ làm RecurringScreen crash trắng màn.
+  // Phải kiểm: segment lạ làm RecurringScreen crash trắng màn.
   const [recurringSeg, setRecurringSeg] = useState(() =>
     (RECURRING_SEGS.includes(location.state?.recurringSeg) ? location.state.recurringSeg : 'out'));
   const [analyzeParams, setAnalyzeParams] = useState({ group: null });
   const [catsTab, setCatsTab] = useState('cats');
-  const [handoff, setHandoff] = useState(null);   // prefill từ Inbox
   const [searchQuery, setSearchQuery] = useState('');
   // Ô bên phải header để màn con portal control vào (AddScreen đặt pill hóa đơn ở đây).
   const [headerSlot, setHeaderSlot] = useState(null);
@@ -118,21 +116,6 @@ export default function FinancePage() {
     return () => window.removeEventListener('keydown', h);
   }, [navigate]);
 
-  // Nhận handoff từ Inbox (sessionStorage). location.key đổi mỗi lần điều hướng.
-  useEffect(() => {
-    const raw = sessionStorage.getItem('lh_inbox_to_finance');
-    if (!raw) return;
-    sessionStorage.removeItem('lh_inbox_to_finance');
-    try {
-      const data = JSON.parse(raw);   // { kind:'tx'|'out'|'loan'|'card', title, inboxId, amount? }
-      setHandoff(data);
-      if (data.kind === 'tx') navigate('/finance/add');
-      // Payload đến từ sessionStorage nên phải kiểm: segment lạ làm RecurringScreen
-      // tìm không ra segMeta rồi crash trắng màn.
-      else if (RECURRING_SEGS.includes(data.kind)) { navigate('/finance/recurring'); setRecurringSeg(data.kind); }
-    } catch { /* bỏ qua payload hỏng */ }
-  }, [location.key, navigate]);
-
   if (!fin.enabled) {
     return (
       <div className="finance-module finance-module--gate">
@@ -145,8 +128,7 @@ export default function FinancePage() {
   const nav = {
     screen, setScreen, go, period, periodKey, setPeriodKey, periodOptions, dataFrom: fin.dataFrom,
     recurringSeg, setRecurringSeg, analyzeParams,
-    catsTab, setCatsTab, handoff, startHandoff: setHandoff,
-    clearHandoff: () => setHandoff(null), showToast,
+    catsTab, setCatsTab, showToast,
     confirmDelete, confirmDiscard,
     searchQuery, setSearchQuery, headerSlot,
   };

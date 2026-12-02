@@ -96,7 +96,6 @@ nhau.
   khỏi mọi ô chọn lúc GHI (thêm mới, sửa giao dịch, mẫu hóa đơn) để không đếm trùng, vẫn hiện ở ô lọc.
 - Ô tiền/số nguyên sanitize về digit.
 - Ô lãi/phần trăm cho phép decimal.
-- Natural-language box dùng `parseCurrencyInput` cho amount và `matchCategory`/`NL_DICT` để đoán nhóm.
 - Shortcut không lưu amount; user nhập số mỗi lần.
 
 ## 5. Navigation và screen contract
@@ -120,8 +119,8 @@ nhau.
 
 ### Nhập nhanh và giao dịch
 
-- Keyboard `N`, natural language, shortcut và full form.
-- Form Nhập nhanh chỉ ghi **khoản chi** (nguồn, necessity, Task link, Inbox provenance khi conversion).
+- Keyboard `N`, shortcut và full form.
+- Form Nhập nhanh chỉ ghi **khoản chi** (nguồn, necessity, Task link).
   Không có chỗ ghi thu nhập tay; gửi/rút quỹ đi qua panel quỹ ở Định kỳ & Quỹ.
 - List group theo ngày, có filter/search, edit detail, tag, CSV.
 - Lọc hai tầng: chip loại luôn hiện, còn nhóm · danh mục con · khoảng ngày nằm trong popover nút
@@ -192,7 +191,7 @@ sửa/công tắc/xóa, phần mở thêm (khối ghi kỳ, form sửa, lịch s
 |---|---|
 | Date/period | `ymd`, `parseYmd`, `addDaysStr`, `daysInclusive`, `dueDateInMonth`, `daysUntilDue`, `listPeriodOptions`, `periodFromKey`, `currentMonthPeriod` |
 | Totals/comparison | `periodTotals`, `comparePeriods`, `spendingRhythm`, `groupByDate` |
-| Category | `deriveNecessity`, `matchCategory` |
+| Category | `deriveNecessity` |
 | Card/loan/bill | `cardCycle`, `cardBalance`, `cardStatementSummary`, `cardCarryOver`, `floatInterest`, `loanSchedule`, `loanCycle`, `billCycle`, `billAmountEstimate` |
 | Saving | `fundBalance`, `blendedRate`, `maturityWarn` |
 
@@ -224,12 +223,6 @@ RPC/trigger phải tự validate owner, reference, amount/period và rollback ng
 
 Transaction có `task_id`; form/detail cho chọn hoặc đổi Task. Hiện **chưa có** clickable Task chip,
 navigation mở Task hoặc báo cáo “đã chi cho Task này”. Không mô tả ba feature đó là đã triển khai.
-
-### Inbox
-
-Inbox handoff `kind=tx` hoặc `kind=out` qua `lh_inbox_to_finance`. Finance prefill và ghi
-`inbox_item_id`, sau đó Inbox item nguồn bị xóa. FK là `ON DELETE SET NULL`, nên đây là conversion
-provenance tạm chứ không phải link bền để mở ngược source.
 
 ### Tags
 

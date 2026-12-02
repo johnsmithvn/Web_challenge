@@ -20,7 +20,7 @@ import InfoTip from '../InfoTip';
 import SkeletonList from '../SkeletonList';
 import { DepositForm, MaturityForm, SavingMoveForm } from './AnalyzeScreen';
 
-// Segment cũ vẫn là hợp đồng deep link (Tổng quan, Dashboard, Inbox handoff) → loại trong hub.
+// Segment cũ vẫn là hợp đồng deep link (Tổng quan, Dashboard) → loại trong hub.
 const SEGMENTS = [
   { value: 'out', kind: 'bill' }, { value: 'loan', kind: 'loan' }, { value: 'card', kind: 'card' },
   { value: 'lend', kind: 'lend' }, { value: 'saving', kind: 'save' },
@@ -188,10 +188,9 @@ const REPEAT_OPTIONS = [
 ];
 
 /** State phẳng cho form từ một dòng DB (null → '' để input có kiểm soát). */
-function formFrom(kind, initial, nav) {
+function formFrom(kind, initial) {
   if (!initial) {
-    const name = nav.handoff?.kind === KIND_TO_SEG[kind] ? nav.handoff.title || '' : '';
-    return kind === 'save' ? { name, plan: 'monthly', auto_day: '5', lock_mode: 'soft', in_wallet: true } : { name, every: 1 };
+    return kind === 'save' ? { name: '', plan: 'monthly', auto_day: '5', lock_mode: 'soft', in_wallet: true } : { name: '', every: 1 };
   }
   const flat = Object.fromEntries(Object.entries(initial).map(([k, v]) => [k, v == null ? '' : v]));
   // `every` (số tháng một kỳ) sống trong rrule dưới DB, kéo lên thành field phẳng cho form.
@@ -262,7 +261,7 @@ function SourceModal({ kind: startKind, fin, nav, initial, focusNote = false, on
   const noteRef = useRef(null);
   const formRef = useRef(null);
   const [hasTerm, setHasTerm] = useState(() => Boolean(initial?.term_total));
-  const [f, setF] = useState(() => formFrom(startKind, initial, nav));
+  const [f, setF] = useState(() => formFrom(startKind, initial));
   const [iconOpen, setIconOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF(p => ({ ...p, [k]: e.target.value }));
@@ -271,7 +270,6 @@ function SourceModal({ kind: startKind, fin, nav, initial, focusNote = false, on
   const setDecimal = (k, maxIntegerDigits = 3, maxFractionDigits = 4) => (e) => setF(p => ({
     ...p, [k]: sanitizeDecimal(e.target.value, maxIntegerDigits, maxFractionDigits),
   }));
-  useEffect(() => { if (!editing && nav.handoff?.kind === seg) nav.clearHandoff(); }, []); // eslint-disable-line
   // "Đã gõ gì chưa" = so với ảnh chụp lúc mở form.
   const pristine = useRef();
   if (pristine.current === undefined) pristine.current = JSON.stringify(f);
@@ -281,7 +279,7 @@ function SourceModal({ kind: startKind, fin, nav, initial, focusNote = false, on
 
   const switchKind = (k) => {
     if (k === kind) return;
-    setKind(k); setF(formFrom(k, null, nav)); setHasTerm(false); setIconOpen(false);
+    setKind(k); setF(formFrom(k, null)); setHasTerm(false); setIconOpen(false);
   };
   const applyTemplate = (t) => setF(p => ({
     ...p, name: t.label, category_id: t.category_id, subcategory_id: t.subcategory_id, icon: t.icon,
@@ -1023,7 +1021,7 @@ function BillNote({ bill, onEdit }) {
 }
 
 // ── Hub: một màn cho cả 5 loại nguồn chi ──────────────────────────────────────
-// `nav.recurringSeg` (Tổng quan, Dashboard, Inbox handoff đều mở theo nó) giữ nguyên
+// `nav.recurringSeg` (Tổng quan, Dashboard đều mở theo nó) giữ nguyên
 // làm hợp đồng; ở đây nó chỉ là giá trị khởi tạo của bộ lọc.
 const SEG_TO_KIND = Object.fromEntries(SEGMENTS.map(s => [s.value, s.kind]));
 const KIND_TO_SEG = Object.fromEntries(SEGMENTS.map(s => [s.kind, s.value]));

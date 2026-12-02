@@ -3,11 +3,18 @@
 ## v6.41.0 — 2026-12-02
 
 ### Added
+- **PWA — nhấn giữ icon app → "Ghi khoản chi" (`manifest.json` `shortcuts`):** mở thẳng `/finance/add`. Cần cài app
+  (Android, Chrome / Edge desktop); iPhone không hỗ trợ.
 - **Tài chính — nhóm chi "Công việc" (`finance-categories.json`, migration
   `20261202000000_finance_work_category_v6_41_0.sql`):** tách chi vì công việc khỏi chi tự chọn cùng loại. 4 mục con:
   Du lịch · Liên hoan · Quỹ · Khác, mặc định "Phải trả". Luật
   ghi: đi vì công việc → Công việc; tự chọn → nhóm theo loại. Khoản công ty trả / hoàn lại không ghi là chi (dùng nhóm
   thu Hoàn tiền). DB nới `finance_valid_expense_category` 10 → 11 khóa, không đổi dữ liệu.
+
+### Removed
+- **Tài chính — code đoán nhóm và đường nhận từ Inbox (không còn ai gọi từ khi xóa trang Inbox 26/09):** `matchCategory`,
+  `NL_DICT`, `stripAmountWords`, state `handoff` + key `lh_inbox_to_finance` ở `FinancePage` / `AddScreen` /
+  `RecurringScreen`, kèm test của chúng. Cột `inbox_item_id` và dữ liệu cũ giữ nguyên.
 
 ## v6.40.0 — 2026-11-19
 

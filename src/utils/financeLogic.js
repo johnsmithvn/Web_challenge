@@ -345,39 +345,6 @@ function isFullCalendarMonth(range) {
     && range.to === monthEnd(d.getFullYear(), d.getMonth());
 }
 
-// ── Nhập nhanh: đoán danh mục con từ ngôn ngữ tự nhiên ───────────────────────
-// NL_DICT là HẰNG SỐ LOGIC (không phải content editable) — cùng chỗ với logic,
-// không JSON. Match đầu tiên thắng. Số tiền do parseCurrencyInput (currencyUtils)
-// lo ở tầng UI — tách ra để test khỏi đụng localStorage.
-export const NL_DICT = [
-  { re: /c[àa]\s?ph[êe]|coffee|trà sữa|trà/i,       cat: 'food',          sub: 'food.drinks' },
-  { re: /ăn sáng|ăn trưa|ăn tối|cơm|bún|phở|bữa/i,  cat: 'food',          sub: 'food.eatout' },
-  { re: /chợ|siêu thị|rau|thịt|đi chợ/i,            cat: 'food',          sub: 'food.grocery' },
-  { re: /ăn vặt|snack|bánh|kẹo/i,                    cat: 'food',          sub: 'food.snack' },
-  { re: /xăng|đổ xăng|dầu/i,                         cat: 'transport',     sub: 'transport.fuel' },
-  { re: /gửi xe|giữ xe|bãi xe/i,                     cat: 'transport',     sub: 'transport.parking' },
-  { re: /grab|taxi|xe ôm|gojek/i,                    cat: 'transport',     sub: 'transport.taxi' },
-  { re: /tiền điện|hóa đơn điện|(^|\s)điện(\s|$)/i,  cat: 'housing',       sub: 'housing.electric' },
-  { re: /tiền nước|hóa đơn nước|(^|\s)nước(\s|$)/i,  cat: 'housing',       sub: 'housing.water' },
-  { re: /internet|wifi|mạng|fpt|viettel/i,           cat: 'subscription',  sub: 'housing.internet' },
-  { re: /tiền nhà|thuê nhà|thuê phòng/i,             cat: 'housing',       sub: 'housing.rent' },
-  { re: /netflix|spotify|youtube|đăng ký|subscri/i,  cat: 'personal',      sub: 'subscription.streaming' },
-  { re: /thuốc|khám|bệnh viện|bác sĩ/i,              cat: 'health',        sub: 'health.medicine' },
-  { re: /phim|sự kiện/i,                              cat: 'personal',      sub: 'entertainment.events' },
-  { re: /game/i,                                      cat: 'personal',      sub: 'entertainment.game' },
-  { re: /du lịch/i,                                   cat: 'personal',      sub: 'entertainment.travel' },
-  { re: /quần áo|áo|giày|mua sắm|shopee|lazada/i,    cat: 'personal',      sub: 'shopping.clothes' },
-];
-
-/** Đoán {categoryId, subId} từ text. Trả null nếu không khớp luật nào. */
-export function matchCategory(text) {
-  if (!text) return null;
-  for (const rule of NL_DICT) {
-    if (rule.re.test(text)) return { categoryId: rule.cat, subId: rule.sub };
-  }
-  return null;
-}
-
 // ── Thẻ tín dụng: float & stoozing ──────────────────────────────────────────
 /**
  * Ngày chốt sao kê & đến hạn của kỳ hiện tại + số ngày float. statement_day ≠

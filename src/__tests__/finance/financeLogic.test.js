@@ -7,7 +7,6 @@
  *     tổng; còn lại = mức/ngày). Nhầm nhánh là con số sai giữa màn hình.
  *   - loanSchedule: annuity đúng công thức; lãi-only tách gốc.
  *   - billCycle / billPeriods / billPeriodForDate: chu kỳ đa tháng và ngày trả chuẩn xác.
- *   - NL_DICT / matchCategory: đoán đúng 100% taxonomy quy tắc.
  *   - floatInterest / blendedRate / fundBalance: tính lãi float và quỹ tiết kiệm.
  */
 import assert from 'node:assert/strict';
@@ -34,8 +33,6 @@ import {
   currentMonthPeriod,
   periodTotals,
   comparePeriods,
-  NL_DICT,
-  matchCategory,
   cardCycle,
   nextAnnualFee,
   cardBalance,
@@ -271,107 +268,6 @@ const cZero = comparePeriods(
   { from: '2026-06-01', to: '2026-06-30' }, { from: '2026-05-01', to: '2026-05-31' }, '2026-08-13');
 assert.equal(cZero.deltaPct, null, 'prev = 0 thì không tính được deltaPct');
 console.log('comparePeriods check: OK');
-
-/* ── 5. matchCategory & NL_DICT: kiểm thử toàn bộ 17 rules ──── */
-assert.equal(matchCategory(null), null);
-assert.equal(matchCategory(''), null);
-assert.equal(matchCategory('không liên quan abc 123'), null);
-
-// Rule 1: food / food.drinks
-assert.deepEqual(matchCategory('cà phê sữa 35k'), { categoryId: 'food', subId: 'food.drinks' });
-assert.deepEqual(matchCategory('coffee sáng'), { categoryId: 'food', subId: 'food.drinks' });
-assert.deepEqual(matchCategory('trà sữa gongcha'), { categoryId: 'food', subId: 'food.drinks' });
-assert.deepEqual(matchCategory('uống trà đá'), { categoryId: 'food', subId: 'food.drinks' });
-
-// Rule 2: food / food.eatout
-assert.deepEqual(matchCategory('ăn sáng xôi'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('ăn trưa văn phòng'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('ăn tối nhà hàng'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('cơm sườn 45k'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('bún chả'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('phở bò tái'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('bữa phụ chiều'), { categoryId: 'food', subId: 'food.eatout' });
-
-// Rule 3: food / food.grocery
-assert.deepEqual(matchCategory('đi chợ mua rau'), { categoryId: 'food', subId: 'food.grocery' });
-assert.deepEqual(matchCategory('siêu thị coopmart'), { categoryId: 'food', subId: 'food.grocery' });
-assert.deepEqual(matchCategory('mua rau củ'), { categoryId: 'food', subId: 'food.grocery' });
-assert.deepEqual(matchCategory('mua thịt bò'), { categoryId: 'food', subId: 'food.grocery' });
-
-// Rule 4: food / food.snack
-assert.deepEqual(matchCategory('ăn vặt bánh tráng'), { categoryId: 'food', subId: 'food.snack' });
-assert.deepEqual(matchCategory('snack oishi'), { categoryId: 'food', subId: 'food.snack' });
-assert.deepEqual(matchCategory('bánh ngọt'), { categoryId: 'food', subId: 'food.snack' });
-assert.deepEqual(matchCategory('kẹo dẻo'), { categoryId: 'food', subId: 'food.snack' });
-
-// Rule 5: transport / transport.fuel
-assert.deepEqual(matchCategory('đổ xăng 50k'), { categoryId: 'transport', subId: 'transport.fuel' });
-assert.deepEqual(matchCategory('thay dầu nhớt'), { categoryId: 'transport', subId: 'transport.fuel' });
-
-// Rule 6: transport / transport.parking
-assert.deepEqual(matchCategory('gửi xe máy 5k'), { categoryId: 'transport', subId: 'transport.parking' });
-assert.deepEqual(matchCategory('giữ xe ô tô'), { categoryId: 'transport', subId: 'transport.parking' });
-assert.deepEqual(matchCategory('vé bãi xe'), { categoryId: 'transport', subId: 'transport.parking' });
-
-// Rule 7: transport / transport.taxi
-assert.deepEqual(matchCategory('đi grab bike'), { categoryId: 'transport', subId: 'transport.taxi' });
-assert.deepEqual(matchCategory('taxi mai linh'), { categoryId: 'transport', subId: 'transport.taxi' });
-assert.deepEqual(matchCategory('xe ôm về nhà'), { categoryId: 'transport', subId: 'transport.taxi' });
-assert.deepEqual(matchCategory('gojek giao hàng'), { categoryId: 'transport', subId: 'transport.taxi' });
-
-// Rule 8: housing / housing.electric
-assert.deepEqual(matchCategory('tiền điện tháng 8'), { categoryId: 'housing', subId: 'housing.electric' });
-assert.deepEqual(matchCategory('hóa đơn điện'), { categoryId: 'housing', subId: 'housing.electric' });
-assert.deepEqual(matchCategory('đóng tiền điện'), { categoryId: 'housing', subId: 'housing.electric' });
-
-// Rule 9: housing / housing.water
-assert.deepEqual(matchCategory('tiền nước sinh hoạt'), { categoryId: 'housing', subId: 'housing.water' });
-assert.deepEqual(matchCategory('hóa đơn nước'), { categoryId: 'housing', subId: 'housing.water' });
-
-// Rule 10: subscription / housing.internet
-assert.deepEqual(matchCategory('cước internet'), { categoryId: 'subscription', subId: 'housing.internet' });
-assert.deepEqual(matchCategory('đóng wifi'), { categoryId: 'subscription', subId: 'housing.internet' });
-assert.deepEqual(matchCategory('cáp mạng fpt'), { categoryId: 'subscription', subId: 'housing.internet' });
-assert.deepEqual(matchCategory('gói viettel'), { categoryId: 'subscription', subId: 'housing.internet' });
-
-// Rule 11: housing / housing.rent
-assert.deepEqual(matchCategory('tiền nhà tháng này'), { categoryId: 'housing', subId: 'housing.rent' });
-assert.deepEqual(matchCategory('thuê nhà trọ'), { categoryId: 'housing', subId: 'housing.rent' });
-assert.deepEqual(matchCategory('thuê phòng'), { categoryId: 'housing', subId: 'housing.rent' });
-
-// Rule 12: personal / subscription.streaming
-assert.deepEqual(matchCategory('netflix 260k'), { categoryId: 'personal', subId: 'subscription.streaming' });
-assert.deepEqual(matchCategory('spotify tháng'), { categoryId: 'personal', subId: 'subscription.streaming' });
-assert.deepEqual(matchCategory('youtube premium'), { categoryId: 'personal', subId: 'subscription.streaming' });
-assert.deepEqual(matchCategory('đăng ký gói học'), { categoryId: 'personal', subId: 'subscription.streaming' });
-assert.deepEqual(matchCategory('subscri dịch vụ'), { categoryId: 'personal', subId: 'subscription.streaming' });
-
-// Rule 13: health / health.medicine
-assert.deepEqual(matchCategory('thuốc hạ sốt'), { categoryId: 'health', subId: 'health.medicine' });
-assert.deepEqual(matchCategory('khám tổng quát'), { categoryId: 'health', subId: 'health.medicine' });
-assert.deepEqual(matchCategory('viện phí bệnh viện'), { categoryId: 'health', subId: 'health.medicine' });
-assert.deepEqual(matchCategory('tiền bác sĩ'), { categoryId: 'health', subId: 'health.medicine' });
-
-// Rule 14: personal / entertainment.events
-assert.deepEqual(matchCategory('vé xem phim'), { categoryId: 'personal', subId: 'entertainment.events' });
-assert.deepEqual(matchCategory('vé sự kiện âm nhạc'), { categoryId: 'personal', subId: 'entertainment.events' });
-
-// Rule 15: personal / entertainment.game
-assert.deepEqual(matchCategory('nạp game steam'), { categoryId: 'personal', subId: 'entertainment.game' });
-
-// Rule 16: personal / entertainment.travel
-assert.deepEqual(matchCategory('đi du lịch hè'), { categoryId: 'personal', subId: 'entertainment.travel' });
-
-// Rule 17: personal / shopping.clothes
-assert.deepEqual(matchCategory('mua quần áo'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('áo sơ mi'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('giày thể thao'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('mua sắm cuối tuần'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('đơn shopee'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('sale lazada'), { categoryId: 'personal', subId: 'shopping.clothes' });
-
-assert.equal(NL_DICT.length, 17, 'đủ 17 rules phân loại tự nhiên');
-console.log('matchCategory check: OK');
 
 /* ── 7. Thẻ tín dụng & Float ───────────────────────────────── */
 const cc = cardCycle({ statement_day: 5, due_day: 25 }, '2026-08-13');
@@ -956,49 +852,6 @@ assert.equal(billCycle(billYearly, '2026-07-05').thisMonth, false);
 assert.deepEqual(billPeriods(billSemi, '2026-07', 3), ['2026-07', '2026-01', '2025-07']);
 assert.deepEqual(billPeriods(billYearly, '2026-01', 3), ['2026-01', '2025-01', '2024-01']);
 console.log('multi-cycle recurring bills matrix check: OK');
-
-/* ── 26. Khả năng nhận diện ngữ cảnh tiếng Việt thực tế (matchCategory) ── */
-// Đồ uống
-assert.deepEqual(matchCategory('mua trà sữa toco'), { categoryId: 'food', subId: 'food.drinks' });
-assert.deepEqual(matchCategory('highlands coffee'), { categoryId: 'food', subId: 'food.drinks' });
-assert.deepEqual(matchCategory('uống ca phe sáng'), { categoryId: 'food', subId: 'food.drinks' });
-
-// Ăn uống hàng quán
-assert.deepEqual(matchCategory('ăn phở tái lăn'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('bún chả hà nội'), { categoryId: 'food', subId: 'food.eatout' });
-assert.deepEqual(matchCategory('bữa tối gia đình'), { categoryId: 'food', subId: 'food.eatout' });
-
-// Mua sắm thực phẩm
-assert.deepEqual(matchCategory('đi siêu thị coopmart'), { categoryId: 'food', subId: 'food.grocery' });
-assert.deepEqual(matchCategory('mua rau thịt cá'), { categoryId: 'food', subId: 'food.grocery' });
-
-// Di chuyển & xe cộ
-assert.deepEqual(matchCategory('đổ xăng 50k'), { categoryId: 'transport', subId: 'transport.fuel' });
-assert.deepEqual(matchCategory('vé gửi xe máy'), { categoryId: 'transport', subId: 'transport.parking' });
-assert.deepEqual(matchCategory('đi grab về nhà'), { categoryId: 'transport', subId: 'transport.taxi' });
-
-// Sinh hoạt & điện nước mạng
-assert.deepEqual(matchCategory('đóng tiền điện tháng 8'), { categoryId: 'housing', subId: 'housing.electric' });
-assert.deepEqual(matchCategory('hóa đơn nước sinh hoạt'), { categoryId: 'housing', subId: 'housing.water' });
-assert.deepEqual(matchCategory('nạp mạng viettel 4g'), { categoryId: 'subscription', subId: 'housing.internet' });
-assert.deepEqual(matchCategory('tiền thuê nhà tháng 8'), { categoryId: 'housing', subId: 'housing.rent' });
-
-// Giải trí, streaming, công nghệ, mua sắm
-assert.deepEqual(matchCategory('netflix gói 4k'), { categoryId: 'personal', subId: 'subscription.streaming' });
-assert.deepEqual(matchCategory('mua game steam sale'), { categoryId: 'personal', subId: 'entertainment.game' });
-assert.deepEqual(matchCategory('vé xem phim rạp cgv'), { categoryId: 'personal', subId: 'entertainment.events' });
-assert.deepEqual(matchCategory('mua đồ shopee'), { categoryId: 'personal', subId: 'shopping.clothes' });
-assert.deepEqual(matchCategory('chuyến du lịch đà lạt'), { categoryId: 'personal', subId: 'entertainment.travel' });
-
-// Y tế & sức khỏe
-assert.deepEqual(matchCategory('mua thuốc cảm cúm'), { categoryId: 'health', subId: 'health.medicine' });
-assert.deepEqual(matchCategory('khám răng nha khoa'), { categoryId: 'health', subId: 'health.medicine' });
-
-// Không khớp
-assert.equal(matchCategory('chuyển tiền cho mẹ'), null);
-assert.equal(matchCategory(''), null);
-assert.equal(matchCategory(null), null);
-console.log('comprehensive natural language matching check: OK');
 
 /* ── 27. So sánh kỳ chi tiêu nâng cao (comparePeriods) ──────── */
 // Trường hợp 1: Tháng đang chạy (running month) -> So cùng cửa sổ ngày!

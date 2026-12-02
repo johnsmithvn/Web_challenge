@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 // Auto-K và tỷ giá USD đã bỏ (2026-10-11): ô tiền gõ số nào lưu số đó, chỉ nhân khi
 // có chữ chỉ độ lớn (k, nghìn, triệu, tr, củ…). Parser không còn đọc localStorage.
 const {
-  groupDigits, parseCurrencyInput, sanitizeDecimal, sanitizeDigits, sanitizeSignedDigits, stripAmountWords, formatVND,
+  groupDigits, parseCurrencyInput, sanitizeDecimal, sanitizeDigits, sanitizeSignedDigits, formatVND,
 } = await import('../../utils/currencyUtils.js');
 
 /* Số âm cho dòng trừ tiền trong chi tiết món (hoàn lại, chia đôi) — chỉ `-` đứng đầu */
@@ -39,20 +39,6 @@ assert.equal(groupDigits(null), '');
 // thì gõ lần thứ hai vào ô tiền là số bị nhân lên.
 assert.equal(sanitizeDigits(groupDigits('45000')), '45000');
 assert.equal(sanitizeDigits(groupDigits('1234567')), '1234567');
-
-/* stripAmountWords — bóc số + chữ chỉ độ lớn, giữ lại phần làm tiêu đề */
-assert.equal(stripAmountWords('nước ép 45k'), 'nước ép');
-assert.equal(stripAmountWords('xăng 50 nghìn'), 'xăng');   // bug cũ: ra "xăng nghìn"
-assert.equal(stripAmountWords('netflix 260k'), 'netflix');
-assert.equal(stripAmountWords('vé máy bay 2.5 triệu'), 'vé máy bay');
-assert.equal(stripAmountWords('tiền nhà 3tr'), 'tiền nhà');
-assert.equal(stripAmountWords('lì xì 1 củ'), 'lì xì');
-// ⚠️ Bất biến: chữ chỉ độ lớn CHỈ bóc khi không dính vào từ khác. Không có
-//    lookahead `(?![\p{L}])` thì "cu"/"tr" ăn vào giữa chữ và tiêu đề thành rác.
-assert.equal(stripAmountWords('2 cuốn sách 90k'), 'cuốn sách');
-assert.equal(stripAmountWords('1 trứng'), 'trứng');
-assert.equal(stripAmountWords('cà phê'), 'cà phê');        // không có số thì giữ nguyên
-assert.equal(stripAmountWords(''), '');
 
 /* parseCurrencyInput — chỉ nhân khi có chữ chỉ độ lớn TƯỜNG MINH */
 assert.equal(parseCurrencyInput('50k'), 50000);
@@ -99,13 +85,6 @@ assert.equal(parseCurrencyInput('1,234,567'), 1234567, 'dấu phẩy ngăn cách
 assert.equal(parseCurrencyInput('1.234.567'), 1234567, 'dấu chấm ngăn cách hàng nghìn');
 assert.equal(parseCurrencyInput('0'), 0);
 assert.equal(parseCurrencyInput('text khong co so'), 0);
-
-/* stripAmountWords đa dạng */
-assert.equal(stripAmountWords('cơm tấm 35k'), 'cơm tấm');
-assert.equal(stripAmountWords('mua cafe 25 ngàn'), 'mua cafe');
-assert.equal(stripAmountWords('tiền trọ 3.5 triệu'), 'tiền trọ');
-assert.equal(stripAmountWords('tiền thưởng 10tr'), 'tiền thưởng');
-assert.equal(stripAmountWords('mượn 2 củ'), 'mượn');
 
 console.log('currency input tests passed');
 

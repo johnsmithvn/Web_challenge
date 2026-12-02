@@ -277,7 +277,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 
 ### Điều hướng & Bố cục
 - `overview`: Tổng quan + Báo cáo gộp một trang, dùng chung bộ chọn kỳ Tháng/Quý/Năm (cảnh báo, chỉ số, nhịp chi, khoản lớn nhất, quỹ tiết kiệm, rồi các thẻ Báo cáo). `/finance/report` và `?view=stats` chuyển về đây.
-- `add`: Nhập nhanh **khoản chi** bằng form, câu tự nhiên hoặc shortcut (gửi/rút quỹ nằm ở `recurring`). Finance chỉ
+- `add`: Nhập nhanh **khoản chi** bằng form hoặc shortcut (gửi/rút quỹ nằm ở `recurring`). Finance chỉ
   theo dõi chi: không có chỗ ghi thu nhập tay; khoản thu chỉ còn lãi cho vay và giao dịch thu cũ.
 - `list`: Danh sách giao dịch với thanh Toolbar hợp nhất (`.fin-list__toolbar`), ô tìm kiếm ghim trên Header (tìm không dấu trong ghi chú, mô tả, nơi nhận, tên món, nhóm, danh mục con, nguồn tiền — trong kỳ đang chọn), bộ lọc đa cấp `FilterPop` (nhóm cha, danh mục con, khoảng ngày), xuất CSV.
 - `recurring`: **Định kỳ & Quỹ** (hóa đơn, khoản vay, thẻ tín dụng, cho vay và Quỹ tiết kiệm). Giao diện Hub hợp nhất (v6.23) với:
@@ -500,6 +500,7 @@ Plan: [`PLAN_CHON.md`](PLAN_CHON.md). Auth-only. Sidebar → Chốn (điện tho
   loại (file Drive riêng tư) → nút chọn tay Audio / Video, chỉ hiện ở link chính của bài và khi đang soạn.
 - `GlobalAudioPlayer`: tiếp tục phát khi đổi page.
 - Manifest + service worker cung cấp install metadata/cache cơ bản và Task notification best-effort.
+- Nhấn giữ icon app đã cài (Android; chuột phải trên desktop) → "Ghi khoản chi" mở thẳng `/finance/add`.
 
 ## 10. FX Lab (`/fx-lab`)
 

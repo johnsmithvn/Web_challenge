@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUserTasks } from '../../hooks/useUserTasks';
-import { groupDigits, parseCurrencyInput, sanitizeDigits, sanitizeSignedDigits, stripAmountWords } from '../../utils/currencyUtils';
-import { matchCategory, deriveNecessity, cardBalance, billAmountEstimate, billCycle, billSettled, itemSuggestions } from '../../utils/financeLogic';
+import { groupDigits, parseCurrencyInput, sanitizeDigits, sanitizeSignedDigits } from '../../utils/currencyUtils';
+import { deriveNecessity, cardBalance, billAmountEstimate, billCycle, billSettled, itemSuggestions } from '../../utils/financeLogic';
 import {
   money, catInfo, subLabel, pickableSubs, NECESSITY_META, TaskPicker, FinanceIcon, DateField,
   ItemQtyStepper, ItemNameInput,
@@ -106,21 +106,6 @@ export default function AddScreen({ fin, nav }) {
       shortcutInputRef.current.focus();
     }
   }, [expandedShortcutId]);
-
-  // Handoff từ Inbox (bảo toàn an toàn)
-  useEffect(() => {
-    if (nav.handoff?.kind !== 'tx') return;
-    const text = nav.handoff.title || '';
-    if (text) {
-      setNote(stripAmountWords(text) || text);
-      const guess = matchCategory(text);
-      setCategoryId(guess ? guess.categoryId : 'other');
-      setSubId(guess ? guess.subId : 'other.unclassified');
-    }
-    const amountFromText = parseCurrencyInput(text);
-    if (nav.handoff.amount) setAmount(String(nav.handoff.amount));
-    else if (amountFromText) setAmount(String(amountFromText));
-  }, [nav.handoff]);
 
   const expenseGroup = cats.expenseGroups.find(group => group.key === categoryId);
   const parsedAmount = parseCurrencyInput(amount);
@@ -238,7 +223,6 @@ export default function AddScreen({ fin, nav }) {
           qty: Math.max(1, Number(item.qty) || 1),
           price: parseCurrencyInput(item.price) || 0,
         })),
-      inbox_item_id: nav.handoff?.kind === 'tx' ? nav.handoff.inboxId : null,
       task_id: taskId,
       bill_id: pendingBillId || null,
       bill_period: pendingBillPeriod || null,
@@ -252,13 +236,6 @@ export default function AddScreen({ fin, nav }) {
 
     showUndoToast(`Đã ghi ${note.trim() || subLabel(subId, cats) || catInfo(categoryId, cats).label} · ${money(parsedAmount)}`, tx.id);
 
-    if (nav.handoff?.kind === 'tx' && nav.handoff.inboxId) {
-      try {
-        const { supabase } = await import('../../lib/supabase');
-        await supabase.from('collections').delete().eq('id', nav.handoff.inboxId);
-      } catch { /* best-effort handoff cleanup */ }
-    }
-    nav.clearHandoff();
     reset();
   };
 

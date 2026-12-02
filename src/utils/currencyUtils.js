@@ -39,32 +39,12 @@ export function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN').format(amount) + '₫';
 }
 
-/**
- * Chữ chỉ độ lớn mà người Việt gõ sau số tiền. NGUỒN DUY NHẤT — cả
- * `parseCurrencyInput` (để nhân) và `stripAmountWords` (để bóc khỏi tiêu đề) đều
- * đọc từ đây, nên không có đường lệch nhau.
- */
+/** Chữ chỉ độ lớn mà người Việt gõ sau số tiền. */
 const MAGNITUDE = {
   k: 1e3, nghìn: 1e3, nghin: 1e3, ngàn: 1e3, ngan: 1e3,
   m: 1e6, triệu: 1e6, trieu: 1e6, tr: 1e6, củ: 1e6, cu: 1e6,
 };
 const MAGNITUDE_ALT = Object.keys(MAGNITUDE).sort((a, b) => b.length - a.length).join('|');
-
-/**
- * Bóc số tiền + chữ chỉ độ lớn khỏi câu gõ tự nhiên, để phần còn lại làm tiêu đề:
- * "xăng 50 nghìn" → "xăng", "netflix 260k" → "netflix".
- *
- * `(?![\p{L}])` là phần KHÔNG ĐƯỢC BỎ: chữ chỉ độ lớn chỉ bóc khi nó không dính
- * vào một từ khác. Thiếu nó thì "2 cuốn sách" → "ốn sách" (khớp `cu`) và
- * "1 trứng" → "ứng" (khớp `tr`). `\b` không cứu được vì chữ Việt có dấu không
- * phải `\w` nên chỗ nào cũng thành boundary.
- */
-export function stripAmountWords(text) {
-  return String(text ?? '')
-    .replace(new RegExp(`\\d[\\d.,]*\\s*(?:${MAGNITUDE_ALT})?(?![\\p{L}])`, 'giu'), '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 /**
  * Chuyển chuỗi nhập liệu của người dùng thành số nguyên VND — gõ số nào lưu số đó,
