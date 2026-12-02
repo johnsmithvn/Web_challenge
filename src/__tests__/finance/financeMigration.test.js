@@ -221,14 +221,16 @@ assert.doesNotMatch(add + list + recurring, /subs \|\| \[\]\)\.filter\(s(ub)? =>
  * lỗi CHECK; hoặc ngược lại, DB nhận một khóa mà template không có nhãn, select
  * Danh mục không có option khớp nên trình duyệt hiện option đầu tiên trong khi
  * state giữ khóa cũ. v6.11.0 hạ 11 khóa xuống 10 (shopping → personal, bỏ
- * entertainment) nên phải khóa cả hai đầu lại.
+ * entertainment); v6.41.0 thêm `work` (Công việc) thành 11. Test đọc migration
+ * MỚI NHẤT định nghĩa hàm — đổi tập khóa lần sau thì trỏ sang file đó.
  */
-const taxonomySql = readFileSync(new URL('../../../data/migration_v6.11.0_finance_taxonomy.sql', import.meta.url), 'utf8');
+const taxonomySql = readFileSync(new URL('../../../supabase/migrations/20261202000000_finance_work_category_v6_41_0.sql', import.meta.url), 'utf8');
 const validCats = [...taxonomySql
   .match(/CREATE OR REPLACE FUNCTION finance_valid_expense_category[\s\S]*?ARRAY\[([\s\S]*?)\]/)[1]
   .matchAll(/'([^']+)'/g)].map(match => match[1]);
 
-assert.equal(validCats.length, 10, 'v6.11.0 chốt 10 nhóm cha chi');
+assert.equal(validCats.length, 11, 'v6.41.0 chốt 11 nhóm cha chi');
+assert.ok(validCats.includes('work'), 'nhóm Công việc phải có trong tập khóa DB nhận');
 assert.ok(!validCats.includes('shopping') && !validCats.includes('entertainment'),
   'shopping/entertainment phải biến mất khỏi tập khóa hợp lệ');
 assert.deepEqual(cats.expenseGroups.map(group => group.key).sort(), [...validCats].sort(),

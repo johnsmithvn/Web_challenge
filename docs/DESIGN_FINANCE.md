@@ -71,7 +71,7 @@ chưa được user chấp thuận.
 
 ## 4. Taxonomy và input
 
-`src/data/finance-categories.json` là taxonomy mặc định: 10 nhóm chi, 7 nhóm thu, subcategory và mức
+`src/data/finance-categories.json` là taxonomy mặc định: 11 nhóm chi, 7 nhóm thu, subcategory và mức
 cần thiết. Parent key là tập đóng để constraint/budget/report ổn định. User chỉ override presentation
 và subcategory hợp lệ; không tạo parent tùy ý.
 

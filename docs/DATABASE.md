@@ -78,7 +78,7 @@ auth.users
 | `finance_saving_goals` | Quỹ tiết kiệm và chính sách khóa. `is_default` = quỹ **Tích lũy chung** (v6.31.0): nơi gửi không thuộc mục tiêu nào vào đây, app tạo khi lưu nơi gửi đầu tiên chọn "Tích lũy chung"; unique index `finance_goals_one_default` giữ tối đa 1 quỹ mặc định **đang mở** mỗi user |
 | `finance_deposits` | Nơi gửi thuộc quỹ (`fund_id NOT NULL` — không có nơi gửi "không quỹ"); đáo hạn suy ra từ kỳ hạn (`term` luôn theo tháng). Tích lũy An Gia (v6.31.0): `initial_amount` (gửi lần đầu X) + `monthly_amount` (góp Y mỗi tháng, ngày góp = ngày gửi) đi cặp, có kỳ hạn; `amount` vẫn là số đang gửi thật, tăng theo mỗi lần góp. Đã góp đủ chưa = `amount` ≥ X + Y × số kỳ đã tới hạn (`anGiaPlan`), không dựa vào giao dịch vì giao dịch quỹ không ghi sổ nào |
 | `finance_shortcuts` | Mẫu nhập nhanh, không giữ số tiền cố định. `recent_amounts` (tối đa 3) là các mức đã dùng, hiện thành nút bấm-là-ghi khi mở shortcut. Đã cân nhắc thêm cột `default_amount` để bấm một cái ghi luôn và **bỏ** — xem mục "Đã thử rồi bỏ" trong CHANGELOG |
-| `finance_category_overrides` | Nhãn/màu/icon/subcategory tùy biến theo user (10 nhóm chi chính) |
+| `finance_category_overrides` | Nhãn/màu/icon/subcategory tùy biến theo user (11 nhóm chi chính) |
 | `finance_transaction_tags` | Giao dịch ↔ Tag |
 
 Đã drop ở v6.22.0 (`migration_v6.22.0_finance_drop_income_budgets.sql`): `finance_income_rules` (Thu định kỳ), `finance_budgets` (Hạn mức) và RPC `finance_receive_income`. Cột `finance_transactions.income_rule_id` vẫn còn nhưng bị CHECK `finance_tx_income_rule_retired` ép NULL; `income_period` giữ làm dấu vết cho giao dịch thu cũ. Không drop hai cột vì Postgres sẽ xóa theo các CHECK nhiều cột dùng chung với hóa đơn/vay/thẻ/quỹ.
@@ -291,6 +291,7 @@ Snapshot đã tồn tại là bất biến. Schema change mới phải dùng mig
 28. `supabase/migrations/20261119010000_trips_v6_39_0.sql` — Chuyến đi (Chốn giai đoạn 2)
 29. `supabase/migrations/20261125000000_finance_card_prepay_v6_40_0.sql` — cho `finance_pay_card_statement` trả trước
     kỳ thẻ đang mở (nút "Trả sớm dư nợ"). Chỉ thay thân hàm, idempotent.
+30. `supabase/migrations/20261202000000_finance_work_category_v6_41_0.sql` — thêm nhóm chi `work` (Công việc)
 
 Dọn dẹp bảng cũ (tùy chọn):
 - `data/drop_incubator_tables.sql` (gỡ bỏ các bảng `intention_*` của phân hệ Ươm mầm đã ngưng phát triển).

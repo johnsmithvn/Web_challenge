@@ -6,7 +6,7 @@
   "necessityByCat": {
     "food": "want", "transport": "want", "housing": "must", "personal": "want",
     "subscription": "want", "health": "want", "family": "want",
-    "social": "want", "finance": "must", "other": "want"
+    "social": "want", "work": "must", "finance": "must", "other": "want"
   },
   "expenseGroups": [
     { "key": "food", "label": "Ăn uống", "icon": "bowlFood", "color": "#e2a94e", "nature": "variable", "subs": [
@@ -68,6 +68,12 @@
       { "key": "social.visit", "label": "Thăm hỏi & ốm đau", "necessity": "want" },
       { "key": "social.gift", "label": "Quà tặng", "necessity": "want" },
       { "key": "social.lucky", "label": "Lì xì", "necessity": "want" }
+    ] },
+    { "key": "work", "label": "Công việc", "icon": "buildings", "color": "#d9825b", "nature": "variable", "subs": [
+      { "key": "work.trip", "label": "Du lịch", "necessity": "must" },
+      { "key": "work.party", "label": "Liên hoan", "necessity": "must" },
+      { "key": "work.fund", "label": "Quỹ", "necessity": "must" },
+      { "key": "work.other", "label": "Khác", "necessity": "must" }
     ] },
     { "key": "finance", "label": "Tài chính & Nợ", "icon": "bank", "color": "#9184d9", "nature": "fixed", "subs": [
       { "key": "finance.installment", "label": "Trả góp", "necessity": "must" },

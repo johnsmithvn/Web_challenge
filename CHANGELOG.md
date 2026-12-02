@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v6.41.0 — 2026-12-02
+
+### Added
+- **Tài chính — nhóm chi "Công việc" (`finance-categories.json`, migration
+  `20261202000000_finance_work_category_v6_41_0.sql`):** tách chi vì công việc khỏi chi tự chọn cùng loại. 4 mục con:
+  Du lịch · Liên hoan · Quỹ · Khác, mặc định "Phải trả". Luật
+  ghi: đi vì công việc → Công việc; tự chọn → nhóm theo loại. Khoản công ty trả / hoàn lại không ghi là chi (dùng nhóm
+  thu Hoàn tiền). DB nới `finance_valid_expense_category` 10 → 11 khóa, không đổi dữ liệu.
+
 ## v6.40.0 — 2026-11-19
 
 ### Added

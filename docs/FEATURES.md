@@ -291,7 +291,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   - Quỹ không còn màn riêng: bấm dòng quỹ để xổ các sổ con (ngày đáo hạn, lãi suất, phần kỳ hạn đã trôi). Panel quỹ: Góp tiền / Rút ra (khóa kỳ hạn → yêu cầu chờ 48 giờ), Thêm sổ, Xóa quỹ, lãi khi đáo hạn, lãi bình quân, sổ gần đáo hạn, phân bổ ngân hàng. Panel sổ: Xử lý đáo hạn, Sửa / Xóa sổ (hộp thoại), Mở lại sổ đã tất toán. Lọc Quỹ hiện dải tổng mọi sổ (đang gửi, lãi khi đến hạn, lãi bình quân, để dành tháng này, phân bổ). Cảnh báo sổ đáo hạn ở trang chủ chọn sẵn sổ đó.
   - Thêm / Sửa nguồn chi trong một hộp thoại chung; quỹ tiết kiệm tạo/sửa tại đây gồm cả khóa khi rút (mềm / kỳ hạn + ngày mở / ngoài app) và "tiền còn ở tài khoản thường".
   - Chưa có đổi tháng: mọi kỳ tính theo hôm nay.
-- `cats`: Taxonomy chi (10 nhóm chuẩn) / thu và override label/màu/icon/subcategory.
+- `cats`: Taxonomy chi (11 nhóm chuẩn) / thu và override label/màu/icon/subcategory.
 
 ### Hành vi chính
 - **Mức độ thiết yếu 2 cấp (2-tier necessity):** Phân loại chi tiêu thành **Thiết yếu** (`need`) và **Linh hoạt / Mong muốn** (`want`).
