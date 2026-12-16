@@ -1,5 +1,5 @@
 /**
- * placeLogic.js — logic thuần của module Chốn (docs/PLAN_CHON.md §4).
+ * placeLogic.js — logic thuần của module Chốn (test: src/__tests__/core/placeLogic.test.js).
  *
  * Không Supabase, không React, không import JSON (danh mục loại chốn nằm ở src/data/place-kinds.json,
  * test đối chiếu id hai bên). Một chốn (`place`) là dòng `places` kèm `place_sources` và `place_visits`

@@ -1296,7 +1296,6 @@ export default function ReportScreen({ fin, nav, lead, footer }) {
                 })}
               </div>
               <div className="fin-report__mgr-footer">
-                <span className="fin-report__mgr-hint">Kéo thẻ trên trang để đổi thứ tự</span>
                 <button
                   type="button"
                   className="fin-report__mgr-done"

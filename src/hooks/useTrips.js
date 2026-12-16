@@ -5,7 +5,7 @@ import { logger } from '../utils/logger';
 
 /**
  * useTrips — data owner Chuyến đi của module Chốn (bảng trips, trip_options, trip_places; RPC choose_trip_option).
- * Thiết kế: docs/PLAN_CHON.md §3.2. Auth-only.
+ * Auth-only. Bảng + RPC: docs/DATABASE.md "Chốn".
  *
  * Mỗi chuyến mang `trip_options[]`, `trip_places[]` và `prep_task` ({ id, title, due_date, completed } | null — việc
  * cha "Chuẩn bị …" bên Nhiệm vụ). Việc con của nó (danh sách chuẩn bị đã đẩy) đọc bằng useUserTasks().getSubtasks.

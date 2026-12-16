@@ -9,7 +9,7 @@ Chỉ giữ việc còn mở. Việc đã hoàn thành xem [`CHANGELOG.md`](../C
 
 Code đã xong, agent không tự kiểm chứng được — tick theo lời user.
 
-- [ ] **Chốn G2 — Chuyến đi** (v6.39.0 + vá v6.40.0): user duyệt theo `PLAN_CHON.md` trước khi mở việc mới
+- [ ] **Chốn G2 — Chuyến đi** (v6.39.0 + vá v6.40.0): user duyệt theo `FEATURES.md` §8b trước khi mở việc mới
   cho Chốn.
 - [ ] Chạy `migration_v6.9.0_finance_rule_detach.sql` trên hosted (nếu chưa), rồi smoke tay bốn nút xóa quy
   tắc (hóa đơn, thu nhập, khoản vay, thẻ).
@@ -51,12 +51,12 @@ Code đã xong, agent không tự kiểm chứng được — tick theo lời us
 
 ## 5. Chốn — follow-up (ngoài phạm vi G1/G2)
 
-Chi tiết ở `PLAN_CHON.md` §10. Chỉ mở sau khi G2 được duyệt.
+Chỉ mở sau khi G2 được duyệt.
 
 - [ ] Hoàn thành task "Đi …" bên Nhiệm vụ thì mở màn thắp đèn của chốn đó (đụng `TasksPage`).
 - [ ] Chốn trên Trang chủ (`components/dashboard/HomeDashboard.jsx`, có từ v6.22.0).
 - Chỉ khi có nhu cầu thật: geocoding địa chỉ → toạ độ (cần dịch vụ ngoài), chia sẻ chốn cho người khác.
-  Tự lấy tiêu đề/ảnh từ link TikTok/FB: **không làm** (quyết định #2).
+  Tự lấy tiêu đề/ảnh từ link TikTok/FB: **không làm** (cần API server; chỉ đọc link Google Maps đầy đủ ở client).
 
 ## 6. Vault follow-up
 

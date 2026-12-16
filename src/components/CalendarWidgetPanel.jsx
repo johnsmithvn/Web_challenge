@@ -262,7 +262,6 @@ export default function CalendarWidgetPanel({
                 </button>
               ))}
             </div>
-            <span className="tk-ut-hint">Bấm một ngày để mở chế độ xem Ngày.</span>
           </div>
 
           <div className="tk-ut-sec is-cals">

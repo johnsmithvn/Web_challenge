@@ -77,16 +77,12 @@ export default function TaskQuickAdd({ open, status = 'todo', today, onClose, on
           }}
         />
         <div className="tk-qa__chips">
-          {parsed.chips.length ? (
-            parsed.chips.map((c, i) => (
-              <span key={i} className="tk-qa__chip">
-                <AppIcon name={c.ic} size={12} />
-                {c.n}
-              </span>
-            ))
-          ) : (
-            <span className="tk-qa__hint">Gõ hoặc bấm nhanh bên dưới để đặt hạn, giờ, ưu tiên</span>
-          )}
+          {parsed.chips.map((c, i) => (
+            <span key={i} className="tk-qa__chip">
+              <AppIcon name={c.ic} size={12} />
+              {c.n}
+            </span>
+          ))}
         </div>
         <div className="tk-qa__toks">
           {TOKENS.map((t) => (

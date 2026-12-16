@@ -5,7 +5,7 @@ import { logger } from '../utils/logger';
 
 /**
  * usePlaces — data owner của module Chốn (bảng places, place_sources, place_visits; RPC light_place).
- * Thiết kế: docs/PLAN_CHON.md §5. Auth-only.
+ * Auth-only. Bảng + RPC: docs/DATABASE.md "Chốn".
  *
  * Mỗi chốn mang `place_sources[]`, `place_visits[]` và `plan_task` ({ id, title, due_date, due_time, completed } | null —
  * việc "Đi …" bên Nhiệm vụ). Trạng thái Muốn đến / Đã đến suy ra bằng placeLogic.placeState.

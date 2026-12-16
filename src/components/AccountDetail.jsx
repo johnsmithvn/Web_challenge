@@ -1329,7 +1329,6 @@ function CodeSheet({ codes, editing, accountId, revealed, onReveal, copied, onCo
               </button>
             ))}
           </div>
-          <div className="acc-codes__hint">Click a code to mark it used — it is logged below.</div>
         </>
       )}
 

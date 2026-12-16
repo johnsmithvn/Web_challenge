@@ -24,7 +24,7 @@ const FinancePage       = lazy(() => import('./pages/FinancePage'));
 const AccountsPage      = lazy(() => import('./pages/AccountsPage'));
 const SettingsPage      = lazy(() => import('./pages/SettingsPage'));
 const BodyPage          = lazy(() => import('./pages/BodyPage'));
-// Chốn: nơi muốn đến & nơi đã qua (docs/PLAN_CHON.md)
+// Chốn: nơi muốn đến & nơi đã qua (docs/FEATURES.md §8b)
 const ChonPage          = lazy(() => import('./pages/ChonPage'));
 // FX Lab (sidebar → Khác): xem trước hiệu ứng / kịch bản nền trang Nhiệm vụ
 const FxLabPage         = lazy(() => import('./pages/FxLabPage'));

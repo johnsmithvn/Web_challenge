@@ -340,7 +340,12 @@ export default function TaskKanbanView({
             {elf && <ElfColumnDecor />}
             <div className="tk-col__head">
               <span className="tk-col__dot" style={{ background: c.color, boxShadow: `0 0 12px ${c.color}` }} />
-              <span className="tk-col__title">{c.label}</span>
+              <span
+                className="tk-col__title"
+                title={c.key === 'done' && timeFilter !== 'custom' ? 'Việc xong trong 30 ngày gần nhất. Xem cũ hơn: Chọn ngày' : undefined}
+              >
+                {c.label}
+              </span>
               <span className="tk-col__count">{c.tasks.length}</span>
               <span className="tk-col__spacer" />
               <button

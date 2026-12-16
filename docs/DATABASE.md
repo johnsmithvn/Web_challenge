@@ -145,7 +145,9 @@ Chi tiết: [`DESIGN_ACCOUNT_VAULT.md`](DESIGN_ACCOUNT_VAULT.md).
 
 ### Chốn (nơi muốn đến & đã qua) — 6 bảng (v6.38.0 + v6.39.0)
 
-Thiết kế: [`PLAN_CHON.md`](PLAN_CHON.md). Own-row RLS 4 policy / bảng, grant chỉ `authenticated`.
+Own-row RLS 4 policy / bảng, grant chỉ `authenticated`. `place_sources` cố ý **không** có CHECK "phải có ít nhất
+một trường": `collection_id` bị `SET NULL` khi xoá bài Kiến thức, CHECK đó sẽ chặn luôn việc xoá bài — app tự kiểm
+khi lưu (link, tác giả hoặc lời trích).
 
 | Table | Vai trò | Ràng buộc đáng chú ý |
 |---|---|---|

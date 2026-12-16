@@ -11,7 +11,21 @@
   ghi: đi vì công việc → Công việc; tự chọn → nhóm theo loại. Khoản công ty trả / hoàn lại không ghi là chi (dùng nhóm
   thu Hoàn tiền). DB nới `finance_valid_expense_category` 10 → 11 khóa, không đổi dữ liệu.
 
+### Changed
+- **Nhiệm vụ — popup lọc khoảng ngày (`DateRangePopover`, `tasks-aurora.css`):** 10 khoảng nhanh tiếng Anh (Today …
+  This year) chuyển thành cột bên trái (mobile ≤480px: hàng cuộn ngang trên đầu); bấm khoảng nhanh thì lịch nhảy tới
+  tháng đó; bỏ dòng gợi ý "Bấm ngày đầu, rồi ngày cuối"; Cancel / Apply. Thanh tháng của mọi lịch popover (`MonthGrid`)
+  thống nhất ‹ Tháng › với nút 30px; bỏ biến thể `nav="left"`.
+- **Nhiệm vụ — tooltip giải thích cột Xong chỉ tải việc xong 30 ngày gần nhất** (pill "Tất cả" và tiêu đề cột Xong Kanban).
+
 ### Removed
+- **Tài liệu — `docs/PLAN_BODY_NGAN_HA.md` (904 dòng) và `docs/PLAN_CHON.md` (318 dòng):** plan của các đợt đã làm xong.
+  Phần còn dùng đã chuyển sang `DESIGN.md` (Body: nguồn token là `body.css`, quy tắc `color-mix`, việc đã chốt không
+  làm; Chốn: Leaflet tải lười, không `react-leaflet`), `DATABASE.md` (lý do `place_sources` không có CHECK), `TASKS.md`;
+  comment trong code trỏ sang tài liệu hiện hành. Comment trong 2 migration Chốn giữ nguyên (migration bất biến).
+- **Dòng hướng dẫn thao tác trong app (kèm CSS chỉ chúng dùng):** Lịch Ngày ("Kéo việc sang lịch…", "kéo vào lịch để
+  dời sang hôm nay"), bảng Lịch & sự kiện, Thêm nhanh (gợi ý đã có trong placeholder), Body bản đồ cơ, Báo cáo Tài chính
+  (sắp xếp thẻ), Knowledge (đồ thị sao, Quản lý chủ đề), Tài khoản (mã dự phòng, nhóm). Gợi ý phím tắt giữ nguyên.
 - **Tài chính — code đoán nhóm và đường nhận từ Inbox (không còn ai gọi từ khi xóa trang Inbox 26/09):** `matchCategory`,
   `NL_DICT`, `stripAmountWords`, state `handoff` + key `lh_inbox_to_finance` ở `FinancePage` / `AddScreen` /
   `RecurringScreen`, kèm test của chúng. Cột `inbox_item_id` và dữ liệu cũ giữ nguyên.

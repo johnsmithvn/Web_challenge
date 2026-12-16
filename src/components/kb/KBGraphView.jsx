@@ -263,8 +263,6 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
             ))}
           </div>
         </div>
-
-        <div className="kb-graph__overlay-bl">Bấm một sao để xem · bấm lần nữa để bỏ chọn</div>
       </div>
 
       <aside className="kb-graph__aside">

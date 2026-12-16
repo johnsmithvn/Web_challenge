@@ -271,14 +271,7 @@
   border-top: 1px solid #F0EFEB;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-.fin-report__mgr-hint {
-  font-family: 'Be Vietnam Pro', sans-serif;
-  font-size: 11.5px;
-  font-weight: 400;
-  color: #8A8A84;
+  justify-content: flex-end;
 }
 
 .fin-report__mgr-done {
@@ -2207,7 +2200,7 @@
   color: var(--n-txt2);
 }
 [data-theme="dark"] .fin-report :is(.fin-report__step-btn, .fin-report__mgr-heading, .fin-report__mgr-name,
-  .fin-report__mgr-size, .fin-report__mgr-hint, .fin-report__card-sub, .fin-report__card-unit,
+  .fin-report__mgr-size, .fin-report__card-sub, .fin-report__card-unit,
   .fin-report__rank-chevron, .fin-report__rank-sub-count, .fin-report__rank-sub-pct, .fin-report__empty-hint,
   .fin-report__dow-name, .fin-report__treemap-legend-item, .fin-report__pareto-label, .fin-report__hist-label,
   .fin-report__mobile-sub, .fin-report__mobile-drag, .fin-report__mobile-name, .fin-report__diff-table th,

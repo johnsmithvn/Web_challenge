@@ -84,9 +84,6 @@ export default function KBTopicModal({ onClose, topics, counts, currentId, onSee
               <h2 className="kb-modal__title">Quản lý chủ đề</h2>
               <span className="kb-badge-soft">{topics.length} / {MAX_TOPICS}</span>
             </div>
-            {topics.length > 1 && (
-              <p className="kb-modal__sub">Kéo <span className="kb-tm__grip-hint">⋮⋮</span> để đổi thứ tự. Bấm vào tên hoặc mô tả để sửa ngay tại chỗ.</p>
-            )}
           </div>
           <button className="kb-btn-ghost kb-btn-ghost--small" onClick={onClose}>Đóng <kbd className="kb-kbd">Esc</kbd></button>
         </header>

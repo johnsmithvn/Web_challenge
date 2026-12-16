@@ -446,9 +446,6 @@ export default function CalendarDayView({
           </button>
         )}
       </div>
-      {!isMobile && onRescheduleTask && (
-        <span className="tk-dv-uns__help">Kéo việc sang lịch bên trái để xếp giờ. Kéo ngược về đây để bỏ giờ.</span>
-      )}
       {shownUnscheduled.map((t, i) => {
         const m = taskCardModel(t, todayStr);
         const pr = PRIORITY_LABELS[m.priority] || PRIORITY_LABELS[0];
@@ -466,7 +463,6 @@ export default function CalendarDayView({
             <div className="tk-dv-uns__sub">
               <span className="tk-dv-cap">QUÁ HẠN</span>
               <span className="tk-dv-uns__count is-late">{overdueCount}</span>
-              {onRescheduleTask && <span className="tk-dv-uns__subhint">kéo vào lịch để dời sang hôm nay</span>}
             </div>
           )}
           <div

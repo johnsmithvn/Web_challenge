@@ -96,38 +96,20 @@
 .tk-dp-nav {
   display: flex;
   align-items: center;
-}
-
-.tk-dp-nav.is-center {
   justify-content: space-between;
 }
 
-.tk-dp-nav.is-left {
-  gap: 2px;
-}
-
-.tk-dp-nav.is-left .tk-dp-title {
-  flex: 1;
-  padding-left: 4px;
-}
-
 .tk-dp-navbtn {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  background: transparent;
+  background: var(--tk-pp-soft);
   color: var(--tk-text-sub);
   cursor: pointer;
-}
-
-.tk-dp-nav.is-left .tk-dp-navbtn {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
 }
 
 .tk-dp-navbtn:hover {

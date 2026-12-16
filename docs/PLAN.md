@@ -16,7 +16,7 @@ PLAN chỉ giữ thứ tự roadmap hiện tại. Checklist có thể chạy n�
 | 5 | Knowledge PKM, Lịch 5 chế độ, Chủ đề + Sổ lệnh | **XONG** (v6.16.0 → v6.36.0) |
 | 6 | Nhiệm vụ: khung giờ, việc con, nền trời + FX Lab, menu thao tác | **XONG** (v6.17.0 → v6.40.0) |
 | 7 | Body + Trang chủ dashboard; Body giao diện Ngân hà | **XONG** (v6.22.0, v6.37.0) |
-| 8 | Chốn: G1 lõi + G2 Chuyến đi ([`PLAN_CHON.md`](PLAN_CHON.md)) | G1 xong; **G2 chờ user duyệt** |
+| 8 | Chốn: G1 lõi + G2 Chuyến đi ([`FEATURES.md`](FEATURES.md) §8b) | G1 xong; **G2 chờ user duyệt** |
 | 9 | Vault UX security: inactivity auto-lock, clipboard clear, TOTP | Follow-up |
 | 10 | Task model và refactor UI lớn | Icebox; cần quyết định riêng |
 

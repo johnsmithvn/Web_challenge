@@ -4,7 +4,7 @@
    ══════════════════════════════════════════════════════════════════════════════ */
 
 /* Ngân hà: :root = sáng (Bình minh pastel), [data-theme="dark"] = tối (đêm sao, kính mờ).
-   Bảng đầy đủ + vai trò từng token: docs/PLAN_BODY_NGAN_HA.md §3 · DESIGN.md "Body (Ngân hà)". */
+   Vai trò từng nhóm token: DESIGN.md "Body (Ngân hà)". */
 :root {
   --body-bg: #F5F3FF;
   --body-shell-bg: rgba(90, 85, 224, 0.06);
@@ -3765,29 +3765,6 @@
   pointer-events: none;
 }
 
-.body-atlas-hint {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 2;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--body-card-border);
-  border-radius: 999px;
-  background: var(--body-card-raised);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font: 500 12px/1 var(--body-font);
-  color: var(--body-text-sub);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.body-atlas-hint > svg {
-  color: var(--body-accent);
-}
-
 .body-atlas-legend {
   position: absolute;
   left: 0;
@@ -4459,12 +4436,6 @@
   .body-atlas-fig.is-front .body-fig-side:nth-child(2),
   .body-atlas-fig.is-back .body-fig-side:nth-child(1) {
     display: none;
-  }
-
-  .body-atlas-hint {
-    height: 28px;
-    padding: 0 10px;
-    font-size: 11.5px;
   }
 
   .body-atlas-platform {

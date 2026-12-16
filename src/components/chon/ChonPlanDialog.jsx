@@ -5,7 +5,7 @@ import { toDateStr } from '../../utils/dateUtils';
 
 /**
  * Hẹn ngày đi một chốn → việc "Đi <tên chốn>" bên Nhiệm vụ (hạn = ngày chọn, giờ tuỳ chọn).
- * useUserTasks chỉ mount khi hộp này mở (docs/PLAN_CHON.md §5) để trang Chốn không tải cả danh sách việc
+ * useUserTasks chỉ mount khi hộp này mở để trang Chốn không tải cả danh sách việc
  * lúc vào. Đang có hẹn chưa xong → DỜI việc đó (updateTask, giữ tên user có thể đã sửa), không tạo việc trùng;
  * chưa hẹn / hẹn cũ đã xong → tạo việc mới.
  *

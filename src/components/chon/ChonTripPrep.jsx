@@ -6,7 +6,7 @@ import { addPrepItem, prepProgress, prepDueDate } from '../../utils/tripLogic';
 import { shortDay } from '../../utils/placeLogic';
 
 /**
- * "Chuẩn bị" của chuyến (mockup 2E). Một nguồn sự thật mỗi lúc (docs/PLAN_CHON.md §3.2):
+ * "Chuẩn bị" của chuyến (mockup 2E). Một nguồn sự thật mỗi lúc (docs/DATABASE.md `trips`):
  *  - chưa đẩy: danh sách nằm ở trips.prep_items, tích / thêm / xoá ngay tại đây;
  *  - "Đẩy sang Nhiệm vụ": tạo việc cha "Chuẩn bị <chuyến>" (hạn = trước ngày đi một ngày) + việc con cho mục chưa
  *    xong, lưu prep_task_id, xoá prep_items. Sau đó chỉ hiện tiến độ đọc từ Nhiệm vụ; tích ở bên đó.

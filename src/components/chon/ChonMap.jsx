@@ -4,7 +4,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { hasCoords, placeState, clusterByGrid, distanceM, formatDistance, routeUrl } from '../../utils/placeLogic';
 
 /**
- * Bản đồ Chốn — Leaflet + OpenStreetMap (docs/PLAN_CHON.md quyết định #1).
+ * Bản đồ Chốn — Leaflet + OpenStreetMap (DESIGN.md "Chốn").
  * Leaflet tải lười (dynamic import) khi bản đồ hiện lần đầu, không vào chunk chính.
  * Ghim là divIcon HTML của app: muốn đến = đèn tắt (viền), đã đến = đèn sáng. Màu tối của nền
  * bản đồ do CSS (chon.css) — tile OSM gốc là bản sáng.

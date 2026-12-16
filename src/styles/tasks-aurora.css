@@ -2703,11 +2703,6 @@
   border-radius: 50%;
 }
 
-.tk-ut-hint {
-  font: 400 11.5px/1.4 'Be Vietnam Pro', sans-serif;
-  color: var(--tk-label);
-}
-
 /* Lịch hiển thị trên bảng: chấm màu · tên · số ngày · công tắc */
 .tk-ut-cal-row {
   height: 36px;
@@ -4171,7 +4166,21 @@
   background: var(--tk-opt-on);
 }
 
-/* Lọc khoảng ngày: nhãn khoảng + 4 khoảng nhanh + gợi ý ở chân */
+/* Lọc khoảng ngày: cột khoảng nhanh bên trái + (nhãn khoảng · lịch · chân) bên phải.
+   Mobile: khoảng nhanh thành hàng cuộn ngang trên đầu, popover giữ rộng 256px. */
+.tk-datepick.tk-rangepick {
+  width: auto;
+  flex-direction: row;
+  gap: 10px;
+}
+
+.tk-rp-main {
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .tk-rp-head {
   height: 30px;
   padding: 0 9px;
@@ -4196,18 +4205,22 @@
 }
 
 .tk-rp-quick {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 96px;
+  padding-right: 10px;
+  border-right: 1px solid var(--tk-divider);
+  display: flex;
+  flex-direction: column;
   gap: 3px;
 }
 
 .tk-rp-chip {
-  height: 26px;
-  padding: 0;
+  flex: none;
+  height: 28px;
+  padding: 0 9px;
   border: none;
   border-radius: 7px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
   background: var(--tk-pp-soft);
   color: var(--tk-text-main);
   font: 500 11.5px/1 'Be Vietnam Pro', sans-serif;
@@ -4224,14 +4237,25 @@
   color: var(--tk-sel-fg);
 }
 
-.tk-rp-hint {
-  margin-right: auto;
-  font: 400 11px/1 'Be Vietnam Pro', sans-serif;
-  color: var(--tk-label);
-}
+@media (max-width: 480px) {
+  .tk-datepick.tk-rangepick {
+    width: 256px;
+    flex-direction: column;
+    gap: 8px;
+  }
 
-.tk-rp-hint + .tk-dp-btn {
-  padding: 0 9px;
+  .tk-rp-main {
+    width: auto;
+  }
+
+  .tk-rp-quick {
+    width: auto;
+    padding: 0 0 2px;
+    border-right: none;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
 
 .tk-btn-primary {
@@ -4365,11 +4389,6 @@
   border: 1px solid var(--tk-pr-chip-bd);
   color: var(--tk-accent);
   font: 600 12px/1 'Be Vietnam Pro', sans-serif;
-}
-
-.tk-qa__hint {
-  font: 400 12px/1 'Be Vietnam Pro', sans-serif;
-  color: var(--tk-text-mute);
 }
 
 .tk-qa__toks {
@@ -4849,12 +4868,6 @@
   color: var(--tk-text-sub);
 }
 
-.tk-dv-uns__help {
-  font: 400 12px/1.45 'Be Vietnam Pro', sans-serif;
-  color: var(--tk-text-mute);
-  text-wrap: pretty;
-}
-
 /* Nhóm "Quá hạn" trong khung Chưa xếp giờ (hạn từ hôm trước, kể cả có giờ) */
 .tk-dv-uns__sub {
   display: flex;
@@ -4868,11 +4881,6 @@
 
 .tk-dv-uns__count.is-late {
   color: var(--tk-ks-late-fg);
-}
-
-.tk-dv-uns__subhint {
-  font: 400 11.5px/1.3 'Be Vietnam Pro', sans-serif;
-  color: var(--tk-text-mute);
 }
 
 .tk-dv-uns__empty {

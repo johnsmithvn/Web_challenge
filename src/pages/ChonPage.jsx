@@ -46,7 +46,7 @@ const shareFromQuery = (search) => {
 const isTyping = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 
 /**
- * Chốn — nơi muốn đến & nơi đã qua (docs/PLAN_CHON.md, mockup 2A–2D). Auth-only.
+ * Chốn — nơi muốn đến & nơi đã qua (docs/FEATURES.md §8b, mockup 2A–2D). Auth-only.
  * Route /chon (danh sách + bản đồ), /chon/:placeId (chi tiết, Back của điện thoại chạy đúng) và
  * /chon/trip/:tripId (Chuyến đi, mockup 2E). Lớp nổi render qua ChonLayer (portal) để không bị tab đáy che.
  * Chia sẻ Android (manifest share_target) mở /chon?share=1&title=&text=&url= → form Lưu chốn điền sẵn.

@@ -27,7 +27,6 @@ Tài chính (Finance), Body (thể hình & sức khoẻ), Chốn (nơi muốn đ
 | Bảng, quan hệ, RLS, RPC, migration | [`docs/DATABASE.md`](DATABASE.md) |
 | Hành vi đang chạy của từng tính năng | [`docs/FEATURES.md`](FEATURES.md) |
 | Hướng dẫn chuyên sâu Không gian Tri thức PKM | [`docs/MODULE_KNOWLEDGE.md`](MODULE_KNOWLEDGE.md) |
-| Plan + quyết định module Chốn / giao diện Body | [`docs/PLAN_CHON.md`](PLAN_CHON.md) · [`docs/PLAN_BODY_NGAN_HA.md`](PLAN_BODY_NGAN_HA.md) |
 | Hiệu ứng, vật bay, kịch bản trang Nhiệm vụ | [`docs/TASK_EFFECTS_SCENARIOS.md`](TASK_EFFECTS_SCENARIOS.md) |
 | Việc còn mở | [`docs/TASKS.md`](TASKS.md) |
 | Thứ tự roadmap | [`docs/PLAN.md`](PLAN.md) |
@@ -67,7 +66,7 @@ route sẽ mở Landing Page.
 - **Finance:** `useFinance` giữ state cho toàn module; báo cáo luôn tính lại từ giao dịch theo kỳ.
   Giao dịch có thể gắn Task.
 - **Chốn:** `usePlaces` / `useTrips`; hẹn ngày đi tạo Task qua `useUserTasks`; chốt lựa chọn của chuyến đi
-  (RPC `choose_trip_option`) có thể ghi luôn giao dịch Finance. Chi tiết: [`PLAN_CHON.md`](PLAN_CHON.md).
+  (RPC `choose_trip_option`) có thể ghi luôn giao dịch Finance.
 - **Vault:** chỉ đọc `vault_config` trước unlock. Passphrase mở DEK trong memory; sau đó mới query và
   giải mã `accounts`. Lock, sign-out, đổi user hoặc reload xóa key/plaintext khỏi state. Ghi cả item
   dùng `updated_at` làm revision chống ghi đè giữa tab/device.

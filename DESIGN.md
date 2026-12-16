@@ -1476,8 +1476,8 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
 
 ### Chốn (Đèn lồng) — `.chon-*` (`chon.css`)
 
-Module "nơi muốn đến & nơi đã qua". Mockup: canvas "Sổ Địa Điểm · 2 hướng", Hướng 2 (2A–2D); plan
-[`docs/PLAN_CHON.md`](docs/PLAN_CHON.md). Contract scoped trên `.chon-page` — hệ token scoped thứ năm (sau Vault, Finance
+Module "nơi muốn đến & nơi đã qua". Mockup: canvas "Sổ Địa Điểm · 2 hướng", Hướng 2 (2A–2D) + 2E (Chuyến đi); hành vi
+ở [`docs/FEATURES.md`](docs/FEATURES.md) §8b. Contract scoped trên `.chon-page` — hệ token scoped thứ năm (sau Vault, Finance
 Nocturne, Dashboard, Knowledge).
 
 - **Nền**: `<SkyBackground calm />` + `--sky-base` như Knowledge. Không backdrop-filter; lớp nổi (sheet, ngăn chi tiết,
@@ -1515,7 +1515,8 @@ Nocturne, Dashboard, Knowledge).
   cái A/B/C; cột "Đang nghiêng về" tô nhẹ màu đèn + nhãn, "Đã chốt" tô `--chon-kind-outing`. Gồm = chấm đặc xanh, Chưa
   gồm = vòng đỏ (khác hình, không chỉ khác màu). Ngày trong chuyến là trục dọc chấm tròn viền đèn. Trạng thái chuyến
   `.chon-pill--status.is-{planning,booked,done,cancelled}` (chấm + chữ).
-- **Bản đồ** (`ChonMap.jsx`, Leaflet + OpenStreetMap): tile gốc sáng, tối dùng `--chon-tile-filter` (đảo màu kéo về xanh
+- **Bản đồ** (`ChonMap.jsx`, Leaflet + OpenStreetMap; không dùng `react-leaflet`, Leaflet tải lười bằng `import()` nên không
+  vào chunk chính; "Chỉ đường" mở Google Maps): tile gốc sáng, tối dùng `--chon-tile-filter` (đảo màu kéo về xanh
   đêm), sáng ngả giấy nhẹ; ghim `divIcon` HTML theo token; nút nổi `--chon-bar`; ghi công © OpenStreetMap luôn hiện.
   Bong bóng cụm `.chon-cluster` 46px tô đặc màu đèn, số đậm `--chon-on-lamp`, quầng sáng (mockup 2A); cả cụm đã đến
   thêm vòng viền. Thẻ cụm `.chon-cpop` (popup Leaflet, nền `--chon-pop`): dòng khu vực · bán kính, danh sách chấm đèn,
@@ -1530,7 +1531,7 @@ Nocturne, Dashboard, Knowledge).
 
 ### Body (Ngân hà) — `.body-*` (`body.css`)
 
-Plan + bảng token đầy đủ: [`docs/PLAN_BODY_NGAN_HA.md`](docs/PLAN_BODY_NGAN_HA.md); mockup `design/body-ngan-ha/`.
+Giá trị token (sáng / tối): đầu `src/styles/body.css` là nguồn duy nhất; mockup `design/body-ngan-ha/`.
 Tối = đêm sao (kính mờ, chữ sáng); sáng = "Bình minh" pastel. `:root` là sáng, `[data-theme="dark"]` là tối.
 
 - **Nền**: `<SkyBackground calm />` như Knowledge. Màn tập (`.body-ls`) phủ `--body-overlay` + `blur(12px)` (desktop)
@@ -1566,6 +1567,10 @@ Tối = đêm sao (kính mờ, chữ sáng); sáng = "Bình minh" pastel. `:root
 - **Hình cơ thể 2D**: `MuscleAnatomy2D` + `muscleFigureFills({ mode, … })` (`workoutLogic.js`) dùng chung cho Bản đồ cơ,
   Thư viện, chi tiết bài; dữ liệu hình `src/data/body-muscle-figure.json` lấy từ `react-body-highlighter` v2.0.5 (MIT).
   Bản đồ cơ: desktop hai mặt, điện thoại một mặt + nút Lật mặt.
+- **Màu có alpha từ token**: không nối chuỗi kiểu `c + '24'` (hỏng với `var(--x)`); dùng
+  `color-mix(in srgb, var(--x) 14%, transparent)`. SVG tô màu token qua `style={{ fill, stroke }}`.
+- **Đã chốt không làm**: nền động riêng cho Body (muốn thì đi qua `/fx-lab`, RULES §15), thanh điều hướng dọc của
+  mockup, bố cục 3 cột cho Bản đồ cơ. Quay lại hình 3D thì lập plan riêng.
 - **Breakpoint**: điện thoại ≤840px — giữ cấu trúc mobile cũ (header + chip tab, thẻ xếp dọc, bottom sheet, thanh nút
   đáy), chỉ đổi lớp áo.
 
@@ -1671,8 +1676,9 @@ Bật Giảm chuyển động (Cài đặt) thì tắt mọi chuyển động n�
   row-bg|seg-on|seg-off|mute|sw-off}` khai báo ở 4 khối (tối, sáng, Rừng tiên sáng/tối); số dương/âm lớn dùng
   `--tk-font-display` × `--tk-ds`.
 - Popover đổi ngày giờ / lọc khoảng ngày (`.tk-datepick`, `.tk-dp-*`, `.tk-rp-*`): rộng 256px, ô 38px (Bắt đầu /
-  Kết thúc), lịch 29px có ngày âm (`MonthGrid` nav `center` = ‹ Tháng ›, `left` = Tháng ‹ ›; `joined` nối liền khoảng),
-  chân có vạch chia; nền ô mềm `--tk-pp-soft`. Khung `.tk-popover` + lịch tháng nằm ở `date-popover.css` (dùng chung):
+  Kết thúc), lịch 29px có ngày âm (`MonthGrid`: ‹ Tháng › tên tháng giữa, nút 30px hai bên; `joined` nối liền khoảng),
+  chân có vạch chia; nền ô mềm `--tk-pp-soft`. Lọc khoảng ngày (`.tk-rangepick`, nhãn tiếng Anh, không dòng gợi ý):
+  cột 10 khoảng nhanh 96px bên trái + khối lịch 236px; ≤480px khoảng nhanh thành hàng cuộn ngang trên đầu, rộng 256px. Khung `.tk-popover` + lịch tháng nằm ở `date-popover.css` (dùng chung):
   `DatePopover` (chọn một ngày, bấm là chọn) là lịch của ô ngày Finance — Finance map `--tk-*` sang `--n-*` ở `.fin-datepop`.
 
 ## Do's and Don'ts

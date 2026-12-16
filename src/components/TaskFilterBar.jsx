@@ -52,7 +52,7 @@ export default function TaskFilterBar({
             onFilter('custom');
           }}
           onClose={() => setPop(null)}
-          style={{ position: 'fixed', top: `${pop.y}px`, left: `${Math.min(pop.x, window.innerWidth - 276)}px` }}
+          style={{ position: 'fixed', top: `${pop.y}px`, left: `${Math.max(8, Math.min(pop.x, window.innerWidth - (window.innerWidth <= 480 ? 276 : 372)))}px` }}
         />
       )}
 
@@ -63,6 +63,7 @@ export default function TaskFilterBar({
             key={f.id}
             type="button"
             onClick={() => onFilter(f.id)}
+            title={f.id === 'all' ? 'Mọi việc chưa xong + việc xong trong 30 ngày gần nhất. Xem việc xong cũ hơn: Chọn ngày' : undefined}
             className={`tk-filter-pill${filter === f.id ? ' tk-filter-pill--active' : ''}`}
           >
             {f.label}

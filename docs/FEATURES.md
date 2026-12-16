@@ -171,7 +171,7 @@ Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và 
   (rê chuột xem trước khoảng; bấm trước Bắt đầu = Bắt đầu mới, bấm trùng = Kết thúc cùng ngày, lưu như 1 ngày); nút ◎
   ở chân điền hôm nay vào ô đang chọn; ✕ "Bỏ hạn" xoá hết, ✕ "Bỏ ngày kết thúc" chỉ
   bỏ ngày cuối; "Thêm giờ" mở dòng giờ bắt đầu → kết thúc (1 ngày có cả 2 giờ = khối giờ cùng ngày). Lưu mờ khi
-  chưa đổi. Lọc khoảng ngày: 4 khoảng nhanh + "Bấm ngày đầu, rồi ngày cuối".
+  chưa đổi. Lọc khoảng ngày: 10 khoảng nhanh (Today … This year) + bấm ngày đầu rồi ngày cuối trên lịch.
 - Phụ đề hàng điều hướng: Tuần "Bính Ngọ · N việc có giờ, M cả ngày", Tháng "Bính Ngọ · N việc có hạn".
 
 ### Bảng Lịch & sự kiện (`CalendarWidgetPanel`)
@@ -439,7 +439,7 @@ Module quản lý toàn diện thể trạng và rèn luyện thể chất, tuâ
 
 ## 8b. Chốn — nơi muốn đến & nơi đã qua (`/chon`)
 
-Plan: [`PLAN_CHON.md`](PLAN_CHON.md). Auth-only. Sidebar → Chốn (điện thoại: menu Thêm).
+Auth-only. Sidebar → Chốn (điện thoại: menu Thêm).
 
 - **Vòng đời:** Muốn đến → **Thắp đèn** (đã đến) → cảm nhận. Không có cột trạng thái: chốn có ít nhất một lần ghé là
   Đã đến. Ghé lại nhiều lần được ("Thắp thêm một lần"), mỗi lần một dòng lịch sử.

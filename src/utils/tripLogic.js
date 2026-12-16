@@ -1,5 +1,5 @@
 /**
- * tripLogic.js — logic thuần của Chuyến đi trong module Chốn (docs/PLAN_CHON.md §3.2, mockup 2E).
+ * tripLogic.js — logic thuần của Chuyến đi trong module Chốn (mockup 2E).
  * Không Supabase, không React. Một chuyến (`trip`) là dòng `trips` kèm `trip_options[]` và `trip_places[]`
  * do usePlaces nạp.
  */

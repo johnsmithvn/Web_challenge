@@ -87,11 +87,11 @@ const monthOf = (v) => new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1
 /**
  * Lưới tháng (CN đầu tuần) có ngày âm dưới mỗi ô. `cellState(v)` → { sel, inRange, edge: 'a'|'b', off }
  * (off = ngày không chọn được, vd sau mốc `max`).
- * nav 'center' = ‹ Tháng › (popover đổi hạn) · 'left' = Tháng ‹ › (popover lọc khoảng ngày) như mockup.
+ * Thanh tháng: ‹ Tháng › (tên tháng giữa, 2 nút hai bên).
  * joined: ô trong khoảng nối liền (bo 2 đầu khoảng) — popover đổi hạn.
  * onHover(v | null): ngày đang rê chuột, để xem trước khoảng.
  */
-function MonthGrid({ month, setMonth, cellState, onPick, onHover, nav = 'center', joined = false }) {
+function MonthGrid({ month, setMonth, cellState, onPick, onHover, joined = false }) {
   const todayStr = toDateStr();
   const Y = month.getFullYear();
   const M = month.getMonth();
@@ -100,22 +100,16 @@ function MonthGrid({ month, setMonth, cellState, onPick, onHover, nav = 'center'
   const cells = [];
   for (let i = 0; i < first; i++) cells.push(null);
   for (let d = 1; d <= nd; d++) cells.push(d);
-  const prev = (
-    <button type="button" className="tk-dp-navbtn" onClick={() => setMonth(new Date(Y, M - 1, 1))} aria-label="Tháng trước">
-      <AppIcon name="caretLeft" size={12} />
-    </button>
-  );
-  const next = (
-    <button type="button" className="tk-dp-navbtn" onClick={() => setMonth(new Date(Y, M + 1, 1))} aria-label="Tháng sau">
-      <AppIcon name="caretRight" size={12} />
-    </button>
-  );
-  const title = <span className="tk-dp-title">Tháng {M + 1}, {Y}</span>;
-
   return (
     <>
-      <div className={`tk-dp-nav is-${nav}`}>
-        {nav === 'center' ? <>{prev}{title}{next}</> : <>{title}{prev}{next}</>}
+      <div className="tk-dp-nav">
+        <button type="button" className="tk-dp-navbtn" onClick={() => setMonth(new Date(Y, M - 1, 1))} aria-label="Tháng trước">
+          <AppIcon name="caretLeft" size={14} />
+        </button>
+        <span className="tk-dp-title">Tháng {M + 1}, {Y}</span>
+        <button type="button" className="tk-dp-navbtn" onClick={() => setMonth(new Date(Y, M + 1, 1))} aria-label="Tháng sau">
+          <AppIcon name="caretRight" size={14} />
+        </button>
       </div>
       <div className={`tk-dp-grid${joined ? ' is-joined' : ''}`} onMouseLeave={onHover && (() => onHover(null))}>
         {DOW_SHORT.map((d, i) => (
@@ -355,7 +349,7 @@ export function TaskDatePickerPopover({ task, onSave, onClose, style }) {
   );
 }
 
-/** Lọc theo khoảng ngày (mockup): nhãn khoảng · 4 khoảng nhanh · lịch có ngày âm · "Bấm ngày đầu, rồi ngày cuối". */
+/** Lọc theo khoảng ngày: cột khoảng nhanh bên trái (mobile: hàng cuộn ngang trên đầu) · nhãn khoảng · lịch có ngày âm. */
 export function DateRangePopover({ initialFrom, initialTo, onApply, onClose, style }) {
   const ref = useRef(null);
   usePopoverShell(ref, onClose);
@@ -366,23 +360,31 @@ export function DateRangePopover({ initialFrom, initialTo, onApply, onClose, sty
 
   const now = new Date();
   const dow = now.getDay();
-  const dom = now.getDate();
-  const lastDom = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const Y = now.getFullYear();
+  const M = now.getMonth();
+  const day = (n) => shiftStr(todayStr, n);
+  const ymd = (y, m, d) => toDateStr(new Date(y, m, d));
   const quick = [
-    ['Hôm nay', 0, 0],
-    ['Tuần này', -dow, 6 - dow],
-    ['Tuần sau', 7 - dow, 13 - dow],
-    ['Tháng này', 1 - dom, lastDom - dom],
-  ].map(([label, x, y]) => ({ label, a: shiftStr(todayStr, x), b: shiftStr(todayStr, y) }));
+    ['Today', todayStr, todayStr],
+    ['Yesterday', day(-1), day(-1)],
+    ['This week', day(-dow), day(6 - dow)],
+    ['Last week', day(-dow - 7), day(-dow - 1)],
+    ['Next week', day(7 - dow), day(13 - dow)],
+    ['This month', ymd(Y, M, 1), ymd(Y, M + 1, 0)],
+    ['Last month', ymd(Y, M - 1, 1), ymd(Y, M, 0)],
+    ['Next month', ymd(Y, M + 1, 1), ymd(Y, M + 2, 0)],
+    ['Last 30 days', day(-29), todayStr],
+    ['This year', ymd(Y, 0, 1), ymd(Y, 11, 31)],
+  ].map(([label, a, b]) => ({ label, a, b }));
 
   const pick = (v) => {
     if (!rg.a || rg.b) setRg({ a: v, b: null });
     else setRg(v < rg.a ? { a: v, b: rg.a } : { a: rg.a, b: v });
   };
   const label = !rg.a
-    ? 'Chọn khoảng ngày'
+    ? 'Pick a range'
     : !rg.b
-    ? `${shortDM(rg.a)} → chọn ngày cuối`
+    ? `${shortDM(rg.a)} → …`
     : rg.a === rg.b
     ? shortDM(rg.a)
     : `${shortDM(rg.a)} → ${shortDM(rg.b)}`;
@@ -393,11 +395,7 @@ export function DateRangePopover({ initialFrom, initialTo, onApply, onClose, sty
   };
 
   return (
-    <div ref={ref} className="tk-popover tk-datepick" style={style} onClick={(e) => e.stopPropagation()}>
-      <div className="tk-rp-head">
-        <AppIcon name="calendar" size={13} className="tk-rp-head__ic" />
-        <span className="tk-rp-head__lbl">{label}</span>
-      </div>
+    <div ref={ref} className="tk-popover tk-datepick tk-rangepick" style={style} onClick={(e) => e.stopPropagation()}>
       <div className="tk-rp-quick">
         {quick.map((q) => (
           <button
@@ -405,26 +403,33 @@ export function DateRangePopover({ initialFrom, initialTo, onApply, onClose, sty
             type="button"
             title={`${shortDM(q.a)} – ${shortDM(q.b)}`}
             className={`tk-rp-chip${rg.a === q.a && rg.b === q.b ? ' is-on' : ''}`}
-            onClick={() => setRg({ a: q.a, b: q.b })}
+            onClick={() => {
+              setRg({ a: q.a, b: q.b });
+              setMonth(monthOf(q.a));
+            }}
           >
             {q.label}
           </button>
         ))}
       </div>
-      <MonthGrid
-        month={month}
-        setMonth={setMonth}
-        nav="left"
-        cellState={(v) => ({ sel: v === rg.a || v === rg.b, inRange: !!(rg.a && rg.b && v > rg.a && v < rg.b) })}
-        onPick={pick}
-      />
-      <div className="tk-dp-foot">
-        <span className="tk-rp-hint">Bấm ngày đầu, rồi ngày cuối</span>
-        <button type="button" className="tk-dp-btn" onClick={onClose}>Huỷ</button>
-        <button type="button" className={`tk-dp-save${rg.a ? '' : ' is-idle'}`} onClick={apply}>
-          <AppIcon name="check" size={12} />
-          Áp dụng
-        </button>
+      <div className="tk-rp-main">
+        <div className="tk-rp-head">
+          <AppIcon name="calendar" size={13} className="tk-rp-head__ic" />
+          <span className="tk-rp-head__lbl">{label}</span>
+        </div>
+        <MonthGrid
+          month={month}
+          setMonth={setMonth}
+          cellState={(v) => ({ sel: v === rg.a || v === rg.b, inRange: !!(rg.a && rg.b && v > rg.a && v < rg.b) })}
+          onPick={pick}
+        />
+        <div className="tk-dp-foot">
+          <button type="button" className="tk-dp-btn tk-dp-cancel" onClick={onClose}>Cancel</button>
+          <button type="button" className={`tk-dp-save${rg.a ? '' : ' is-idle'}`} onClick={apply}>
+            <AppIcon name="check" size={12} />
+            Apply
+          </button>
+        </div>
       </div>
     </div>
   );

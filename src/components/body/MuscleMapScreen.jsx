@@ -490,9 +490,6 @@ export default function MuscleMapScreen({ onSelectExercise }) {
       <div className={`body-atlas-fig-zone${desktopCardsHidden ? ' is-free' : ''}`}>
         <span className="body-atlas-platform" aria-hidden="true" />
         <span className="body-atlas-ring body-deco-pulse" aria-hidden="true" />
-        <span className="body-atlas-hint" aria-hidden="true">
-          <AppIcon name="handPointing" size={14} />Bấm vào nhóm cơ để xem chi tiết
-        </span>
         <MuscleAnatomy2D
           side="both"
           className={`body-atlas-fig is-${sideView}`}

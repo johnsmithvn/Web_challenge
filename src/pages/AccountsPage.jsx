@@ -506,9 +506,6 @@ function Vault() {
             <GroupBtn icon={GROUP_ICONS.ungrouped} label="Ungrouped" count={tree.ungrouped}
               on={view === 'none' && !tag} onClick={() => pickView('none')} />
           )}
-          {tree.groups.length === 0 && items.length > 0 && (
-            <p className="acc-groups__hint">Pick items with + New group, or give one a group in Edit.</p>
-          )}
           {items.length > 0 && (
             <GroupBtn icon="plus" label="New group" count="" on={false} onClick={() => startSelect({ fresh: true })} />
           )}

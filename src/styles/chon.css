@@ -1,5 +1,5 @@
 /* ================================================================
-   CHỐN — chon.css · kiểu "Đèn lồng" (mockup Chốn 2A–2D, docs/PLAN_CHON.md)
+   CHỐN — chon.css · kiểu "Đèn lồng" (mockup Chốn 2A–2D, DESIGN.md "Chốn")
    Đèn lồng #F5B45E trên trời đêm chung của app (<SkyBackground calm /> + --sky-base).
    Token scoped trên .chon-page (tối = mặc định, sáng = [data-theme="light"]).
    Hiệu năng như Knowledge: không backdrop-filter (trời phía sau chuyển động), lớp nổi nền đặc.
