@@ -31,7 +31,7 @@ Tài chính (Finance), Body (thể hình & sức khoẻ), Chốn (nơi muốn đ
 | Việc còn mở | [`docs/TASKS.md`](TASKS.md) |
 | Thứ tự roadmap | [`docs/PLAN.md`](PLAN.md) |
 | Quy tắc làm việc trong repo | [`docs/RULES.md`](RULES.md) |
-| Design system | [`DESIGN.md`](../DESIGN.md) · [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) |
+| Design system | [`DESIGN.md`](../DESIGN.md) |
 | Hợp đồng Finance / Vault | [`docs/DESIGN_FINANCE.md`](DESIGN_FINANCE.md) · [`docs/DESIGN_ACCOUNT_VAULT.md`](DESIGN_ACCOUNT_VAULT.md) |
 | Lịch sử phiên bản | [`CHANGELOG.md`](../CHANGELOG.md) |
 

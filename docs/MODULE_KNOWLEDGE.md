@@ -37,9 +37,9 @@
 | Sổ lệnh | `src/components/kb/KBSnippetsView.jsx` + `src/hooks/useSnippets.js` + `src/utils/snippetUtils.js` |
 | Trình soạn thảo | `src/components/kb/KBEditorView.jsx` (+ `TiptapEditor.jsx`, `SlashCommand.jsx`, `extensions/MediaNode.jsx`) |
 | Chọn chủ đề / Quản lý chủ đề | `KBTopicPicker.jsx`, `KBTopicModal.jsx` |
-| Nối `[[ ]]`, quản lý thẻ, phím tắt | `KBLinkModal.jsx`, `KBTagModal.jsx`, `KBShortcutsModal.jsx` |
+| Nối `[[ ]]`, quản lý thẻ, nhập `.md`, phím tắt | `KBLinkModal.jsx`, `KBTagModal.jsx`, `KBImportModal.jsx`, `KBShortcutsModal.jsx` |
 | Dữ liệu bài / chủ đề / ghi chú / thẻ | `useCollections.js`, `useCollectionTopics.js`, `useCollectionNotes.js`, `useTags.js` |
-| Logic thuần | `src/utils/kbDeriveUtils.js`, `src/utils/mediaUtils.js` |
+| Logic thuần | `src/utils/kbDeriveUtils.js`, `src/utils/kbImportUtils.js`, `src/utils/mediaUtils.js` |
 | Media | `MediaPreview.jsx`, `CustomAudioPlayer.jsx`, `UrlInputPopover.jsx` |
 | Podcast nổi toàn app | `GlobalAudioPlayer.jsx` + `useRandomPodcast.js` |
 | API | `api/upload.js` (upload lên Google Drive), `api/stream.js` (proxy phát file Drive) |
@@ -202,6 +202,8 @@ Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt t
   Trình soạn thảo chưa tô màu (chỉ trang đọc).
 - **Cột phải:** độ dài / ngày tạo / nguồn · **Lân cận** (sơ đồ sao nhỏ, "Mở bầu trời ↗") · **Xung quanh** (§5.2, mỗi dòng ghi cùng chủ đề / cùng nguồn / cất cùng lúc) · Mục lục (Markdown) · Trỏ tới · Được trỏ về · **Nhiệm vụ liên kết** (§9).
 - Bài đang đọc / soạn chỉ giữ **id**; nội dung lấy từ dữ liệu sống nên đổi chủ đề, link, `[[ ]]` hiện ngay. Thêm / xoá ghi chú → tải lại danh sách.
+- **Trang đọc (`KBReaderView`)**: hỗ trợ bấm `[[Tên bài]]` trong đoạn văn, danh sách (`li`), trích dẫn (`blockquote`), bảng và khi đi kèm chữ **in đậm** / *nghiêng*.
+- **Nhập hàng loạt (`KBImportModal`)**: nút **"Nhập .md"** ở cột trái (`KBSidebar`, ẩn ở Sổ lệnh), kéo thả / chọn nhiều file `.md` (YAML front matter `title, topic, tags, url, audio, note, type`), xem trước, bỏ tick sẵn bài trùng tiêu đề, khớp chủ đề không phân biệt hoa thường (không tự tạo chủ đề mới), ưu tiên `audio` (HTTP URL) hơn `url`, lưu hàng loạt `content_format: 'markdown'` kèm thẻ và ghi chú cá nhân.
 
 ### 4.6. Trình soạn thảo (`KBEditorView`)
 
@@ -350,6 +352,8 @@ wiki link (`parseWikiLinks`, `findBacklinks`, `getOutboundLinks`, `extractContex
 `extractHeadings`, `isTiptapBody`, `tiptapToPlainText`, `isThemeBreakingColor` + `migrateTiptapDoc` (gỡ màu chữ inline
 xám / đen / trắng / quá tối / quá sáng khi nạp bài Visual, đổi `audioBlock` → `mediaBlock`; `TiptapEditor` và
 `TiptapReadOnly` cùng gọi).
+`src/utils/kbImportUtils.js`, test `src/__tests__/core/kbImportUtils.test.js` (trong `npm test`): parse YAML front matter (`parseFrontMatter`, `parseMarkdownImport`), chuẩn hoá khớp chủ đề (`normalizeMatchKey`, `matchTopicByName`), chuẩn bị danh sách xem trước và phát hiện trùng tiêu đề (`prepareImportItems`).
+
 Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.test.js`. Code gọi Supabase / React test tay.
 
 ## 11. Quyết định thiết kế
@@ -414,4 +418,6 @@ Cần đăng nhập.
 - [ ] Trang đọc: `F` ẩn / hiện cột phải; "+ Gán chủ đề" mở select. Sơ đồ: bấm sao không làm cả bầu trời chạy lại.
 - [ ] Gõ "tam ly" ra bài Tâm lý; `#thẻ` vẫn chạy; hàng thẻ không có thẻ Finance / Tasks.
 - [ ] Điện thoại và chế độ sáng: phần mới đọc rõ, không tràn.
+- [ ] Nhập hàng loạt `.md`: bấm "Nhập .md" ở cột trái, kéo thả nhiều file `.md` (có YAML `title, topic, tags, url, audio, note, type`); bài trùng tiêu đề tự bỏ tick kèm nhãn "Đã có" (tick tay vẫn tạo mới được); topic không khớp về "Chưa xếp" và đổi lại được ngay; nhập xong hiện đủ bài, thẻ, ghi chú và nối `[[ ]]` trên Sơ đồ sao.
+- [ ] Trang đọc: `[[Tên bài]]` nằm trong danh sách (`- [[...]]`), blockquote hoặc đi kèm `**in đậm**` bấm nhảy bài được.
 - [ ] Podcast nổi phát bài có link âm thanh (mp3, Drive audio), không bốc bài video / bài không link.

@@ -364,8 +364,7 @@ docs/
   DATABASE.md               ← SQL, RLS, RPC và thứ tự migration
   FEATURES.md               ← Toàn bộ hành vi tính năng
   MODULE_KNOWLEDGE.md       ← Hướng dẫn chuyên sâu Knowledge PKM
-  DESIGN_SYSTEM.md          ← Quy chuẩn layout & thiết kế giao diện
-  DESIGN_ACCOUNT_VAULT.md  ← Hợp đồng thiết kế Vault
+  DESIGN_ACCOUNT_VAULT.md   ← Hợp đồng thiết kế Vault
   DESIGN_FINANCE.md        ← Hợp đồng thiết kế Finance
   TASKS.md                  ← Các việc còn mở, có thể thực hiện
   PLAN.md                   ← Thứ tự ưu tiên và roadmap
@@ -388,7 +387,6 @@ CHANGELOG.md                ← Lịch sử phiên bản
 | Database, RLS và RPC | [`docs/DATABASE.md`](./docs/DATABASE.md) |
 | Hành vi tính năng | [`docs/FEATURES.md`](./docs/FEATURES.md) |
 | Không gian Quản trị Tri thức PKM | [`docs/MODULE_KNOWLEDGE.md`](./docs/MODULE_KNOWLEDGE.md) |
-| Quy chuẩn Thiết kế & Bố cục | [`docs/DESIGN_SYSTEM.md`](./docs/DESIGN_SYSTEM.md) |
 | Thiết kế Account Vault | [`docs/DESIGN_ACCOUNT_VAULT.md`](./docs/DESIGN_ACCOUNT_VAULT.md) |
 | Thiết kế Finance | [`docs/DESIGN_FINANCE.md`](./docs/DESIGN_FINANCE.md) |
 | Trạng thái/backlog | [`docs/TASKS.md`](./docs/TASKS.md) và [`docs/PLAN.md`](./docs/PLAN.md) |

@@ -1750,6 +1750,8 @@ Bật Giảm chuyển động (Cài đặt) thì tắt mọi chuyển động n�
   are rendered.
 - **Do** pad the interior of scrolling containers (`padding-bottom: var(--bottom-fab-pad, 40px)`)
   to clear the QuickCapture Floating Action Button, rather than shrinking the outer card boundary.
+- **Do** equip creation forms and modals with AutoFocus on the primary field, smart context prefill,
+  `Ctrl/Cmd + Enter` quick save and `Escape` to close.
 - **Don't** allow two nested scrollbars to fight for mousewheel control; scroll occurs
   inside the content viewport only.
 - **Do** use `--radius-full` for actions and statuses, and

@@ -3,6 +3,7 @@
 ## v6.41.0 — 2026-12-02
 
 ### Added
+- **Knowledge — Nhập hàng loạt bài từ Markdown (`KBImportModal`, `kbImportUtils.js`):** nút "Nhập .md" ở cột trái (`KBSidebar`), kéo thả / chọn nhiều file `.md`, parse YAML front matter (`title, topic, tags, url, audio, note, type`), tự khớp chủ đề theo tên (không tự tạo mới để giữ giới hạn 8 chủ đề), phát hiện trùng tiêu đề (mặc định bỏ tick kèm nhãn "Đã có"), ưu tiên link `audio` HTTP hơn `url`, xem trước & chỉnh chủ đề từng bài trước khi lưu hàng loạt lên `collections`, `collection_tags`, `collection_notes` (`content_format: 'markdown'`). Kèm unit test `src/__tests__/core/kbImportUtils.test.js`.
 - **PWA — nhấn giữ icon app → "Ghi khoản chi" (`manifest.json` `shortcuts`):** mở thẳng `/finance/add`. Cần cài app
   (Android, Chrome / Edge desktop); iPhone không hỗ trợ.
 - **Tài chính — nhóm chi "Công việc" (`finance-categories.json`, migration
@@ -12,6 +13,7 @@
   thu Hoàn tiền). DB nới `finance_valid_expense_category` 10 → 11 khóa, không đổi dữ liệu.
 
 ### Changed
+- **Knowledge — `KBReaderView` bấm được `[[wiki-link]]` trong danh sách, trích dẫn, bảng và cạnh chữ in đậm / nghiêng** (không tác động vào `code`/`pre`/`a`).
 - **Nhiệm vụ — popup lọc khoảng ngày (`DateRangePopover`, `tasks-aurora.css`):** 10 khoảng nhanh tiếng Anh (Today …
   This year) chuyển thành cột bên trái (mobile ≤480px: hàng cuộn ngang trên đầu); bấm khoảng nhanh thì lịch nhảy tới
   tháng đó; bỏ dòng gợi ý "Bấm ngày đầu, rồi ngày cuối"; Cancel / Apply. Thanh tháng của mọi lịch popover (`MonthGrid`)
@@ -19,6 +21,9 @@
 - **Nhiệm vụ — tooltip giải thích cột Xong chỉ tải việc xong 30 ngày gần nhất** (pill "Tất cả" và tiêu đề cột Xong Kanban).
 
 ### Removed
+- **Tài liệu — gộp & xoá `docs/DESIGN_SYSTEM.md` và `import-markdown.md`:** quy chuẩn Workspace/Document,
+  `minmax(0, 1fr)`, đệm FAB và form (`AutoFocus`, `Ctrl+Enter`, `Escape`) đã gom đủ vào `DESIGN.md` +
+  `docs/RULES.md` §14; xoá file plan tạm `import-markdown.md` sau khi hoàn thành nhập `.md` Knowledge.
 - **Tài liệu — `docs/PLAN_BODY_NGAN_HA.md` (904 dòng) và `docs/PLAN_CHON.md` (318 dòng):** plan của các đợt đã làm xong.
   Phần còn dùng đã chuyển sang `DESIGN.md` (Body: nguồn token là `body.css`, quy tắc `color-mix`, việc đã chốt không
   làm; Chốn: Leaflet tải lười, không `react-leaflet`), `DATABASE.md` (lý do `place_sources` không có CHECK), `TASKS.md`;

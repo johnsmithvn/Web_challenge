@@ -56,7 +56,7 @@ function SearchBox({ inputRef, search, onSearchChange, placeholder }) {
 
 export default function KBSidebar({ isMobile,
   view, onViewChange, search, onSearchChange,
-  articleCount, linkCount, onNewArticle,
+  articleCount, linkCount, onNewArticle, onOpenImport,
   topics, topicFilter, onTopicFilter, topicCounts,
   trashCount, trashOpen, onOpenTrash, onManageTopics,
 }) {
@@ -137,6 +137,12 @@ export default function KBSidebar({ isMobile,
           <AppIcon name="plus" size={15} weight="bold" />
           <span>{newLabel}</span>
         </button>
+        {!inSnippets && onOpenImport && (
+          <button type="button" className="kb-btn-ghost kb-side__import" onClick={onOpenImport}>
+            <AppIcon name="upload" size={15} />
+            <span>Nhập .md</span>
+          </button>
+        )}
       </div>
 
       <nav className="kb-side__group" aria-label="Chế độ xem">

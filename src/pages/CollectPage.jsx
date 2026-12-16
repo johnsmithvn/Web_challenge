@@ -25,6 +25,7 @@ import KBShortcutsModal from '../components/kb/KBShortcutsModal';
 import KBLinkModal from '../components/kb/KBLinkModal';
 import KBTagModal from '../components/kb/KBTagModal';
 import KBTopicModal from '../components/kb/KBTopicModal';
+import KBImportModal from '../components/kb/KBImportModal';
 import KBOverview from '../components/kb/KBOverview';
 import KBTrashView from '../components/kb/KBTrashView';
 import KBSnippetsView from '../components/kb/KBSnippetsView';
@@ -111,6 +112,7 @@ export default function CollectPage() {
   const [linkOpen, setLinkOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [topicsOpen, setTopicsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   // Bài vừa bỏ vào thùng rác — ⌘Z trả về
   const [lastTrashed, setLastTrashed] = useState(null);
@@ -514,7 +516,7 @@ export default function CollectPage() {
         return;
       }
 
-      const modalOpen = keysOpen || linkOpen || tagsOpen || topicsOpen;
+      const modalOpen = keysOpen || linkOpen || tagsOpen || topicsOpen || importOpen;
 
       // Escape key priority chain
       if (e.key === 'Escape') {
@@ -523,6 +525,7 @@ export default function CollectPage() {
           setLinkOpen(false);
           setTagsOpen(false);
           setTopicsOpen(false);
+          setImportOpen(false);
           return;
         }
         if (isTyping) {
@@ -630,7 +633,7 @@ export default function CollectPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keysOpen, linkOpen, tagsOpen, topicsOpen, view, bulk, hasFilter, lastTrashed, cursor, filteredArticles, selectedArticle, openEditor, openReader, goLibrary, handleDeleteArticle, handleUndo, clearFilters, changeView]);
+  }, [keysOpen, linkOpen, tagsOpen, topicsOpen, importOpen, view, bulk, hasFilter, lastTrashed, cursor, filteredArticles, selectedArticle, openEditor, openReader, goLibrary, handleDeleteArticle, handleUndo, clearFilters, changeView]);
 
   if (!user) {
     return (
@@ -661,6 +664,7 @@ export default function CollectPage() {
           articleCount={topicCounts.all}
           linkCount={wikiEdges.length}
           onNewArticle={view === 'snippets' ? () => setSnipAdding(true) : () => openEditor(null)}
+          onOpenImport={() => setImportOpen(true)}
           topics={topics}
           topicFilter={topicFilter}
           onTopicFilter={chooseTopic}
@@ -692,7 +696,7 @@ export default function CollectPage() {
             topics={topics}
             topicCounts={topicCounts}
             recentIds={recentIds}
-            keysDisabled={keysOpen || linkOpen || tagsOpen || topicsOpen}
+            keysDisabled={keysOpen || linkOpen || tagsOpen || topicsOpen || importOpen}
             onOpenReader={openReader}
             onOpenTopic={chooseTopic}
             onManageTopics={() => setTopicsOpen(true)}
@@ -850,6 +854,27 @@ export default function CollectPage() {
           onReorder={reorderTopics}
           onMerge={handleMergeTopic}
           onDelete={handleDeleteTopic}
+        />
+      )}
+
+      {importOpen && (
+        <KBImportModal
+          onClose={() => setImportOpen(false)}
+          topics={topics}
+          existingArticles={items}
+          centralTags={centralTags}
+          addItem={addItem}
+          addCentralTag={addCentralTag}
+          linkTag={linkTag}
+          addNote={notesHook.addNote}
+          onImported={async ({ successCount, errorCount }) => {
+            if (successCount > 0) await fetchItems();
+            if (errorCount > 0) {
+              showToast(`Đã nhập ${successCount} bài · ${errorCount} bài lỗi`);
+            } else if (successCount > 0) {
+              showToast(`Đã nhập ${successCount} bài vào Kho Kiến Thức`);
+            }
+          }}
         />
       )}
     </div>

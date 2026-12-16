@@ -214,7 +214,7 @@ Không suy ra quyền xóa từ câu “test”, “local” hoặc “làm toà
 
 ## 14. Quy chuẩn Layout & Thiết kế UX/UI (Design System)
 
-Chi tiết quy chuẩn nằm tại `docs/DESIGN_SYSTEM.md`. Mọi thay đổi giao diện phải tuân thủ:
+Chi tiết quy chuẩn nằm tại `DESIGN.md`. Mọi thay đổi giao diện phải tuân thủ:
 
 1. **Workspace vs Document pattern**:
    - Các màn hình tương tác cao (Lịch, Editor, Finance, Vault) phải dùng Workspace Pattern (`100dvh` trên desktop, header ghim tĩnh, cuộn nội bộ). Cấm cuộn toàn trang `body` trên desktop.

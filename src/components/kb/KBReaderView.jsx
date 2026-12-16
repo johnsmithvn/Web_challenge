@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { Children, cloneElement, isValidElement, useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -260,50 +260,67 @@ export default function KBReaderView({
   }, [article, outboundLinks, backlinks, allArticles, focusMode, onOpenArticle]);
 
   // Markdown custom renderer for Wiki Links and Embeds
-  const mdComponents = useMemo(() => ({
-    h1: ({ children }) => <h2 id={slugifyVi(String(children))}>{children}</h2>,
-    h2: ({ children }) => <h2 id={slugifyVi(String(children))}>{children}</h2>,
-    h3: ({ children }) => <h3 id={slugifyVi(String(children))}>{children}</h3>,
-    pre: MarkdownCodeBlock,
-    p: ({ children }) => {
-      const text = String(children);
-      if (typeof children === 'string' && text.includes('[[')) {
-        const parts = [];
-        let lastIdx = 0;
-        const regex = /\[\[([^\]]+)\]\]/g;
-        let m;
-        while ((m = regex.exec(text)) !== null) {
-          if (m.index > lastIdx) parts.push(text.slice(lastIdx, m.index));
-          const targetTitle = m[1].trim();
-          const targetArticle = allArticles.find(a => a.title === targetTitle);
-          parts.push(
-            <span
-              key={m.index}
-              className={`kb-wl${!targetArticle ? ' kb-wl--missing' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (targetArticle) onOpenArticle(targetArticle);
-              }}
-              title={targetArticle ? `Mở "${targetTitle}"` : `Chưa có bài "${targetTitle}"`}
-            >
-              {targetTitle}
-            </span>
-          );
-          lastIdx = m.index + m[0].length;
+  const articleByTitle = useMemo(() => new Map(allArticles.map(a => [a.title, a])), [allArticles]);
+
+  const mdComponents = useMemo(() => {
+    const renderWikiText = (text) => {
+      if (!text.includes('[[')) return text;
+      const parts = [];
+      let lastIdx = 0;
+      const regex = /\[\[([^\]]+)\]\]/g;
+      let m;
+      while ((m = regex.exec(text)) !== null) {
+        if (m.index > lastIdx) parts.push(text.slice(lastIdx, m.index));
+        const targetTitle = m[1].trim();
+        const targetArticle = articleByTitle.get(targetTitle);
+        parts.push(
+          <span
+            key={m.index}
+            className={`kb-wl${!targetArticle ? ' kb-wl--missing' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (targetArticle) onOpenArticle(targetArticle);
+            }}
+            title={targetArticle ? `Mở "${targetTitle}"` : `Chưa có bài "${targetTitle}"`}
+          >
+            {targetTitle}
+          </span>
+        );
+        lastIdx = m.index + m[0].length;
+      }
+      if (lastIdx < text.length) parts.push(text.slice(lastIdx));
+      return parts;
+    };
+
+    const renderWikiChildren = (nodes) => Children.map(nodes, (child) => {
+      if (typeof child === 'string') return renderWikiText(child);
+      if (!isValidElement(child)) return child;
+      if (typeof child.type === 'string' && (child.type === 'code' || child.type === 'pre' || child.type === 'a')) {
+        return child;
+      }
+      if (child.props?.children == null) return child;
+      return cloneElement(child, undefined, renderWikiChildren(child.props.children));
+    });
+
+    return {
+      h1: ({ children }) => <h2 id={slugifyVi(String(children))}>{children}</h2>,
+      h2: ({ children }) => <h2 id={slugifyVi(String(children))}>{children}</h2>,
+      h3: ({ children }) => <h3 id={slugifyVi(String(children))}>{children}</h3>,
+      pre: MarkdownCodeBlock,
+      p: ({ children }) => <p>{renderWikiChildren(children)}</p>,
+      li: ({ children }) => <li>{renderWikiChildren(children)}</li>,
+      blockquote: ({ children }) => <blockquote>{renderWikiChildren(children)}</blockquote>,
+      td: ({ children }) => <td>{renderWikiChildren(children)}</td>,
+      th: ({ children }) => <th>{renderWikiChildren(children)}</th>,
+      a: ({ href, children }) => {
+        if (href && /youtube\.com|youtu\.be|\.(mp3|m4a|ogg|wav|aac|flac)(\?|$)|drive\.google\.com/i.test(href)) {
+          // Không có nút chọn Audio/Video: link nằm trong thân bài, chọn ở đây không lưu được
+          return <MediaPreview url={href} title={children} />;
         }
-        if (lastIdx < text.length) parts.push(text.slice(lastIdx));
-        return <p>{parts}</p>;
-      }
-      return <p>{children}</p>;
-    },
-    a: ({ href, children }) => {
-      if (href && /youtube\.com|youtu\.be|\.(mp3|m4a|ogg|wav|aac|flac)(\?|$)|drive\.google\.com/i.test(href)) {
-        // Không có nút chọn Audio/Video: link nằm trong thân bài, chọn ở đây không lưu được
-        return <MediaPreview url={href} title={children} />;
-      }
-      return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-    },
-  }), [allArticles, onOpenArticle]);
+        return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+      },
+    };
+  }, [articleByTitle, onOpenArticle]);
 
   // Sub-note handlers
   const handleAddNote = async () => {
