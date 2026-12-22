@@ -75,22 +75,31 @@ const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
   ];
 
   const g = deriveGraph(arts, { inferTagLinks: true });
-  assert.equal(g.nodes.length, 3);
+  // 3 articles + hub '#learn' ('other' is on one article only: no hub)
+  assert.equal(g.nodes.length, 4);
+  const hub = g.nodes.find(n => n.isTag);
+  assert.deepEqual([hub.id, hub.title, hub.degree], ['tag:learn', '#learn', 2]);
   // Wiki edge: Alpha ↔ Beta (deduped to 1)
   const wikiEdges = g.edges.filter(e => e.kind === 'wiki');
   assert.equal(wikiEdges.length, 1);
-  // Tag edge: Alpha ↔ Beta share 'learn'
+  // Tag edges go article → hub, alongside the wiki edge
   const tagEdges = g.edges.filter(e => e.kind === 'tag');
-  // Wiki already connected Alpha ↔ Beta, tag edge should be deduped
-  assert.equal(tagEdges.length, 0);
+  assert.deepEqual(tagEdges.map(e => e.from).sort(), ['1', '2']);
+  assert.ok(tagEdges.every(e => e.to === 'tag:learn'));
+  assert.equal(g.nodes.find(n => n.id === '1').degree, 2);
 
   // Gamma should have degree 0
   const gamma = g.nodes.find(n => n.id === '3');
   assert.equal(gamma.degree, 0);
 
-  // Without tag links
+  // Without tag links: no hubs, no tag edges
   const g2 = deriveGraph(arts, { inferTagLinks: false });
+  assert.equal(g2.nodes.length, 3);
   assert.equal(g2.edges.filter(e => e.kind === 'tag').length, 0);
+
+  // One tag on 30 articles: 30 edges to its hub, not 435 pairs
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `m${i}`, title: `M${i}`, body: '', _tags: ['dong-luc'] }));
+  assert.equal(deriveGraph(many).edges.length, 30);
 
   console.log('deriveGraph: OK');
 }

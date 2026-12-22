@@ -5,6 +5,8 @@ import { formatDate } from '../../utils/dateUtils';
 /**
  * KBGraphView — Sơ đồ dạng bầu trời sao (mô phỏng lực).
  * Canvas + cột phải. Sao màu theo chủ đề, cỡ và độ sáng theo số đường nối.
+ * Thẻ chung là sao-thẻ (hình thoi vàng "#tên"): bài toả quanh thẻ của nó thành chòm.
+ * Sao-thẻ luôn hiện tên; tên bài chỉ hiện ở sao đang chọn và sao nối với nó; tên đè lên tên đã vẽ thì bỏ.
  */
 
 const MODE_ITEMS = [
@@ -17,7 +19,7 @@ const MODE_ITEMS = [
 const REP_K = 2400;
 const SPRING_K = 0.012;
 const WIKI_WANT = 130;
-const TAG_WANT = 190;
+const TAG_WANT = 90; // bài ↔ sao-thẻ: ngắn để chòm gọn quanh thẻ
 const CENTER_X = 0.0022;
 const CENTER_Y = 0.0028;
 const DAMPING = 0.86;
@@ -87,7 +89,8 @@ function stepSimulation(nodes, edges, W, H, alpha) {
   });
 }
 
-const starRadius = degree => (degree ? 2.6 + Math.min(degree, 6) * 0.75 : 1.8);
+const radiusOf = n => (n.isTag ? 4 + Math.min(n.degree, 24) * 0.15
+  : n.degree ? 2.6 + Math.min(n.degree, 6) * 0.75 : 1.8);
 
 export default function KBGraphView({ articles, topics, onOpenReader, inferTagLinks = true }) {
   const [graphMode, setGraphMode] = useState('all');
@@ -100,39 +103,43 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
 
   // Derive graph
   const graph = useMemo(() => deriveGraph(articles, { inferTagLinks }), [articles, inferTagLinks]);
+  const nodeById = useMemo(() => new Map(graph.nodes.map(n => [n.id, n])), [graph.nodes]);
 
-  // Filter edges by mode
+  // Filter by mode: [[wiki]] không có sao-thẻ
+  const visibleNodes = useMemo(() =>
+    graphMode === 'wiki' ? graph.nodes.filter(n => !n.isTag) : graph.nodes,
+  [graph.nodes, graphMode]);
   const visibleEdges = useMemo(() => {
     if (graphMode === 'all') return graph.edges;
     return graph.edges.filter(e => e.kind === graphMode);
   }, [graph.edges, graphMode]);
 
-  // Sao sáng nhất (nhiều đường nối nhất)
+  // Sao sáng nhất (bài nhiều đường nối nhất)
   const hubs = useMemo(() =>
-    [...graph.nodes].filter(n => n.degree > 0).sort((a, b) => b.degree - a.degree).slice(0, 6),
+    graph.nodes.filter(n => !n.isTag && n.degree > 0).sort((a, b) => b.degree - a.degree).slice(0, 6),
   [graph.nodes]);
 
+  const focused = focusNode ? nodeById.get(focusNode) : null;
   const focusArticle = useMemo(() =>
     focusNode ? articles.find(a => a.id === focusNode) : null,
   [focusNode, articles]);
 
-  // Neighbors of focused node
+  // Sao nối với sao đang chọn theo cạnh đang hiện: bài, hoặc sao-thẻ của bài
   const neighbors = useMemo(() => {
     if (!focusNode) return [];
-    return graph.edges
+    return visibleEdges
       .filter(e => e.from === focusNode || e.to === focusNode)
       .map(e => {
-        const otherId = e.from === focusNode ? e.to : e.from;
-        const other = articles.find(a => a.id === otherId);
-        return other ? { article: other, via: e.kind } : null;
+        const node = nodeById.get(e.from === focusNode ? e.to : e.from);
+        return { node, article: node.isTag ? null : articles.find(a => a.id === node.id), via: e.kind };
       })
-      .filter(Boolean);
-  }, [focusNode, graph.edges, articles]);
+      .filter(n => n.node.isTag || n.article);
+  }, [focusNode, visibleEdges, nodeById, articles]);
 
   // Simulation loop
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || graph.nodes.length === 0) return;
+    if (!canvas || visibleNodes.length === 0) return;
 
     const ctx = canvas.getContext('2d');
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -151,11 +158,17 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
     const gold = color('--kb-gold');
     const violet = color('--kb-violet');
     const tx = color('--kb-tx');
-    const dim = color('--kb-dim');
     const font = color('--kb-font');
 
-    const simNodes = graph.nodes.map(n => ({ ...n }));
+    const simNodes = visibleNodes.map(n => ({ ...n }));
     initPositions(simNodes, W, H);
+    const adjacent = new Map(simNodes.map(n => [n.id, new Set()]));
+    visibleEdges.forEach(e => { adjacent.get(e.from)?.add(e.to); adjacent.get(e.to)?.add(e.from); });
+    ctx.font = `400 12px ${font}`;
+    simNodes.forEach(n => {
+      n.label = n.title.length > 20 ? n.title.slice(0, 18) + '…' : n.title;
+      n.labelW = ctx.measureText(n.label).width;
+    });
     let alpha = 1;
     let rafId;
 
@@ -185,9 +198,9 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
 
-      // Sao: bài có nối sáng và to hơn, màu theo chủ đề
+      // Sao: bài có nối sáng và to hơn, màu theo chủ đề; sao-thẻ là hình thoi vàng
       simNodes.forEach(n => {
-        const r = starRadius(n.degree);
+        const r = radiusOf(n);
         const fill = topicMap.get(n.topic_id)?.color || tx;
 
         if (n.id === focus) {
@@ -196,6 +209,21 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
           ctx.strokeStyle = violet;
           ctx.lineWidth = 1.5;
           ctx.stroke();
+        }
+
+        if (n.isTag) {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.globalAlpha = 0.3;
+          ctx.fillStyle = gold;
+          ctx.fillRect(-r, -r, r * 2, r * 2);
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = gold;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-r, -r, r * 2, r * 2);
+          ctx.restore();
+          return;
         }
 
         ctx.shadowBlur = n.degree ? 6 + r * 2 : 0;
@@ -207,12 +235,21 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.globalAlpha = 1;
+      });
 
-        ctx.font = `${n.id === focus ? 600 : 400} 12px ${font}`;
-        ctx.fillStyle = n.id === focus ? tx : dim;
-        ctx.textAlign = 'center';
-        const label = n.title.length > 20 ? n.title.slice(0, 18) + '…' : n.title;
-        ctx.fillText(label, n.x, n.y + r + 15);
+      // Tên: sao đang chọn, sao-thẻ, rồi sao nối với sao đang chọn; bài khác không hiện tên. Tên đè lên tên đã vẽ thì bỏ
+      const near = focus ? adjacent.get(focus) : null;
+      const rank = n => (n.id === focus ? 0 : n.isTag ? 1 : near?.has(n.id) ? 2 : 3);
+      const placed = [];
+      ctx.textAlign = 'center';
+      simNodes.filter(n => rank(n) < 3).sort((a, b) => rank(a) - rank(b) || b.degree - a.degree).forEach(n => {
+        const r = radiusOf(n);
+        const box = { x0: n.x - n.labelW / 2 - 3, x1: n.x + n.labelW / 2 + 3, y0: n.y + r + 3, y1: n.y + r + 19 };
+        if (placed.some(p => box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0)) return;
+        placed.push(box);
+        ctx.font = `${n.id === focus || n.isTag ? 600 : 400} 12px ${font}`;
+        ctx.fillStyle = n.isTag ? gold : tx;
+        ctx.fillText(n.label, n.x, n.y + r + 15);
       });
 
       rafId = requestAnimationFrame(draw);
@@ -224,7 +261,13 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
       const box = canvas.getBoundingClientRect();
       const mx = e.clientX - box.left;
       const my = e.clientY - box.top;
-      const hit = simNodes.find(n => Math.hypot(mx - n.x, my - n.y) <= starRadius(n.degree) + 8);
+      // Sao gần con trỏ nhất: trong chòm dày, sao đầu mảng chưa chắc là sao được bấm
+      let hit = null;
+      let best = Infinity;
+      simNodes.forEach(n => {
+        const d = Math.hypot(mx - n.x, my - n.y);
+        if (d <= radiusOf(n) + 8 && d < best) { hit = n; best = d; }
+      });
       setFocusNode(prev => (hit && prev !== hit.id ? hit.id : null));
     };
     canvas.addEventListener('click', handleClick);
@@ -233,7 +276,7 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
       cancelAnimationFrame(rafId);
       canvas.removeEventListener('click', handleClick);
     };
-  }, [graph.nodes, visibleEdges, topicMap]);
+  }, [visibleNodes, visibleEdges, topicMap]);
 
   return (
     <div className="kb-graph-view" style={{ animation: 'kb-in .22s ease' }}>
@@ -241,7 +284,7 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
         <canvas ref={canvasRef} className="kb-graph__canvas" />
 
         <div className="kb-graph__overlay-tl">
-          <div className="kb-graph__stats"><b>{graph.nodes.length} sao</b> · {visibleEdges.length} đường nối</div>
+          <div className="kb-graph__stats"><b>{articles.length} sao</b> · {visibleEdges.length} đường nối</div>
           <div className="kb-graph__legend">
             <div className="kb-graph__legend-row"><span className="kb-graph__swatch kb-graph__swatch--wiki" />Liên kết [[wiki]]</div>
             <div className="kb-graph__legend-row"><span className="kb-graph__swatch kb-graph__swatch--tag" />Thẻ chung</div>
@@ -255,7 +298,10 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
               <button
                 key={m.key}
                 className={`kb-seg__item${graphMode === m.key ? ' is-active' : ''}`}
-                onClick={() => setGraphMode(m.key)}
+                onClick={() => {
+                  setGraphMode(m.key);
+                  if (m.key === 'wiki' && focused?.isTag) setFocusNode(null); // sao-thẻ bị ẩn
+                }}
                 aria-pressed={graphMode === m.key}
               >
                 {m.label}
@@ -266,28 +312,34 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
       </div>
 
       <aside className="kb-graph__aside">
-        {focusArticle ? (
+        {focused ? (
           <div className="kb-graph__focus" style={{ animation: 'kb-in .22s ease' }}>
             <div className="kb-graph__aside-top">
               <span className="kb-graph__picked">Đang chọn</span>
               <button className="kb-icon-btn" onClick={() => setFocusNode(null)} title="Bỏ chọn" aria-label="Bỏ chọn">✕</button>
             </div>
-            <div className="kb-graph__aside-type">
-              <span style={{ color: topicMap.get(focusArticle.topic_id)?.color }}>{topicMap.get(focusArticle.topic_id)?.name || 'Chưa xếp'}</span>
-              {` · ${formatDate(focusArticle.created_at)}`}
-            </div>
-            <h2 className="kb-graph__aside-title">{focusArticle.title}</h2>
-            <p className="kb-graph__aside-excerpt">{itemPlainText(focusArticle).slice(0, 200)}</p>
-            <button className="kb-btn-violet" onClick={() => onOpenReader(focusArticle)}>Mở bài ↗</button>
+            {focusArticle && (
+              <div className="kb-graph__aside-type">
+                <span style={{ color: topicMap.get(focusArticle.topic_id)?.color }}>{topicMap.get(focusArticle.topic_id)?.name || 'Chưa xếp'}</span>
+                {` · ${formatDate(focusArticle.created_at)}`}
+              </div>
+            )}
+            <h2 className="kb-graph__aside-title">{focused.title}</h2>
+            {focusArticle && (
+              <>
+                <p className="kb-graph__aside-excerpt">{itemPlainText(focusArticle).slice(0, 200)}</p>
+                <button className="kb-btn-violet" onClick={() => onOpenReader(focusArticle)}>Mở bài ↗</button>
+              </>
+            )}
 
             {neighbors.length > 0 && (
               <div className="kb-graph__neighbors">
-                <h3 className="kb-graph__neighbors-title">Nối với · {neighbors.length}</h3>
-                {neighbors.map(n => (
-                  <button key={n.article.id} className="kb-graph__neighbor-row" onClick={() => setFocusNode(n.article.id)}>
-                    <span className="kb-dot" style={n.article._topic ? { '--kb-topic': n.article._topic.color } : undefined} />
-                    <span className="kb-graph__neighbor-title">{n.article.title}</span>
-                    <span className="kb-graph__neighbor-via">{n.via === 'wiki' ? '[[wiki]]' : 'thẻ chung'}</span>
+                <h3 className="kb-graph__neighbors-title">{focused.isTag ? 'Bài' : 'Nối với'} · {neighbors.length}</h3>
+                {neighbors.map(({ node, article, via }) => (
+                  <button key={node.id} className="kb-graph__neighbor-row" onClick={() => setFocusNode(node.id)}>
+                    <span className="kb-dot" style={{ '--kb-topic': node.isTag ? 'var(--kb-gold)' : article._topic?.color }} />
+                    <span className="kb-graph__neighbor-title">{node.title}</span>
+                    <span className="kb-graph__neighbor-via">{node.isTag ? `${node.degree} bài` : via === 'wiki' ? '[[wiki]]' : ''}</span>
                   </button>
                 ))}
               </div>
@@ -297,7 +349,7 @@ export default function KBGraphView({ articles, topics, onOpenReader, inferTagLi
           <div>
             <h2 className="kb-graph__aside-title">Bầu trời tri thức</h2>
             <p className="kb-graph__aside-excerpt">
-              Mỗi ngôi sao là một bài. Đường nối là liên kết [[wiki]] hoặc thẻ chung — bài càng nhiều nối càng sáng.
+              Mỗi ngôi sao là một bài, càng nhiều nối càng sáng. Đường liền là liên kết [[wiki]]; bài chung thẻ toả quanh sao-thẻ vàng #tên-thẻ.
             </p>
           </div>
         )}

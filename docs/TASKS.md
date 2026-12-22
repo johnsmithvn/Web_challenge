@@ -1,9 +1,17 @@
 # TASKS — Life Hub
 
-**Version:** v6.40.0 · **Updated:** 2026-11-25
+**Version:** v6.41.0 · **Updated:** 2026-12-17
 
-Chỉ giữ việc còn mở. Việc đã hoàn thành xem [`CHANGELOG.md`](../CHANGELOG.md); thứ tự roadmap xem
-[`PLAN.md`](PLAN.md).
+Tài liệu **duy nhất** giữ thứ tự ưu tiên và việc còn mở. Việc đã hoàn thành chỉ nằm trong [`CHANGELOG.md`](../CHANGELOG.md).
+
+## 0. Thứ tự ưu tiên hiện tại
+
+1. **Làm trước:** User duyệt **Chốn G2 — Chuyến đi** ([`FEATURES.md`](FEATURES.md) §8b) + đối chiếu 4 màn Finance với prototype handoff (`Tổng quan`, `Nhập nhanh`, `Giao dịch`, `Phân tích`).
+2. **Làm sau (mỗi mục một sprint riêng):** QA responsive/mobile (`finance.css`) → QA keyboard/a11y (§3) → Media API smoke (§4) → Chốn follow-up sau G2 (§5).
+3. **Sau khi app ổn định:** Diễn tập phục hồi Vault đủ 3 bước (§6) → Vault UX security (`auto-lock`, `clipboard clear`, `TOTP`).
+4. **Điều kiện Production Handoff (user-run):** kiểm tra Vault production trống trước `v6.2` → chạy đúng thứ tự SQL trong [`README.md`](../README.md) → deploy frontend ngay sau schema → smoke Auth, Task, Finance, Vault → ghi kết quả vào đây/`CHANGELOG.md`.
+
+> **Chỉ làm khi có nhu cầu thật:** hoàn tác xóa quy tắc Finance, đồng bộ đa thiết bị Realtime, fetch giao dịch ngoài cửa sổ dữ liệu, geocoding/chia sẻ Chốn. Các mục Icebox (§8) cần user duyệt phạm vi riêng.
 
 ## 1. Chờ user duyệt / tự chạy
 

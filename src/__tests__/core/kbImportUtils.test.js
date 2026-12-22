@@ -6,10 +6,16 @@
 import assert from 'node:assert/strict';
 import {
   normalizeMatchKey,
+  toSlugKey,
   parseFrontMatter,
   parseMarkdownImport,
   matchTopicByName,
   prepareImportItems,
+  parseBulkLinkRows,
+  matchBulkLinksToArticles,
+  articleToMarkdown,
+  buildKnowledgeBackupEntries,
+  buildStoreZipBytes,
 } from '../../utils/kbImportUtils.js';
 
 const TOPICS = [
@@ -118,21 +124,124 @@ Tóm tắt tập 1.`;
   assert.equal(matchTopicByName('Chủ đề lạ', TOPICS), null);
   assert.equal(matchTopicByName('', TOPICS), null);
 
-  const existing = [{ id: 'a1', title: 'Shadowing Practice' }];
+  const existing = [{ id: 'a1', title: 'Shadowing Practice', url: 'https://drive.google.com/file/d/old1/view' }];
   const items = prepareImportItems([
     parseMarkdownImport('---\ntitle: shadowing practice\ntopic: Tâm lý & Con người\n---\nBody 1', 'f1.md'),
     parseMarkdownImport('---\ntitle: Bài hoàn toàn mới\ntopic: Chủ đề chưa tạo\n---\nBody 2', 'f2.md'),
   ], existing, TOPICS);
 
   assert.equal(items[0].isDuplicate, true);
+  assert.equal(items[0].existingId, 'a1');
+  assert.equal(items[0].existingUrl, 'https://drive.google.com/file/d/old1/view');
   assert.equal(items[0].selected, false); // Default unchecked when duplicate
   assert.equal(items[0].topic_id, 't2');
   assert.equal(items[0].topicUnmatched, false);
 
   assert.equal(items[1].isDuplicate, false);
+  assert.equal(items[1].existingId, null);
   assert.equal(items[1].selected, true);
   assert.equal(items[1].topic_id, null); // Unmatched -> Chưa xếp
   assert.equal(items[1].topicUnmatched, true);
 
   console.log('matchTopicByName & prepareImportItems: OK');
+}
+
+/* ── toSlugKey, parseBulkLinkRows & matchBulkLinksToArticles ─ */
+{
+  assert.equal(toSlugKey('Đừng Tự Làm Suy Yếu Mình.mp3'), 'dung-tu-lam-suy-yeu-minh');
+  assert.equal(toSlugKey('5-meo-tam-ly-hoc.md'), '5-meo-tam-ly-hoc');
+
+  const rawSheet = [
+    'Ten file\tLink',
+    '5-meo-tam-ly-hoc.mp3\thttps://drive.google.com/file/d/1ABC/view?usp=drivesdk',
+    'dung-tu-lam-suy-yeu-minh.mp3,https://drive.google.com/file/d/2DEF/view',
+    'already-linked.mp3 | https://drive.google.com/file/d/SAME/view',
+    'unrelated-random-clip.mp3\thttps://drive.google.com/file/d/9XYZ/view',
+    'invalid line without url',
+  ].join('\n');
+
+  const rows = parseBulkLinkRows(rawSheet);
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0].slugKey, '5-meo-tam-ly-hoc');
+  assert.equal(rows[1].url, 'https://drive.google.com/file/d/2DEF/view');
+
+  const articles = [
+    { id: 'art-1', title: '5 mẹo tâm lý học khiến người khác quý mến', url: '' },
+    { id: 'art-2', title: 'Đừng Tự Làm Suy Yếu Mình: 4 Cái Bẫy', url: 'https://drive.google.com/file/d/OLD/view' },
+    { id: 'art-3', title: 'Already Linked', url: 'https://drive.google.com/file/d/SAME/view' },
+  ];
+
+  const matched = matchBulkLinksToArticles(rows, articles);
+  assert.equal(matched[0].targetId, 'art-1'); // Prefix match
+  assert.equal(matched[0].selected, true);
+  assert.equal(matched[1].targetId, 'art-2'); // Prefix match with diacritics
+  assert.equal(matched[1].selected, true);
+  assert.equal(matched[2].targetId, 'art-3');
+  assert.equal(matched[2].alreadySameUrl, true);
+  assert.equal(matched[2].selected, false); // Already same URL -> unchecked
+  assert.equal(matched[3].targetId, '');
+  assert.equal(matched[3].matchKind, 'none');
+  assert.equal(matched[3].selected, false);
+
+  console.log('parseBulkLinkRows & matchBulkLinksToArticles: OK');
+}
+
+/* ── Backup Export & ZIP round-trip ────────────────────────── */
+{
+  const articles = [
+    {
+      id: 'id-1',
+      title: 'Cách nhớ 3 bước: "Hồi hải mã"',
+      topic_id: 't2',
+      type: 'note',
+      content_format: 'markdown',
+      url: 'https://drive.google.com/file/d/1ABC/view',
+      body: 'Nội dung chi tiết [[Bài khác]].',
+      _tags: [{ name: 'tu-duy' }, { name: 'nang-suat' }],
+      _notes: [{ content: 'Công thức 2 tối + 3 sáng' }],
+    },
+    {
+      id: 'id-2',
+      title: 'Cách nhớ 3 bước: "Hồi hải mã"', // Intentional title collision
+      topic_id: null,
+      type: 'quote',
+      content_format: 'tiptap',
+      url: 'https://example.com/post',
+      body_text: 'Trích dẫn hay.',
+      _tags: [],
+      _notes: [],
+    },
+  ];
+
+  const entries = buildKnowledgeBackupEntries(articles, TOPICS);
+  assert.equal(entries.length, 3);
+  assert.equal(entries[0].name, 'cach-nho-3-buoc-hoi-hai-ma.md');
+  assert.equal(entries[1].name, 'cach-nho-3-buoc-hoi-hai-ma-2.md');
+  assert.equal(entries[2].name, 'drive-audio-map.csv');
+  assert.ok(entries[2].content.startsWith('\uFEFFSlug,Title,Topic,URL'));
+
+  // Round-trip exported Markdown back through parseMarkdownImport
+  const reparsed = parseMarkdownImport(entries[0].content, entries[0].name);
+  assert.equal(reparsed.title, 'Cách nhớ 3 bước: "Hồi hải mã"');
+  assert.equal(reparsed.topicName, 'Tâm lý & Con người');
+  assert.deepEqual(reparsed.tags, ['tu-duy', 'nang-suat']);
+  assert.equal(reparsed.url, 'https://drive.google.com/file/d/1ABC/view');
+  assert.deepEqual(reparsed.notes, ['Công thức 2 tối + 3 sáng']);
+  assert.equal(reparsed.body, 'Nội dung chi tiết [[Bài khác]].');
+
+  // Direct articleToMarkdown quote check
+  const quoteMd = articleToMarkdown(articles[1], new Map());
+  const reparsedQuote = parseMarkdownImport(quoteMd, 'q.md');
+  assert.equal(reparsedQuote.type, 'quote');
+  assert.equal(reparsedQuote.sourceUrl, 'https://example.com/post');
+
+  // ZIP binary structure check (Local Header + EOCD count)
+  const zipBytes = buildStoreZipBytes(entries);
+  const view = new DataView(zipBytes.buffer);
+  assert.equal(view.getUint32(0, true), 0x04034B50); // Local file header signature
+  const eocdOffset = zipBytes.length - 22;
+  assert.equal(view.getUint32(eocdOffset, true), 0x06054B50); // EOCD signature
+  assert.equal(view.getUint16(eocdOffset + 8, true), 3); // 3 files in archive
+
+  console.log('Backup Export & ZIP round-trip: OK');
 }

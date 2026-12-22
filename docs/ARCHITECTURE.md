@@ -15,7 +15,7 @@ ThemeProvider
       └─ BrowserRouter
          └─ AppShell
             ├─ PageMeta
-            ├─ Navbar + QuickCapture + GlobalAudioPlayer
+            ├─ Navbar + QuickCapture   (GlobalAudioPlayer đang tạm ẩn trong App.jsx)
             └─ ErrorBoundary → Suspense → Routes
 ```
 
@@ -24,6 +24,7 @@ ThemeProvider
 ```text
 src/
 ├─ App.jsx             route, shell, provider wiring
+├─ assets/             tài nguyên đi qua Vite build
 ├─ pages/              một page theo route (Landing, Tasks, Focus, Collect, Finance, Body, Chon, Accounts, Settings, FxLab)
 ├─ components/         UI dùng lại; components/finance (màn Finance), components/kb (màn Knowledge), components/body (Body), components/chon (Chốn), components/dashboard (Trang chủ)
 ├─ hooks/              state + Supabase/domain actions
@@ -42,7 +43,8 @@ public/                gốc: favicon, icon PWA, manifest.json, sw.js (chỉ v�
 ├─ art/<tính-năng>/    ảnh app tải lúc chạy (sprite, nền) — RULES #16
 └─ fx-experiments/     thí nghiệm của /fx-lab: <tên>.html + <tên>/ (RULES #15)
 design/                (khi có) bản gốc / phương án thiết kế, không deploy
-docs/                  tài liệu hiện hành
+docs/                  tài liệu hiện hành (+ architecture-map.html bản đồ kiến trúc Archify)
+.notebook/             sổ tay con trỏ file:fn cho coding agent (codenavi)
 ```
 
 Không đóng đinh số lượng file trong tài liệu: danh sách file thật trong repo là nguồn đúng hơn và
@@ -50,20 +52,20 @@ không bị stale khi thêm/xóa component.
 
 ## Routes và quyền truy cập
 
-| Path | Page | Load | Chế độ dữ liệu |
-|---|---|---|---|
-| `/` | `LandingPage` | Eager | Public |
-| `/tasks` | `TasksPage` | Lazy | List guest in-memory; sync/lịch sử hoàn thành cần login |
-| `/focus` | `FocusPage` | Lazy | Guest in-memory hoặc Supabase khi login |
-| `/collect` | `CollectPage` | Lazy | Auth-only |
-| `/finance`, `/finance/:screen` | `FinancePage` | Lazy | Auth-only |
-| `/body`, `/body/:screen` | `BodyPage` | Lazy | Guest in-memory hoặc Supabase khi login |
-| `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | `ChonPage` | Lazy | Auth-only; `/chon?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
-| `/accounts` | `AccountsPage` | Lazy | Auth-only + Vault unlock |
-| `/settings` | `SettingsPage` | Lazy | Auth-only |
-| `/fx-lab` | `FxLabPage` | Lazy | Sidebar → Khác → FX Lab (mobile: menu Thêm): xem trước hiệu ứng nền trang Nhiệm vụ, không đụng dữ liệu; đổi Kiểu/Ngày-Đêm thật, rời trang trả lại (RULES #15) |
-| `/inbox`, `/incubator`, `/tracker`, `/habits`, `/dashboard`, `/journey` | redirect `/tasks` | — | Bookmark/route cũ đã gỡ (Inbox gộp vào Nhiệm vụ) |
-| `*` | `LandingPage` | — | Catch-all |
+| Path | Page | Load | Data owner | Chế độ dữ liệu |
+|---|---|---|---|---|
+| `/` | `LandingPage` (logged-in: `HomeDashboard`) | Eager | — (Dashboard đọc từ `useUserTasks`, `useFinance`, `useWorkouts`, `useBiometrics`, `useCollections().fetchStats`) | Public / Guest xem Landing |
+| `/tasks` | `TasksPage` | Lazy | `useUserTasks`, `useActivityLog` | List guest in-memory; sync/lịch sử hoàn thành cần login |
+| `/focus` | `FocusPage` | Lazy | `useFocusTimer`, `useXpStore` | Guest in-memory hoặc Supabase khi login |
+| `/collect` | `CollectPage` | Lazy | `useCollections`, `useCollectionTopics`, `useCollectionNotes`, `useSnippets`, `useTags` | Auth-only |
+| `/finance`, `/finance/:screen` | `FinancePage` | Lazy | `useFinance` | Auth-only |
+| `/body`, `/body/:screen` | `BodyPage` | Lazy | `useWorkouts`, `useBiometrics`, `useNutrition`, `useExerciseVideo` | Guest in-memory hoặc Supabase khi login |
+| `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | `ChonPage` | Lazy | `usePlaces`, `useTrips` | Auth-only; `/chon?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
+| `/accounts` | `AccountsPage` | Lazy | `useAccounts` | Auth-only + Vault unlock |
+| `/settings` | `SettingsPage` | Lazy | `useTags`, profile (`AuthContext`) | Auth-only |
+| `/fx-lab` | `FxLabPage` | Lazy | — | Sidebar → Khác → FX Lab (mobile: menu Thêm): xem trước hiệu ứng nền trang Nhiệm vụ, không đụng dữ liệu; đổi Kiểu/Ngày-Đêm thật, rời trang trả lại (RULES #15) |
+| `/inbox`, `/incubator`, `/tracker`, `/habits`, `/dashboard`, `/journey` | redirect `/tasks` | — | — | Bookmark/route cũ đã gỡ (Inbox gộp vào Nhiệm vụ) |
+| `*` | `LandingPage` | — | — | Catch-all |
 
 Finance screen hợp lệ: `overview`, `add`, `list`, `cats`, `recurring`. Ngân sách và Thống kê là view
 của `overview`, điều khiển bằng query string.
@@ -117,11 +119,12 @@ CollectPage (view, lọc chủ đề / loại / có liên kết / thẻ / tìm, 
   ├─ KBListView / KBGalleryView / KBGraphView / KBCanvasView
   ├─ KBReaderView (Xung quanh, backlink, mục lục, ghi chú cá nhân)
   ├─ KBEditorView (Markdown / Tiptap, chọn chủ đề + kiểu)
-  └─ KBTopicModal / KBTopicPicker / KBTagModal / KBLinkModal
+  ├─ KBImportModal (nhập hàng loạt .md + .mp3), KBShortcutsModal, KBTaskPicker
+  └─ KBSnippetsView / KBTrashView / KBTopicModal / KBTopicPicker / KBTagModal / KBLinkModal
         ↓
-kbDeriveUtils (pure: filterArticles, groupArticles, contentKind, sourceKey, findNeighbors, suggestTopic, pickResurface, wiki links…)
+kbDeriveUtils · kbImportUtils · snippetUtils (pure logic)
         ↓
-useCollections / useCollectionTopics / useCollectionNotes / useTags
+useCollections / useCollectionTopics / useCollectionNotes / useSnippets / useTags
 ```
 
 - `collections` là bài Knowledge (Inbox cũ đã chuyển sang Tasks). `topic_id` → `collection_topics` (tối đa 8,
@@ -167,7 +170,8 @@ useCollections (fetchLinkOptions, addItem cho "Viết thành bài")
   một lần đọc chỉ bảng `finance_category_overrides`, không mount `useFinance` (kéo cả giao dịch / hoá đơn / thẻ).
 - Chuẩn bị của chuyến: một nguồn sự thật mỗi lúc — trước khi đẩy là `trips.prep_items`, đẩy rồi là việc cha + việc
   con bên Nhiệm vụ (`trips.prep_task_id`), `prep_items` rỗng.
-- Bản đồ: tile OpenStreetMap tải trực tiếp từ `tile.openstreetmap.org` (OSM thấy vùng đang xem); vị trí người dùng chỉ
+- Bản đồ: ô CARTO Voyager (dữ liệu OpenStreetMap) tải trực tiếp từ `basemaps.cartocdn.com` (CARTO thấy vùng đang xem;
+  không dùng `tile.openstreetmap.org` vì DNS một số mạng chặn cả tên miền openstreetmap.org); vị trí người dùng chỉ
   nằm trong state, không lưu.
 
 ### Finance

@@ -864,15 +864,28 @@ export default function CollectPage() {
           existingArticles={items}
           centralTags={centralTags}
           addItem={addItem}
+          updateItem={updateItem}
           addCentralTag={addCentralTag}
           linkTag={linkTag}
           addNote={notesHook.addNote}
-          onImported={async ({ successCount, errorCount }) => {
-            if (successCount > 0) await fetchItems();
+          onImported={async ({ successCount, updatedCount = 0, errorCount, mode }) => {
+            if (successCount > 0 || updatedCount > 0) await fetchItems();
+            if (mode === 'links') {
+              if (errorCount > 0) {
+                showToast(`Đã gắn ${updatedCount} link · ${errorCount} lỗi`);
+              } else if (updatedCount > 0) {
+                showToast(`Đã gắn link audio cho ${updatedCount} bài viết`);
+              }
+              return;
+            }
+            const totalOk = successCount + updatedCount;
             if (errorCount > 0) {
-              showToast(`Đã nhập ${successCount} bài · ${errorCount} bài lỗi`);
-            } else if (successCount > 0) {
-              showToast(`Đã nhập ${successCount} bài vào Kho Kiến Thức`);
+              showToast(`Đã xử lý ${totalOk} bài · ${errorCount} bài lỗi`);
+            } else if (totalOk > 0) {
+              const parts = [];
+              if (successCount > 0) parts.push(`nhập ${successCount}`);
+              if (updatedCount > 0) parts.push(`cập nhật ${updatedCount}`);
+              showToast(`Đã ${parts.join(' và ')} bài vào Kho Kiến Thức`);
             }
           }}
         />

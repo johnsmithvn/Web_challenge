@@ -359,15 +359,15 @@ data/
 supabase/
   migrations/               ← Chuỗi migration timestamp chỉ dùng local
 docs/
-  PROJECT.md                ← Bản đồ cấp cao
-  ARCHITECTURE.md           ← Module structure + data flow
+  ARCHITECTURE.md           ← Module map, structure + data flow
+  architecture-map.html     ← Sơ đồ kiến trúc tương tác (Archify)
   DATABASE.md               ← SQL, RLS, RPC và thứ tự migration
   FEATURES.md               ← Toàn bộ hành vi tính năng
   MODULE_KNOWLEDGE.md       ← Hướng dẫn chuyên sâu Knowledge PKM
   DESIGN_ACCOUNT_VAULT.md   ← Hợp đồng thiết kế Vault
   DESIGN_FINANCE.md        ← Hợp đồng thiết kế Finance
-  TASKS.md                  ← Các việc còn mở, có thể thực hiện
-  PLAN.md                   ← Thứ tự ưu tiên và roadmap
+  TASK_EFFECTS_SCENARIOS.md ← Kịch bản hiệu ứng trang Nhiệm vụ
+  TASKS.md                  ← Thứ tự ưu tiên và các việc còn mở
   RULES.md                  ← Quy tắc phát triển và an toàn
 DESIGN.md                   ← Design system và component contract
 CHANGELOG.md                ← Lịch sử phiên bản
@@ -382,14 +382,14 @@ CHANGELOG.md                ← Lịch sử phiên bản
 | Cấu hình môi trường mẫu | [`.env.local.example`](./.env.local.example) |
 | Scripts chạy/test/build/database | [`package.json`](./package.json) |
 | Cấu hình deploy Vercel | [`vercel.json`](./vercel.json) |
-| Bản đồ dự án | [`docs/PROJECT.md`](./docs/PROJECT.md) |
-| Kiến trúc và data flow | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |
+| Kiến trúc, module map và data flow | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) · [`docs/architecture-map.html`](./docs/architecture-map.html) |
 | Database, RLS và RPC | [`docs/DATABASE.md`](./docs/DATABASE.md) |
 | Hành vi tính năng | [`docs/FEATURES.md`](./docs/FEATURES.md) |
 | Không gian Quản trị Tri thức PKM | [`docs/MODULE_KNOWLEDGE.md`](./docs/MODULE_KNOWLEDGE.md) |
 | Thiết kế Account Vault | [`docs/DESIGN_ACCOUNT_VAULT.md`](./docs/DESIGN_ACCOUNT_VAULT.md) |
 | Thiết kế Finance | [`docs/DESIGN_FINANCE.md`](./docs/DESIGN_FINANCE.md) |
-| Trạng thái/backlog | [`docs/TASKS.md`](./docs/TASKS.md) và [`docs/PLAN.md`](./docs/PLAN.md) |
+| Kịch bản hiệu ứng Nhiệm vụ | [`docs/TASK_EFFECTS_SCENARIOS.md`](./docs/TASK_EFFECTS_SCENARIOS.md) |
+| Thứ tự ưu tiên & việc còn mở | [`docs/TASKS.md`](./docs/TASKS.md) |
 | Quy tắc phát triển và an toàn | [`docs/RULES.md`](./docs/RULES.md) |
 | Design system | [`DESIGN.md`](./DESIGN.md) |
 | Lịch sử phiên bản | [`CHANGELOG.md`](./CHANGELOG.md) |

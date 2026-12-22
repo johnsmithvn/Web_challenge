@@ -76,10 +76,12 @@ export function slugifyVi(text) {
 
 /* ── Graph derivation ──────────────────────────────────────── */
 /**
- * Build a graph from articles: nodes = articles, edges = wiki + tag links.
+ * Build a graph from articles: nodes = articles (+ one node per shared tag), edges = wiki + tag links.
+ * A tag on ≥ 2 articles becomes a hub node `{ id: 'tag:<name>', title: '#<name>', isTag: true }` and each of
+ * its articles links to it — k edges for k articles (linking every pair made k²/2 and a hairball).
  * @param {Array} articles - Array of article objects with id, title, body/_tags
  * @param {Object} opts
- * @param {boolean} opts.inferTagLinks - also create edges for shared tags
+ * @param {boolean} opts.inferTagLinks - also add shared-tag hubs and their edges
  * @returns {{ nodes: Array, edges: Array }}
  */
 export function deriveGraph(articles, { inferTagLinks = true } = {}) {
@@ -98,7 +100,6 @@ export function deriveGraph(articles, { inferTagLinks = true } = {}) {
 
   const addEdge = (from, to, kind) => {
     const key = from < to ? `${from}|${to}` : `${to}|${from}`;
-    // Prefer wiki over tag if both exist
     if (edgeSet.has(key)) return;
     edgeSet.add(key);
     edges.push({ from, to, kind });
@@ -116,18 +117,20 @@ export function deriveGraph(articles, { inferTagLinks = true } = {}) {
     });
   });
 
-  // Tag edges: two articles sharing at least one tag
+  // Tag hubs: a tag shared by ≥ 2 articles; a tag on one article links nothing
   if (inferTagLinks) {
-    for (let i = 0; i < articles.length; i++) {
-      const tagsA = (articles[i]._tags || []).map(t => typeof t === 'string' ? t : t.name);
-      for (let j = i + 1; j < articles.length; j++) {
-        const tagsB = (articles[j]._tags || []).map(t => typeof t === 'string' ? t : t.name);
-        const shared = tagsA.some(t => tagsB.includes(t));
-        if (shared) {
-          addEdge(articles[i].id, articles[j].id, 'tag');
-        }
-      }
-    }
+    const byTag = new Map(); // name → article ids
+    articles.forEach(a => (a._tags || []).forEach(t => {
+      const name = typeof t === 'string' ? t : t.name;
+      if (!byTag.has(name)) byTag.set(name, []);
+      byTag.get(name).push(a.id);
+    }));
+    byTag.forEach((ids, name) => {
+      if (ids.length < 2) return;
+      const id = `tag:${name}`;
+      nodes.push({ id, title: `#${name}`, topic_id: null, isTag: true, degree: 0 });
+      ids.forEach(articleId => addEdge(articleId, id, 'tag'));
+    });
   }
 
   // Compute degree

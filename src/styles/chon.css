@@ -43,7 +43,7 @@
   --chon-kind-travel: #9DD1FF;
   --chon-kind-stay: #CDB2FF;
   --chon-kind-other: #A9B1CC;
-  /* Nền bản đồ tối: tile OSM gốc là bản sáng → đảo màu, kéo về xanh đêm */
+  /* Nền bản đồ tối: ô CARTO Voyager gốc là bản sáng → đảo màu, kéo về xanh đêm */
   --chon-tile-filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.92) saturate(0.55);
 
   /* ActionMenu / SearchSelect dùng token của Chốn */
@@ -525,7 +525,7 @@
   font: inherit; color: inherit; text-overflow: ellipsis;
 }
 .chon-map__addr::placeholder { color: var(--chon-faint); }
-/* Ghi công © OpenStreetMap bắt buộc (giấy phép ODbL) — không ẩn; thanh địa chỉ nằm trên dòng ghi công */
+/* Ghi công © OpenStreetMap © CARTO bắt buộc (giấy phép ODbL, điều khoản CARTO) — không ẩn; thanh địa chỉ nằm trên dòng ghi công */
 
 /* ── Sheet (Lưu chốn, Thắp đèn) ─────────────────────────────── */
 .chon-sheet-backdrop {

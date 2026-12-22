@@ -186,7 +186,7 @@ Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt t
 ### 4.4. Gallery, Sơ đồ, Canvas
 
 - **Gallery:** lưới so le (CSS columns): loại · ngày, nguồn (chữ cái đầu tên miền), tiêu đề, trích tối đa 4 dòng, chân thẻ là chủ đề + số liên kết; trích dẫn có dấu “ lớn.
-- **Sơ đồ ("bầu trời"):** đồ thị lực; mỗi bài là một ngôi sao (to theo số nối, sáng màu chủ đề, bài chưa nối mờ), cạnh `[[ ]]` liền màu nhấn, cạnh thẻ chung đứt màu vàng. Bấm sao → chọn (vòng violet, cạnh của nó đổi màu), bấm lần nữa bỏ chọn; mô phỏng không chạy lại khi chọn. Cột phải: bài đang chọn ("Mở bài ↗", "Nối với · N") hoặc giới thiệu; luôn có "Sao sáng nhất". Điện thoại: cột phải xuống dưới.
+- **Sơ đồ ("bầu trời"):** đồ thị lực; mỗi bài là một ngôi sao (to theo số nối, sáng màu chủ đề, bài chưa nối mờ), cạnh `[[ ]]` liền màu nhấn. Thẻ có ở ≥ 2 bài là một sao-thẻ (hình thoi vàng `#tên`), mỗi bài của thẻ nối vào nó bằng nét đứt vàng — k bài là k đường (không nối từng cặp: một thẻ ở 58 bài từng ra ~1.650 đường và dồn thành cục); chế độ `[[wiki]]` ẩn sao-thẻ. Sao-thẻ luôn hiện tên; tên bài chỉ hiện ở sao đang chọn và sao nối với nó (tên đè lên tên đã vẽ thì ẩn). Bấm sao → chọn sao gần con trỏ nhất (vòng violet, cạnh của nó đổi màu), bấm lần nữa bỏ chọn; mô phỏng không chạy lại khi chọn. Cột phải: sao đang chọn (bài: "Mở bài ↗", "Nối với · N" gồm bài và sao-thẻ; sao-thẻ: "Bài · N") hoặc giới thiệu; luôn có "Sao sáng nhất" (chỉ bài). Điện thoại: cột phải xuống dưới.
 - **Canvas:** bảng kéo thả node và nối cạnh; không thanh header — ba nút "＋ Thẻ trắng", "＋ Từ thư viện", "⟷ Nối" nổi góc phải, nền trong suốt; `localStorage` `kb_canvas_nodes`, `kb_canvas_edges`. Màu node lấy theo loại lúc vẽ (node cũ còn lưu màu bảng cũ).
 - Sơ đồ và Canvas chỉ lọc theo chủ đề (không theo chữ tìm / thẻ).
 
@@ -203,7 +203,7 @@ Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt t
 - **Cột phải:** độ dài / ngày tạo / nguồn · **Lân cận** (sơ đồ sao nhỏ, "Mở bầu trời ↗") · **Xung quanh** (§5.2, mỗi dòng ghi cùng chủ đề / cùng nguồn / cất cùng lúc) · Mục lục (Markdown) · Trỏ tới · Được trỏ về · **Nhiệm vụ liên kết** (§9).
 - Bài đang đọc / soạn chỉ giữ **id**; nội dung lấy từ dữ liệu sống nên đổi chủ đề, link, `[[ ]]` hiện ngay. Thêm / xoá ghi chú → tải lại danh sách.
 - **Trang đọc (`KBReaderView`)**: hỗ trợ bấm `[[Tên bài]]` trong đoạn văn, danh sách (`li`), trích dẫn (`blockquote`), bảng và khi đi kèm chữ **in đậm** / *nghiêng*.
-- **Nhập hàng loạt (`KBImportModal`)**: nút **"Nhập .md"** ở cột trái (`KBSidebar`, ẩn ở Sổ lệnh), kéo thả / chọn nhiều file `.md` (YAML front matter `title, topic, tags, url, audio, note, type`), xem trước, bỏ tick sẵn bài trùng tiêu đề, khớp chủ đề không phân biệt hoa thường (không tự tạo chủ đề mới), ưu tiên `audio` (HTTP URL) hơn `url`, lưu hàng loạt `content_format: 'markdown'` kèm thẻ và ghi chú cá nhân.
+- **Nhập hàng loạt, gắn link & sao lưu (`KBImportModal`)**: nút **"Nhập .md"** ở cột trái (`KBSidebar`, ẩn ở Sổ lệnh) mở modal 3 tab: (1) **Nhập .md** kéo thả nhiều file Markdown, tuỳ chọn *"Cập nhật bài trùng"* giữ nguyên thẻ/ghi chú/liên kết việc và chọn chủ đề bằng `SearchSelect`; (2) **Gắn link hàng loạt** dán bảng `Ten file | Link` (từ Apps Script) để tự khớp không dấu theo `slug` tiêu đề và cập nhật `collections.url`; (3) **Sao lưu (.zip)** đóng gói offline toàn bộ bài viết `.md` kèm `drive-audio-map.csv`.
 
 ### 4.6. Trình soạn thảo (`KBEditorView`)
 

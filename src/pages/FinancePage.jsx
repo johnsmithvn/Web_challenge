@@ -83,7 +83,7 @@ export default function FinancePage() {
 
   // Điều hướng chéo giữa các màn (giữ module dính vào nhau).
   const go = useCallback((target, opts = {}) => {
-    navigate(`/finance/${target}`);
+    navigate(`/finance/${target}`, opts.state ? { state: opts.state } : undefined);
     if (opts.recurringSeg) setRecurringSeg(opts.recurringSeg);
     if (opts.group !== undefined) setAnalyzeParams({ group: opts.group });
     if (opts.period) setPeriodKey(opts.period);

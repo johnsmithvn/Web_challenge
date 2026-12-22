@@ -20,6 +20,19 @@
   thống nhất ‹ Tháng › với nút 30px; bỏ biến thể `nav="left"`.
 - **Nhiệm vụ — tooltip giải thích cột Xong chỉ tải việc xong 30 ngày gần nhất** (pill "Tất cả" và tiêu đề cột Xong Kanban).
 
+### Fixed
+- **Knowledge — Sơ đồ dồn thành cục khi nhiều bài chung thẻ (`deriveGraph`, `KBGraphView`):** trước đây cứ hai bài
+  chung thẻ là một đường (một thẻ ở 58 bài ra ~1.650 đường), lực lò xo ép cả nhóm thành một khối, tên đè nhau, không
+  chọn được sao. Nay mỗi thẻ có ở ≥ 2 bài là một sao-thẻ `#tên`, bài nối vào nó (k bài = k đường); tên bài chỉ hiện ở sao đang chọn và
+  sao nối với nó, tên đè nhau thì ẩn; bấm chọn sao gần con trỏ nhất. Test `deriveGraph` đổi theo cách nối mới.
+- **Knowledge — Canvas sập "Cannot read properties of null (reading 'nodeId')" khi kéo thẻ (`KBCanvasView`):** updater
+  của `setNodes` đọc `dragRef.current` lúc render, có khi sau `pointerup` đã xoá ref. Nay tính toạ độ ngay trong sự
+  kiện, bỏ `dragRef`.
+- **Chốn — bản đồ trống trên mạng chặn `openstreetmap.org` (`ChonMap`):** DNS của một số mạng trả "tên miền không tồn
+  tại" cho cả openstreetmap.org nên không tải được ô bản đồ nào (chỉ còn nút và dòng ghi công). Đổi nguồn ô sang CARTO
+  Voyager (`basemaps.cartocdn.com`, dữ liệu vẫn là OpenStreetMap), ghi công © OpenStreetMap © CARTO; bộ lọc màu
+  tối / sáng giữ nguyên.
+
 ### Removed
 - **Tài liệu — gộp & xoá `docs/DESIGN_SYSTEM.md` và `import-markdown.md`:** quy chuẩn Workspace/Document,
   `minmax(0, 1fr)`, đệm FAB và form (`AutoFocus`, `Ctrl+Enter`, `Escape`) đã gom đủ vào `DESIGN.md` +

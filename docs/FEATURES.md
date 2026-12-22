@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.40.0 · **Updated:** 2026-11-25
+**Version:** v6.41.0 · **Updated:** 2026-12-17
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -224,8 +224,8 @@ Desktop nổi bên phải, mobile là sheet; mở bằng nút "Lịch & sự ki�
 ## 4. Knowledge (`/collect`)
 
 **Files:** `src/pages/CollectPage.jsx`, `src/components/kb/*`, `src/utils/kbDeriveUtils.js`,
-`src/styles/kb-tokens.css`, `src/hooks/useCollections.js`, `src/hooks/useCollectionTopics.js`,
-`src/hooks/useCollectionNotes.js`
+`src/utils/kbImportUtils.js`, `src/styles/kb-tokens.css`, `src/hooks/useCollections.js`,
+`src/hooks/useCollectionTopics.js`, `src/hooks/useCollectionNotes.js`, `src/hooks/useSnippets.js`
 
 Chi tiết (quy chuẩn phân loại, dữ liệu, từng màn): [`docs/MODULE_KNOWLEDGE.md`](MODULE_KNOWLEDGE.md).
 
@@ -239,7 +239,8 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   (phím `1`–`8`), thẻ các chủ đề, Gặp lại hôm nay, Gần đây.
 - **Danh sách / Gallery / Sơ đồ / Canvas**, lọc theo chủ đề ở cột trái. Danh sách: Bộ lọc (Có liên kết, Có nhiệm vụ, Có ghi chú, Thời gian lưu), thẻ (chỉ thẻ của
   Knowledge); nhóm theo Tháng / Chủ đề; sắp xếp; chọn nhiều (gán chủ đề, xoá). Mỗi bài có menu ⋯ (hoặc chuột phải):
-  Sửa, Chuyển chủ đề, Gắn vào việc…, Tạo việc từ bài, Chép [[liên kết]], Xoá. Sơ đồ là "bầu trời": mỗi bài một ngôi sao.
+  Sửa, Chuyển chủ đề, Gắn vào việc…, Tạo việc từ bài, Chép [[liên kết]], Xoá. Sơ đồ là "bầu trời": mỗi bài một ngôi sao,
+  bài chung một thẻ toả quanh sao-thẻ `#tên` thành chòm.
 - **Tìm kiếm** không cần dấu, nhiều từ, trong cả ghi chú và tên chủ đề; `#thẻ`.
 - **Trang đọc:** mục lục, `[[liên kết]]` + backlink, khung **Xung quanh** (cùng chủ đề / cùng nguồn / lưu gần thời
   điểm), sơ đồ nhỏ, ghi chú cá nhân, chế độ tập trung (`F`). **Nhiệm vụ liên kết**: việc đã gắn kèm trạng thái + hạn
@@ -250,6 +251,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   của cột trái tìm trong tên, lệnh, ghi chú; nút ＋ / phím `N` mở form Thêm lệnh ngay trên trang (`Ctrl+Enter` lưu).
 - **Thùng rác:** Xoá = bỏ vào thùng rác (hoàn tác bằng toast / `⌘Z`, bài về nguyên vẹn). Mục Thùng rác ở cột trái (chỉ hiện
   khi có bài): Khôi phục, Xoá vĩnh viễn, Dọn sạch. Không có trạng thái đọc.
+- **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
 
 **Data:** `collections` (+ `topic_id`), `collection_topics`, `collection_notes`, `collection_tags`, `task_collections`, `snippets`.
 **Local:** `vl_kb_recent` (Gần đây), `vl_kb_snippet_closed` (nhóm Sổ lệnh đang thu gọn), `kb_editor_mode`, `kb_canvas_nodes`, `kb_canvas_edges`.
@@ -312,7 +314,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 - Quỹ tiết kiệm: Quản lý nhiều nơi gửi/sổ ngân hàng, lãi suất bình quân, đáo hạn, lock soft/term/external và yêu cầu rút term chờ 48 giờ. Nơi gửi có 4 loại: Chứng chỉ tiền gửi, Sổ tiết kiệm, Tích lũy linh hoạt, **Tích lũy An Gia** (gửi lần đầu X, góp cố định Y mỗi tháng vào ngày gửi, kỳ hạn theo năm; lãi dự kiến tính theo lịch góp; hub nhắc kỳ góp tháng này, sổ báo "thiếu … tiền góp" khi số đang gửi thấp hơn lịch; panel sổ có Góp tiền điền sẵn số còn thiếu; đáo hạn chỉ rút về). Ô quỹ trong form nơi gửi mặc định **Tích lũy chung** — quỹ riêng, app tự tạo khi cần — không còn lặng lẽ gắn vào quỹ mục tiêu đầu danh sách.
 - Sổ đã đáo hạn: nút Xử lý → rút về hoặc gửi lại (chỉ gốc / gốc + lãi). Sổ cũ đóng và vào "Lịch sử sổ đã tất toán" (mở lại được), gửi lại là một dòng sổ mới, lãi thực nhận ghi thành Thu › Lãi tiết kiệm; toast có Hoàn tác.
 
-**Data:** 10 bảng `finance_*` chính + `finance_transaction_tags`. Schema chi tiết ở
+**Data:** 9 bảng `finance_*` chính + `finance_transaction_tags` (10 bảng Finance). Schema chi tiết ở
 [`DATABASE.md`](DATABASE.md), hợp đồng sản phẩm ở [`DESIGN_FINANCE.md`](DESIGN_FINANCE.md).
 
 ## 7. Account Vault (`/accounts`)
@@ -322,18 +324,9 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 `src/utils/vaultLogic.js`, `src/data/account-templates.json`
 
 ### Mã hóa và khóa
-- Mỗi item là một JSON AES-256-GCM gồm title, template, favorite, note, tag, field, auth method,
-  recovery code, link và history.
-- Passphrase Vault riêng, tối thiểu 12 ký tự. PBKDF2-SHA256 600.000 vòng tạo KEK; KEK mở DEK ngẫu
-  nhiên của user. Server chỉ giữ KDF metadata và DEK đã wrap.
-- DEK chỉ ở memory. Lock, sign-out, đổi user hoặc reload xóa key/plaintext khỏi React state.
-- **Đổi Mật khẩu chính (Change Passphrase):** Cho phép đổi Master Passphrase ngay trong Két mật mã bằng cách giải mã DEK bằng KEK cũ, sinh KEK mới từ mật khẩu mới và salt mới, re-wrap DEK và cập nhật `vault_config` mà không cần re-encrypt toàn bộ item.
-- **Khóa khôi phục khẩn cấp (Emergency Recovery Key):** Hỗ trợ tạo khóa khôi phục 24 từ / base64 ngẫu nhiên để mở DEK và khôi phục quyền truy cập khi quên Master Passphrase.
-- **Sao lưu & Phục hồi:**
-  - **Ciphertext Backup / Restore:** Xuất và phục hồi file JSON mã hóa (an toàn, có thể chạy khi Vault đang khóa).
-  - **Plaintext JSON Export:** Xuất toàn bộ dữ liệu ra file JSON rõ nghĩa sau khi xác thực lại Master Passphrase thành công.
-- Update/delete dùng `updated_at` làm revision để chặn ghi đè giữa tab/device.
-- Logo item do user tự chọn, vẽ qua canvas thành PNG 48×48 lưu trong encrypted payload; không gọi mạng bên ngoài.
+- Mỗi item là một payload JSON mã hóa toàn bộ client-side (`AES-256-GCM`), dùng Master Passphrase (≥ 12 ký tự, `PBKDF2-SHA256` 600.000 vòng) hoặc Emergency Recovery Key 24 từ / base64; DEK chỉ giữ trong memory (tuỳ chọn opt-in lưu tạm có TTL).
+- Hỗ trợ đổi Master Passphrase (re-wrap DEK, không mã hóa lại item), Ciphertext Backup / Restore (kể cả khi đang khóa), Plaintext JSON Export, kiểm soát revision qua `updated_at` và icon PNG 48×48 nội bộ.
+- Chi tiết kiến trúc mật mã & cutover: [`DESIGN_ACCOUNT_VAULT.md`](DESIGN_ACCOUNT_VAULT.md).
 
 ### Sắp xếp và chuỗi phụ thuộc
 - **Nhóm theo mục đích** là điều hướng chính (cột trái): mỗi item có một nhóm tối đa 2 cấp

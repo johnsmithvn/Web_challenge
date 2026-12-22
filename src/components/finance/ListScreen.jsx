@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
 import { useUserTasks } from '../../hooks/useUserTasks';
+import { useLocation } from 'react-router-dom';
 import { groupDigits, parseCurrencyInput, sanitizeDigits, sanitizeSignedDigits } from '../../utils/currencyUtils';
 import { formatDate, toDateStr } from '../../utils/dateUtils';
 import { groupByDate, billPeriods, itemSuggestions } from '../../utils/financeLogic';
@@ -37,8 +38,10 @@ export default function ListScreen({ fin, nav }) {
   const q = nav.searchQuery !== undefined ? nav.searchQuery : localQ;
   const setQ = nav.setSearchQuery || setLocalQ;
   const [flt, setFlt] = useState(EMPTY_FILTER);
-  const [selId, setSelId] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
+  // Thẻ tín dụng (Định kỳ) mở thẳng một giao dịch ở chế độ sửa: { txId, edit }.
+  const location = useLocation();
+  const [selId, setSelId] = useState(() => location.state?.txId ?? null);
+  const [isEditing, setIsEditing] = useState(() => Boolean(location.state?.edit));
   const period = nav.period;
 
   const inPeriod = useMemo(

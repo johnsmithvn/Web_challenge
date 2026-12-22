@@ -35,7 +35,6 @@ export default function KBCanvasView({ articles, onOpenReader }) {
   const [connectMode, setConnectMode] = useState(false);
   const [connectFrom, setConnectFrom] = useState(null);
   const containerRef = useRef(null);
-  const dragRef = useRef(null);
 
   // Persist
   useEffect(() => { saveNodes(nodes); }, [nodes]);
@@ -87,20 +86,14 @@ export default function KBCanvasView({ articles, onOpenReader }) {
     if (!node) return;
     const startX = e.clientX, startY = e.clientY;
     const origX = node.x, origY = node.y;
-    dragRef.current = { nodeId, startX, startY, origX, origY };
 
+    // Tính x, y ngay trong sự kiện: updater của setNodes chạy lúc render, có khi sau cả pointerup
     const handleMove = (ev) => {
-      if (!dragRef.current) return;
-      const dx = ev.clientX - dragRef.current.startX;
-      const dy = ev.clientY - dragRef.current.startY;
-      setNodes(prev => prev.map(n =>
-        n.id === dragRef.current.nodeId
-          ? { ...n, x: dragRef.current.origX + dx, y: dragRef.current.origY + dy }
-          : n
-      ));
+      const x = origX + ev.clientX - startX;
+      const y = origY + ev.clientY - startY;
+      setNodes(prev => prev.map(n => (n.id === nodeId ? { ...n, x, y } : n)));
     };
     const handleUp = () => {
-      dragRef.current = null;
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
     };

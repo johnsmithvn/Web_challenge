@@ -1758,6 +1758,9 @@ function CardDetail({ fin, nav, tasks, act, card: c, payId, setPayId, onEdit, on
     : balance > 0 ? { tone: 'wait', text: cyc.daysUntilNextStatement === 0 ? 'chốt hôm nay' : `chốt sau ${cyc.daysUntilNextStatement} ngày` }
     : { tone: 'paid', text: 'sao kê đã trả' };
   const periodLabel = `${cyc.period.slice(5)}/${cyc.period.slice(2, 4)}`;
+  const cardTxs = fin.transactions
+    .filter(t => t.source_card_id === c.id && t.type === 'expense' && !t.excluded && t.occurred_at > cyc.previousStatement)
+    .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 
   return (
     <>
@@ -1805,6 +1808,28 @@ function CardDetail({ fin, nav, tasks, act, card: c, payId, setPayId, onEdit, on
         c.annual_fee > 0 && ['Phí thường niên', `${money(c.annual_fee)}${fee ? ` · thu ${dmy(fee.date)}${fee.days <= 30 ? ` (còn ${fee.days} ngày)` : ''}` : ''}`],
         c.cash_advance_fee > 0 && ['Phí rút tiền mặt', `${money(c.cash_advance_fee)} — tránh`],
       ]} />
+
+      {/* Các khoản quẹt tạo ra số trên: kỳ vừa chốt + kỳ đang mở. Ghi nhầm nguồn thì bấm
+          một dòng → mở thẳng form sửa ở màn Giao dịch (có ô Nguồn tiền). */}
+      {cardTxs.length > 0 && (
+        <details className="fin-hub__card-txs">
+          <summary>
+            <span>Giao dịch trên thẻ · {cardTxs.length} khoản</span>
+            <AppIcon name="caretDown" size={14} />
+          </summary>
+          {cardTxs.map(t => (
+            <button key={t.id} type="button" className="fin-hub__card-tx" title="Mở để sửa giao dịch / nguồn tiền"
+              onClick={() => nav.go('list', { state: { txId: t.id, edit: true } })}>
+              <FinanceIcon categoryId={t.category_id} cats={fin.cats} size={15} />
+              <span className="fin-hub__card-tx-name">
+                {t.note || fin.bills.find(b => b.id === t.bill_id)?.name || catInfo(t.category_id, fin.cats).label}
+                <small>{dmy(t.occurred_at)}{t.occurred_at > cyc.statement ? ' · kỳ mới' : ''}</small>
+              </span>
+              <b>{money(t.amount)}</b>
+            </button>
+          ))}
+        </details>
+      )}
 
       <div className="fin-hub__detail-tools">
         <button type="button" className="fin-btn fin-btn--ghost fin-btn--sm fin-hub__danger" onClick={() => act.removeCard(c)}>

@@ -1,18 +1,18 @@
 # DATABASE.md — Life Hub
 
-**Target:** Supabase PostgreSQL · **Version:** v6.38.0 · **Updated:** 2026-11-19
+**Target:** Supabase PostgreSQL · **Version:** v6.41.0 · **Updated:** 2026-12-02
 
 Runbook cài đặt duy nhất nằm trong [`README.md`](../README.md). File này mô tả trạng thái schema cuối,
 không thay thế SQL thật.
 
 ## Trạng thái schema cuối
 
-Sau khi chạy đủ baseline và các migration domain, database có **43 bảng public đang hoạt động**:
+Sau khi chạy đủ baseline và các migration domain, database có **42 bảng public đang hoạt động** *(chưa tính 2 bảng legacy `intentions`, `intention_logs` chỉ còn nếu chưa chạy `data/drop_incubator_tables.sql`)*:
 
 - 12 bảng core
-- 12 bảng Finance (11 bảng chính + junction tag)
+- 10 bảng Finance (9 bảng chính + junction tag `finance_transaction_tags`; `finance_income_rules` & `finance_budgets` đã drop ở v6.22.0)
 - 2 bảng Vault
-- 11 bảng Body (Thể hình & Sức khỏe)
+- 12 bảng Body (Thể hình & Sức khỏe)
 - 6 bảng Chốn (3 ở v6.38.0, 3 Chuyến đi ở v6.39.0)
 
 `data/schema_v4.24.0.sql` tự nó chỉ là baseline đã hợp nhất tới v5.0. Nó không phải snapshot độc lập
@@ -66,7 +66,7 @@ auth.users
 | `task_tags` | Task ↔ Tag | FK/RLS hai phía |
 | `collection_notes` | Sub-note của bài Knowledge | FK về collection/user |
 
-### Finance — 12 bảng
+### Finance — 10 bảng (sau v6.22.0)
 
 | Table | Vai trò |
 |---|---|
@@ -237,7 +237,9 @@ không tạo channel/subscription. UI đồng bộ bằng fetch và optimistic s
 
 ### Local
 
-`supabase db reset --local` replay 18 snapshot timestamp theo thứ tự:
+`supabase db reset --local` replay toàn bộ 41 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261202000000_finance_work_category_v6_41_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
+
+Từ v5.0.0–v6.15.0 (18 file đầu):
 
 1. `20260802000000_base_v5_0_0.sql`
 2. `20260805000000_vault_v5_2_0.sql`

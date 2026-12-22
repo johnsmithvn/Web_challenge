@@ -1,0 +1,14 @@
+# Knowledge & Google Drive Media Proxy
+> 500-item fetch cap, max 8 topics, batch .md import, and Drive Range streaming
+
+Entry: `src/hooks/useCollections.js:useCollections()` (L18-50), `src/utils/kbImportUtils.js` (L1-35)
+- `fetchItems` queries `collections` + `collection_tags` + `task_collections` + `collection_notes` ordered desc `.limit(500)` (`src/hooks/useCollections.js` L34-39)
+- `useCollectionTopics.js:MAX_TOPICS = 8` enforced in UI and DB trigger (`docs/DATABASE.md` L61)
+- Pure helpers: `src/utils/kbDeriveUtils.js` (filter/group/contentKind/wiki-links/resurface) + `src/utils/kbImportUtils.js` (`.md` YAML frontmatter parser)
+
+Media upload & stream:
+- `api/upload.js`: verifies Supabase JWT via `api/_lib/verifyAuth.js:verifyAuth()`, uploads multipart into `DRIVE_FOLDER_ID`
+- `api/stream.js:handler()` (L139-255): `?meta=1` returns `{ mimeType, streamable }` (`L167-172`); file bytes check `isFileAuthorized()` (`DRIVE_FOLDER_ID` scope) then proxy Range 206 (`L174-248`)
+- `api/_lib/driveToken.js:getDriveToken()` (L28-58): signs SA JWT for `DRIVE_SCOPE_RW` or `DRIVE_SCOPE_RO`, cached 3500s
+
+Updated: 2026-12-17

@@ -2657,6 +2657,16 @@ select.fin-input { color-scheme: dark; cursor: pointer; }
 .fin-hub__kv-row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--n-line); font-size: 12.5px; line-height: 1.3; }
 .fin-hub__kv-key { color: var(--n-txt2); }
 .fin-hub__kv-val { color: var(--n-txt); font-weight: 500; text-align: right; }
+.fin-hub__card-txs { display: flex; flex-direction: column; border-bottom: 1px solid var(--n-line); }
+.fin-hub__card-txs > summary { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; cursor: pointer; list-style: none; font-size: 12.5px; font-weight: 600; color: var(--n-txt); }
+.fin-hub__card-txs > summary::-webkit-details-marker { display: none; }
+.fin-hub__card-txs > summary svg { color: var(--n-txt3); transition: transform .15s; }
+.fin-hub__card-txs[open] > summary svg { transform: rotate(180deg); }
+.fin-hub__card-tx { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 6px; border: 0; border-radius: 8px; background: none; color: var(--n-txt); text-align: left; font: inherit; font-size: 12.5px; cursor: pointer; }
+.fin-hub__card-tx:hover, .fin-hub__card-tx:focus-visible { background: var(--n-sink); }
+.fin-hub__card-tx-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-hub__card-tx-name small { font-size: 11px; color: var(--n-txt3); }
+.fin-hub__card-tx b { font-weight: 600; white-space: nowrap; }
 .fin-hub__detail-tools { display: flex; align-items: center; gap: 8px; }
 .fin-hub__danger { margin-left: auto; color: var(--n-danger); }
 

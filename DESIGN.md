@@ -1413,7 +1413,7 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
 - **Token** (`kb-tokens.css`, có giá trị tối và sáng): nền `--kb-bg`, lớp `--kb-p1` (thẻ, kính
   trong) / `--kb-p2` (hover, ô nhập), hộp thoại nền đặc `--kb-pop`, viền `--kb-line`, chữ `--kb-tx` / `--kb-dim` /
   `--kb-faint`, nhấn `--kb-accent` (mint `#6EF2C7`; sáng: violet `#7C3AED`) + `--kb-accent-soft` / `--kb-on-accent` /
-  `--kb-glow`, phụ `--kb-violet` (đang chọn, ghi chú), `--kb-gold` (Chưa xếp, cạnh thẻ chung), `--kb-sage`, `--kb-red`;
+  `--kb-glow`, phụ `--kb-violet` (đang chọn, ghi chú), `--kb-gold` (Chưa xếp, cạnh thẻ chung, sao-thẻ ở Sơ đồ), `--kb-sage`, `--kb-red`;
   `--kb-scrim` (nền sau hộp thoại), `--kb-shadow`.
   Font: `--kb-display` (Spectral, có chân) cho tiêu đề — phần nhấn in nghiêng `.kb-em` màu `--kb-topic` hoặc
   `--kb-gold` ("Kho Tàng *Kiến Thức*"); `--kb-font` (Be Vietnam Pro) cho chữ, `--kb-mono` chỉ cho phím tắt / code.
@@ -1515,13 +1515,13 @@ Nocturne, Dashboard, Knowledge).
   cái A/B/C; cột "Đang nghiêng về" tô nhẹ màu đèn + nhãn, "Đã chốt" tô `--chon-kind-outing`. Gồm = chấm đặc xanh, Chưa
   gồm = vòng đỏ (khác hình, không chỉ khác màu). Ngày trong chuyến là trục dọc chấm tròn viền đèn. Trạng thái chuyến
   `.chon-pill--status.is-{planning,booked,done,cancelled}` (chấm + chữ).
-- **Bản đồ** (`ChonMap.jsx`, Leaflet + OpenStreetMap; không dùng `react-leaflet`, Leaflet tải lười bằng `import()` nên không
+- **Bản đồ** (`ChonMap.jsx`, Leaflet + ô CARTO Voyager, dữ liệu OpenStreetMap; không dùng `react-leaflet`, Leaflet tải lười bằng `import()` nên không
   vào chunk chính; "Chỉ đường" mở Google Maps): tile gốc sáng, tối dùng `--chon-tile-filter` (đảo màu kéo về xanh
-  đêm), sáng ngả giấy nhẹ; ghim `divIcon` HTML theo token; nút nổi `--chon-bar`; ghi công © OpenStreetMap luôn hiện.
+  đêm), sáng ngả giấy nhẹ; ghim `divIcon` HTML theo token; nút nổi `--chon-bar`; ghi công © OpenStreetMap © CARTO luôn hiện.
   Bong bóng cụm `.chon-cluster` 46px tô đặc màu đèn, số đậm `--chon-on-lamp`, quầng sáng (mockup 2A); cả cụm đã đến
   thêm vòng viền. Thẻ cụm `.chon-cpop` (popup Leaflet, nền `--chon-pop`): dòng khu vực · bán kính, danh sách chấm đèn,
   nút đặc "Mở lộ trình N điểm". Bản đồ nhỏ của form: chip góc trên + thanh địa chỉ `.chon-map__caption` là ô nhập địa chỉ (nằm trên
-  dòng ghi công OSM — ghi công không được ẩn). Khung `.chon-map` có
+  dòng ghi công — ghi công không được ẩn). Khung `.chon-map` có
   `isolation: isolate` để z-index 400+ của Leaflet không đè menu / popover bên ngoài.
 - **Ảnh lần ghé** `.chon-photo`: ô vuông 64px (trong form) / 72px (lịch sử ghé), bo 12px, `object-fit: cover`.
 - **Popover ngày trong sheet**: nổi `position: fixed` cạnh nút (`popoverAt`), không đặt trong vùng cuộn của sheet.

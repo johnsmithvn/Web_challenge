@@ -4,10 +4,10 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { hasCoords, placeState, clusterByGrid, distanceM, formatDistance, routeUrl } from '../../utils/placeLogic';
 
 /**
- * Bản đồ Chốn — Leaflet + OpenStreetMap (DESIGN.md "Chốn").
+ * Bản đồ Chốn — Leaflet + ô bản đồ CARTO Voyager, dữ liệu OpenStreetMap (DESIGN.md "Chốn").
  * Leaflet tải lười (dynamic import) khi bản đồ hiện lần đầu, không vào chunk chính.
  * Ghim là divIcon HTML của app: muốn đến = đèn tắt (viền), đã đến = đèn sáng. Màu tối của nền
- * bản đồ do CSS (chon.css) — tile OSM gốc là bản sáng.
+ * bản đồ do CSS (chon.css) — ô Voyager gốc là bản sáng.
  *
  * Hai chế độ:
  *  - đầy đủ: `places`, `origin` (vị trí tôi), `hoveredId` (thẻ đang rê → ghim sáng), `focus`
@@ -36,8 +36,10 @@ async function silentPosition() {
     return null;
   }
 }
-const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';   // OSM bỏ tên miền phụ a/b/c
-const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+// Không dùng tile.openstreetmap.org: DNS của một số mạng chặn cả tên miền openstreetmap.org → bản đồ trống
+const TILE_URL = 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+  + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
 
 const LANTERN_SVG = lit => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5h4M12 2.5v2M12 17.5V20M10.5 21.5h3"/><rect x="6.5" y="4.5" width="11" height="13" rx="5.5"${lit ? ' fill="currentColor"' : ''}/><path d="M9.7 5c-.9 2.4-.9 9.6 0 12M14.3 5c.9 2.4.9 9.6 0 12"${lit ? ' stroke="#000" stroke-opacity="0.32"' : ''}/></svg>`;
 
@@ -84,7 +86,7 @@ export default function ChonMap({
         markerZoomAnimation: !reduceMotion,
       }).setView(hasCoords(fallbackCenter) ? [fallbackCenter.lat, fallbackCenter.lng] : VN_CENTER,
         hasCoords(fallbackCenter) ? 13 : VN_ZOOM);
-      L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTR }).addTo(map);
+      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR }).addTo(map);
       map.attributionControl.setPrefix(false);
       groupRef.current = L.layerGroup().addTo(map);
       if (mini) {

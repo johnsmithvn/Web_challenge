@@ -8,202 +8,88 @@
 
 # Primary Workflow
 
-Before implementing any code changes:
-
-1. Read `docs/RULES.md`.
-2. Read only the files directly related to the task.
-3. Read additional documentation only when required.
-4. Create a short implementation plan.
-5. If the task affects more than 5 files, architecture, or database schema, wait for user approval before implementation.
-6. Implement the smallest correct solution.
-7. Prefer modifying existing code over creating new files.
-8. Reuse existing components, hooks, utilities, and patterns whenever possible.
-9. Do not run `npm run build` automatically. The user builds manually; only run it yourself if they report a build error, then fix and re-run until it passes.
-10. Summarize what changed.
+1. Read `docs/RULES.md` and [`.notebook/INDEX.md`](.notebook/INDEX.md) (check existing pointers before exploring).
+2. Read only files directly related to the task; load additional docs only when triggered by the Context Pointers table below.
+3. Create a short implementation plan; if a task affects more than 5 files, architecture, or database schema, wait for user approval before coding.
+4. Implement the smallest correct change; prefer modifying existing code and reusing project hooks/components/utils over creating new files.
+5. Do **not** run `npm run build` automatically — the user builds manually (run it only if they report a build error, then fix until clean).
+6. Summarize exact changes, verification results, tradeoffs, and remaining manual steps.
 
 ---
 
-# Documentation Loading
+# Coding Guardrails (Karpathy + Project Philosophy)
 
-Load documentation only when relevant.
-
-| Task | Documentation |
-|------|---------------|
-| Database | docs/DATABASE.md |
-| Architecture | docs/ARCHITECTURE.md |
-| Features | docs/FEATURES.md |
-| Tasks | docs/TASKS.md |
-
-Never load unrelated documentation.
+- **Think before coding:** state assumptions explicitly; if requirements are ambiguous or have multiple tradeoffs, ask instead of guessing.
+- **Reuse order:** Existing project code → React → Browser APIs → Supabase → Existing dependencies → New code only as a last resort.
+- **Simplicity & surgical scope:** avoid over-engineering, premature abstractions, one-off helpers, and new dependencies; touch only what the request needs — never refactor, rename, or move unrelated code.
+- **Verifiable completion:** separate **Verified** (directly read/run) from **Assumption**; define clear checks before declaring done.
 
 ---
 
-# Design System
+# Context Pointers (Load Only When Relevant)
 
-For tasks involving:
-
-- UI
-- Styling
-- CSS
-- Components
-- Layout
-- Responsive Design
-- Theme
-- UX
-
-Read `DESIGN.md` before making changes.
-
-If the task is unrelated to UI, do not load `DESIGN.md`.
-
-When modifying the design system:
-
-- Update `DESIGN.md` if necessary.
+| Scope / Trigger | Read |
+|---|---|
+| Core rules, FX Lab (#15), Assets (#16), DB safety (#12) | [`docs/RULES.md`](docs/RULES.md) |
+| Repo pointers (`file:fn`) | [`.notebook/INDEX.md`](.notebook/INDEX.md) |
+| Architecture, routes, data owners, localStorage | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/architecture-map.html`](docs/architecture-map.html) |
+| Database tables, RLS, RPCs, migration order | [`docs/DATABASE.md`](docs/DATABASE.md) |
+| User-facing behavior & feature summary | [`docs/FEATURES.md`](docs/FEATURES.md) |
+| Knowledge (`/collect`) & `.md` import | [`docs/MODULE_KNOWLEDGE.md`](docs/MODULE_KNOWLEDGE.md) |
+| Finance (`/finance`) contracts | [`docs/DESIGN_FINANCE.md`](docs/DESIGN_FINANCE.md) |
+| Account Vault (`/accounts`) crypto & UI | [`docs/DESIGN_ACCOUNT_VAULT.md`](docs/DESIGN_ACCOUNT_VAULT.md) |
+| Tasks background effects & `/fx-lab` scenarios | [`docs/TASK_EFFECTS_SCENARIOS.md`](docs/TASK_EFFECTS_SCENARIOS.md) |
+| Open tasks & priority order | [`docs/TASKS.md`](docs/TASKS.md) |
 
 ---
 
-# Coding Philosophy
+# Design System (`DESIGN.md` Lazy-Section Map)
 
-Always prefer:
+Only load `DESIGN.md` for UI/CSS/component/layout/theme/UX tasks — and read **only the relevant section(s)** instead of the whole `1,854`-line file:
 
-- Simplicity
-- Readability
-- Small reversible changes
-- Existing project patterns
+| Section | Lines in `DESIGN.md` |
+|---|---|
+| YAML Tokens (Colors, Typography, Shapes, Spacing, Components) | `L1–421` |
+| Overview, Colors, Typography, Layout, Elevation, Shapes (prose) | `L422–673` |
+| Shared Components (`btn`, `card`, `modal`, `auth`, `input`, `sk-*`, `dp-*`, `action-menu`, `infotip`, `navbar`) | `L674–911` |
+| Tasks, Landing, Task Detail Modal, Calendar & Aurora workspace | `L912–1095` & `L1588–1683` |
+| Account Vault (`.acc-*`) | `L1096–1404` |
+| Knowledge / Cực quang (`.kb-*`) | `L1405–1476` |
+| Chốn / Đèn lồng (`.chon-*`) | `L1477–1531` |
+| Body / Ngân hà (`.body-*`) | `L1532–1576` |
+| Do's and Don'ts (Layout/Motion/SearchSelect rules) | `L1684–1854` |
 
-Before writing new code, check in this order:
-
-1. Can existing project code solve this?
-2. Can React solve this?
-3. Can browser APIs solve this?
-4. Can Supabase solve this?
-5. Can existing dependencies solve this?
-6. Only then create new code.
-
-Avoid:
-
-- Over engineering
-- Premature abstraction
-- Duplicate logic
-- One-time helper functions
-- Unnecessary dependencies
-- Large rewrites
+Update `DESIGN.md` when design tokens or module contracts change.
 
 ---
 
-# Scope Control
+# FX Lab & Assets (Short Pointers)
 
-Never:
-
-- Refactor unrelated code.
-- Rename files without reason.
-- Move folders unnecessarily.
-- Modify unrelated components.
-
-Stay inside the requested scope.
+- **Tasks background / flyers / weather / `/fx-lab`:** preview all changes in `/fx-lab` (`src/pages/FxLabPage.jsx`) with weight `0` ("Nháp") for new/major scenarios; delete superseded old variants in the same change (`docs/RULES.md` #15).
+- **Assets placement (`docs/RULES.md` #16):** `public/` root is shell-only (`manifest.json`, `sw.js`, favicons); runtime art → `public/art/<feature>/`; build-hashed assets → `src/assets/<feature>/`; UI icons → `src/components/AppIcon.jsx`; raw design sources → `design/<topic>/`.
 
 ---
 
 # UI Verification
 
-Do NOT use the Browser tool to self-verify UI/frontend changes by default — it burns tokens fast
-and the user verifies manually. Instead:
-
-- List exactly what changed (files + behavior), same as any other summary.
-- Give the user a short checklist of what to click/check themselves.
-- Call out known gotchas up front: features that need login to test (guest mode can't reach them),
-  data that must already exist (e.g. a completed task) to see a state, or anything easy to
-  misclick.
-- Only open the Browser tool when the user explicitly asks you to verify, or when you're
-  debugging a bug report and can't diagnose it from code alone.
+- Do **not** open the Browser tool by default (only if the user explicitly asks or a bug cannot be diagnosed from code).
+- Instead, report exact modified files/behavior, call out auth/data prerequisites (e.g. guest vs login, existing data needed), and provide a short manual click checklist.
 
 ---
 
-# FX Lab — xem trước hiệu ứng trước khi bật vào app
+# Testing & Output
 
-Mọi thêm / sửa vật bay, kịch bản, tương tác, nền động của trang Nhiệm vụ phải để user xem trước ở
-**`/fx-lab`** (`src/pages/FxLabPage.jsx`) rồi mới bật vào app. Không làm file preview rời rạc ngoài lab.
-
-- Kịch bản mới / làm lại lớn → vào bể với **trọng số 0** (nhãn "Nháp", app không tự bốc), user duyệt
-  xong mới đặt trọng số thật. Sửa nhỏ → sửa thẳng nhưng vẫn mời user xem trên lab trước khi commit.
-- Thí nghiệm chưa vào app (Lottie, Rive, sprite…) → trang tĩnh trong `public/fx-experiments/`,
-  đăng ký ở tab Thí nghiệm.
-- **Thay xong thì xoá bản cũ** — cả trong app lẫn trong preview: code/hình cũ + helper chỉ nó dùng, bản
-  `_v2` / Nháp đã dùng xong, trang thí nghiệm + mục tab Thí nghiệm tương ứng. Không để cũ và mới song song.
-
-Chi tiết: `docs/RULES.md` mục **#15**.
+- Non-trivial pure logic (date/money/recurrence/crypto/import/derive — no Supabase/React) gets `node:assert/strict` tests under `src/__tests__/` (`tasks/`, `vault/`, `finance/`, `body/`, `core/`) wired into `package.json`'s `test` script (leave legacy colocated `*.test.js` files untouched).
+- Run `npm test` after editing tested logic and `npm run lint` when touching JS/JSX.
+- **If a test fails: stop.** Report the failure and let the user decide whether the test or code is wrong.
+- Never claim `build` passes unless run; never claim UI works without browser verification.
 
 ---
 
-# Tài nguyên: ảnh, icon, hình vẽ
+# Project Memory (Engram)
 
-Mỗi loại một chỗ, không thả file lung tung:
-
-- Gốc `public/` chỉ có vỏ app (favicon, icon PWA, `manifest.json`, `sw.js`).
-- Ảnh app dùng lúc chạy → `public/art/<tính-năng>/`; thí nghiệm → `public/fx-experiments/<tên>.html` + `<tên>/`;
-  bản gốc / phương án thiết kế → `design/<chủ-đề>/` (không deploy).
-- Icon giao diện → `AppIcon.jsx`; hình vẽ bằng code → module của cảnh, bộ sinh hình → `src/utils/<tên>Art.js`.
-- Tên `<tính-năng>-<vật>[-<biến-thể>]`, chữ thường gạch nối; WebP cho raster; file không còn dùng thì xoá.
-
-Chi tiết: `docs/RULES.md` mục **#16**.
-
----
-
-# Testing
-
-For non-trivial business logic (date math, chain/cascade rules, anything with more than one
-edge case) — not simple CRUD wiring:
-
-- Unit tests live in `src/__tests__/`, structured clearly into 5 domains:
-  `tasks/`, `vault/`, `finance/`, `body/`, and `core/`. This is a deliberate departure from the older colocated
-  `*.test.js` files next to `dateUtils.js`/`mediaUtils.js` — leave those where they are, don't
-  migrate them just to unify the pattern (unrelated refactor).
-- No test framework (no Jest/Vitest) — plain `node:assert/strict` scripts, same style as
-  `src/utils/dateUtils.test.js`: import the function, assert, `console.log('X check: OK')` at
-  the end, run via `node <path>`.
-- Extract the logic into PURE functions (no Supabase, no React) so it's testable without
-  mocking. Code that calls Supabase/hooks stays untested by this suite — manual test on
-  Supabase per existing convention (see `npm test` comment in RULES.md).
-- Wire every new test file into the `test` script in `package.json`.
-- Run `npm test` after finishing any change to logic covered by these tests.
-- **If a test fails: stop.** Report the failure to the user before changing either the test or
-  the logic — don't silently pick whichever is more convenient to "fix". The user decides which
-  one is wrong.
-
----
-
-# Output
-
-Before finishing every implementation:
-
-- Do not claim the build passes — you didn't run it. Ask the user to build and report back.
-- Do not claim the UI works — you didn't check it in a browser (see UI Verification above).
-  Say what you verified (lint/build/code review) and what the user still needs to click through.
-- Explain what changed.
-- Mention important tradeoffs.
-- Mention remaining TODOs if any.
-
-If the user reports a build error, run `npm run build` yourself, fix it, and repeat until clean.
-
-
-## Project Memory
-
-For architecture decisions, historical context, previous bugs, conventions, and implementation rationale:
-
-- Search Engram memory before making assumptions.
-- Reuse existing project knowledge when relevant.
-- If a significant architectural decision or important bug fix is made, save it to Engram.
-- Do not save trivial implementation details.
-
-### Engram usage rules
-
-- **Write memory ONLY through the MCP tool `mem_save`. Never use `engram save` from the CLI/terminal.**
-  A CLI save does not get a project key: `engram projects list` stays empty and the default
-  `mem_search` (scoped to the project) will not find it. Verified 2026-07-27 — the orphan
-  observation had to be re-saved via MCP and soft-deleted.
-- This repo's Engram project key is **`web_challenge`**, detected from the git remote
-  (`github.com/johnsmithvn/Web_challenge.git`) — not from the folder name `Web_Update`.
-- Use the `engram` CLI only for admin commands missing from the `--tools=agent` profile:
-  `engram delete`, `engram stats`, `engram projects list`, `engram doctor`.
+- Search Engram (`mem_search`) before making historical assumptions; save significant architecture decisions or non-obvious bug fixes via MCP `mem_save`.
+- **Never** use CLI `engram save` (it misses the project key). This repo's Engram project key is **`web_challenge`** (from git remote, not folder `Web_Update`). Admin CLI (`engram stats`, `engram doctor`, etc.) is fine.
 
 ---
 
@@ -213,12 +99,8 @@ For architecture decisions, historical context, previous bugs, conventions, and 
 
 **KHÔNG BAO GIỜ được chạy** các lệnh phá huỷ data mà không hỏi người dùng:
 
-- `supabase db reset` — xoá sạch DB
+- `supabase db reset` / `npm run db:local:reset`
 - `DROP DATABASE` / `DROP SCHEMA ... CASCADE`
 - `TRUNCATE` / `DELETE FROM ... WHERE true`
 
-**PHẢI** giải thích rõ lệnh sẽ làm gì → cảnh báo mất data → **hỏi xin phép** trước khi chạy.
-
-Cách đúng để cập nhật DB: chạy file migration SQL trực tiếp (`psql -f`), **không** reset.
-
-Chi tiết đầy đủ: xem `docs/RULES.md` mục **#12**.
+**PHẢI** giải thích rõ lệnh sẽ làm gì → cảnh báo mất data → **hỏi xin phép** trước khi chạy. Cập nhật DB bằng file migration SQL mới hoặc `psql -f`. Chi tiết: `docs/RULES.md` #12.

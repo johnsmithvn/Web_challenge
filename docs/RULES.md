@@ -160,16 +160,14 @@ Mỗi nguồn có một vai trò:
 | File | Chỉ cập nhật khi |
 |---|---|
 | `README.md` | setup/runbook/deploy/path user-facing đổi |
-| `PROJECT.md` | module map hoặc doc routing đổi |
-| `ARCHITECTURE.md` | route/data flow/storage/boundary đổi |
+| `ARCHITECTURE.md` | module map/route/data flow/storage/boundary đổi |
 | `DATABASE.md` | table/column/RLS/RPC/migration đổi |
 | `FEATURES.md` | hành vi user-facing đổi |
 | `DESIGN.md` / design domain | visual/product contract đổi |
-| `TASKS.md` | task mở/trạng thái thực tế đổi |
-| `PLAN.md` | thứ tự milestone đổi |
+| `TASKS.md` | thứ tự ưu tiên/task mở/trạng thái thực tế đổi |
 | `CHANGELOG.md` | mọi thay đổi repo cần ghi lịch sử |
 
-Không copy release history vào PLAN/TASKS/FEATURES. Completed work chỉ ở CHANGELOG; tài liệu hiện hành
+Không copy release history vào TASKS/FEATURES. Completed work chỉ ở CHANGELOG; tài liệu hiện hành
 mô tả trạng thái hiện tại. Xóa doc/file superseded sau khi gộp thông tin duy nhất còn cần.
 
 Semantic version:
