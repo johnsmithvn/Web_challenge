@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.41.0 · **Updated:** 2026-12-17
+**Version:** v6.42.0 · **Updated:** 2026-12-22
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -230,13 +230,13 @@ Desktop nổi bên phải, mobile là sheet; mở bằng nút "Lịch & sự ki�
 Chi tiết (quy chuẩn phân loại, dữ liệu, từng màn): [`docs/MODULE_KNOWLEDGE.md`](MODULE_KNOWLEDGE.md).
 
 Nơi cất, xem và đọc lại kiến thức. Mỗi mục là một bài viết (Markdown hoặc Visual); media là link ngoài.
-Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm vụ (bản yên tĩnh); cột trái gồm tìm, viết bài, kiểu xem, chủ đề.
+Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm vụ (bản yên tĩnh); cột trái gồm tìm, viết bài, kiểu xem, Tiếp lửa, chủ đề.
 
 - **Chủ đề** (tối đa 8, mỗi bài một chủ đề hoặc Chưa xếp; bộ khởi đầu 7 chủ đề): chọn trong trình soạn thảo
   (có gợi ý), đổi ở trang đọc, gán hàng loạt ở Danh sách, quản lý (kéo đổi thứ tự, đổi tên / màu, gộp / xoá) từ "Quản lý" ở cột trái.
 - **Loại** tự nhận từ link (Repo, Video, Bài FB, Âm thanh, Bài viết, Ghi chú, Trích dẫn); tiêu đề tự điền từ link khi trống.
-- **Tổng quan** (màn mở đầu): lời chào + "Mở bầu trời ↗", Xếp nhanh bài mới chưa có chủ đề
-  (phím `1`–`8`), thẻ các chủ đề, Gặp lại hôm nay, Gần đây.
+- **Tổng quan** (màn mở đầu): lời chào + "Mở bầu trời ↗", **Một câu cho hôm nay** (một lời nhắc của Tiếp lửa, cố định cả
+  ngày: bấm để mở, Nghe để phát luôn), Xếp nhanh bài mới chưa có chủ đề (phím `1`–`8`), thẻ các chủ đề, Gặp lại hôm nay, Gần đây.
 - **Danh sách / Gallery / Sơ đồ / Canvas**, lọc theo chủ đề ở cột trái. Danh sách: Bộ lọc (Có liên kết, Có nhiệm vụ, Có ghi chú, Thời gian lưu), thẻ (chỉ thẻ của
   Knowledge); nhóm theo Tháng / Chủ đề; sắp xếp; chọn nhiều (gán chủ đề, xoá). Mỗi bài có menu ⋯ (hoặc chuột phải):
   Sửa, Chuyển chủ đề, Gắn vào việc…, Tạo việc từ bài, Chép [[liên kết]], Xoá. Sơ đồ là "bầu trời": mỗi bài một ngôi sao,
@@ -251,7 +251,12 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   của cột trái tìm trong tên, lệnh, ghi chú; nút ＋ / phím `N` mở form Thêm lệnh ngay trên trang (`Ctrl+Enter` lưu).
 - **Thùng rác:** Xoá = bỏ vào thùng rác (hoàn tác bằng toast / `⌘Z`, bài về nguyên vẹn). Mục Thùng rác ở cột trái (chỉ hiện
   khi có bài): Khôi phục, Xoá vĩnh viễn, Dọn sạch. Không có trạng thái đọc.
-- **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
+- **Tiếp lửa** (cột trái, mục Góc riêng; điện thoại: trong viên chủ đề): góc riêng cho lời nhắc ngắn truyền cảm hứng. Mỗi
+  lời nhắc là một bài kiểu Trích dẫn (một file `.md`): tiêu đề là câu chính, thẻ tâm trạng `bo-cuoc` / `tri-hoan` / `tu-ti` /
+  `lac-loi`, link audio nếu có. Tường thẻ lọc theo tâm trạng và ô tìm; bấm thẻ mở cột đọc (điện thoại: cả màn hình) có audio,
+  Sửa, Xoá, **Tự chuyển bài**, **Câu sau**; **Nghe liền** xáo các câu có audio rồi phát nối. Lời nhắc không lẫn vào thư viện
+  (Danh sách, Gallery, Sơ đồ, Canvas, số bài).
+- **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề: ghi đè nội dung; link và chủ đề chỉ đổi khi file có ghi; thêm thẻ mới, giữ thẻ cũ), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
 
 **Data:** `collections` (+ `topic_id`), `collection_topics`, `collection_notes`, `collection_tags`, `task_collections`, `snippets`.
 **Local:** `vl_kb_recent` (Gần đây), `vl_kb_snippet_closed` (nhóm Sổ lệnh đang thu gọn), `kb_editor_mode`, `kb_canvas_nodes`, `kb_canvas_edges`.

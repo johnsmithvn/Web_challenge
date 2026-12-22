@@ -20,10 +20,7 @@ const TAG_COLORS = [
 ];
 
 /* ── Sidebar menu items (extensible) ──────────────────────── */
-// Tab "Quotes" bị bỏ 2026-08-16: nó CRUD bảng `inspirational_quotes` mà `QuoteWidget`
-// không bao giờ đọc (widget lấy từ `src/data/quotes.json` + item type='quote' trong
-// Knowledge), nên quote thêm ở đây không hiện ra ở đâu cả. Nơi thêm quote giờ là
-// Knowledge — đã user-facing, đã hiện thật. Bảng vẫn còn trong database.
+// Không có tab Quotes: câu trích / lời nhắc là bài Trích dẫn của Knowledge (góc Tiếp lửa).
 const MENU_ITEMS = [
   { key: 'general', label: 'Chung',   icon: Settings,   desc: 'Giao diện, tags & hệ thống' },
   { key: 'profile', label: 'Hồ sơ',  icon: User,       desc: 'Thông tin cá nhân' },

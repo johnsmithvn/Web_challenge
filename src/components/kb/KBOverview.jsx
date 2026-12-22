@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KIND_META, contentKind, itemPlainText, safeHostname, ageDays,
-  filterArticles, quickSortQueue, suggestTopic, pickResurface,
+  filterArticles, quickSortQueue, suggestTopic, pickResurface, pickOfDay, itemMoods, audioSrc,
 } from '../../utils/kbDeriveUtils';
 import { toDateStr, formatDate } from '../../utils/dateUtils';
 import { useAuth } from '../../contexts/AuthContext';
 import { MAX_TOPICS } from '../../hooks/useCollectionTopics';
+import AppIcon from '../AppIcon';
 
 /**
- * KBOverview — tab "Tổng quan" (1a): lời chào, Xếp nhanh (bài mới chưa có chủ đề,
- * từng bài một, phím 1–9 / →), Các chủ đề, Gặp lại hôm nay, Gần đây.
+ * KBOverview — tab "Tổng quan" (1a): lời chào, một câu hôm nay của Tiếp lửa, Xếp nhanh (bài mới chưa có
+ * chủ đề, từng bài một, phím 1–9 / →), Các chủ đề, Gặp lại hôm nay, Gần đây.
  * Chỉ để xem và tìm lại: không có trạng thái đọc, không có việc phải dọn.
  */
 
@@ -33,8 +34,8 @@ function Card({ onOpen, className = '', style, children }) {
 }
 
 export default function KBOverview({
-  articles, topics, topicCounts, recentIds, keysDisabled, linkCount,
-  onOpenReader, onOpenTopic, onManageTopics, onNewArticle, onAssign, onOpenGraph,
+  articles, reminders, topics, topicCounts, recentIds, keysDisabled, linkCount,
+  onOpenReader, onOpenTopic, onManageTopics, onNewArticle, onAssign, onOpenGraph, onOpenFire,
 }) {
   const { user, profile } = useAuth();
   const name = profile?.display_name || user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'bạn';
@@ -63,6 +64,8 @@ export default function KBOverview({
   );
 
   const resurface = useMemo(() => pickResurface(articles, toDateStr(new Date(now)), 3, now), [articles, now]);
+  const todayLine = useMemo(() => pickOfDay(reminders, toDateStr(new Date(now))), [reminders, now]);
+  const todayMood = todayLine ? itemMoods(todayLine)[0] : null;
   const recent = useMemo(() => {
     const byId = new Map(articles.map(a => [a.id, a]));
     return recentIds.map(id => byId.get(id)).filter(a => a && a.status !== 'archived').slice(0, 5);
@@ -131,6 +134,26 @@ export default function KBOverview({
           <button className="kb-btn-ghost" onClick={onOpenGraph}>Mở bầu trời ↗</button>
         </div>
       </section>
+
+      {/* Một câu cho hôm nay (Tiếp lửa) — cố định cả ngày */}
+      {todayLine && (
+        <section className="kb-ov-fire" aria-label="Một câu cho hôm nay">
+          <AppIcon name="fire" size={22} weight="fill" className="kb-ov-fire__icon" />
+          <button type="button" className="kb-ov-fire__main" onClick={() => onOpenFire(todayLine.id)}>
+            <span className="kb-ov-fire__kicker">Một câu cho hôm nay{todayMood ? ` · ${todayMood.label}` : ''}</span>
+            <span className="kb-ov-fire__title">{todayLine.title}</span>
+          </button>
+          <div className="kb-ov-fire__btns">
+            {audioSrc(todayLine.url) && (
+              <button type="button" className="kb-btn-soft" onClick={() => onOpenFire(todayLine.id, true)}>
+                <AppIcon name="headphones" size={15} />
+                Nghe
+              </button>
+            )}
+            <button type="button" className="kb-btn-ghost" onClick={() => onOpenFire(null)}>Vào Tiếp lửa</button>
+          </div>
+        </section>
+      )}
 
       {/* Xếp nhanh */}
       {canSort && (

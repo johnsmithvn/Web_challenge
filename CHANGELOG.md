@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## v6.42.0 — 2026-12-22
+
+### Added
+- **Knowledge — góc Tiếp lửa (`KBFireView`, `CollectPage`, `KBSidebar`, helper Tiếp lửa trong `kbDeriveUtils` + test):**
+  chỗ riêng cho lời nhắc ngắn truyền cảm hứng = bài kiểu Trích dẫn, mỗi câu một file `.md`. Cột trái "Góc riêng ·
+  Tiếp lửa · N" (điện thoại: trong viên chủ đề). Tường thẻ 3 → 2 → 1 cột, chip 4 tâm trạng (thẻ `bo-cuoc`, `tri-hoan`,
+  `tu-ti`, `lac-loi`) + ô tìm; bấm thẻ mở cột đọc 432px (điện thoại: che cả màn hình, nút ghim đáy) với audio, Sửa, Xoá,
+  Tự chuyển bài, Câu sau. "Nghe liền" xáo các câu có audio rồi phát nối, hết hàng quay lại đầu. Không đổi database.
+- **Knowledge — Tổng quan: dải "Một câu cho hôm nay" (`KBOverview`, `pickOfDay`):** một lời nhắc cố định cả ngày; bấm
+  mở ở Tiếp lửa, Nghe thì phát luôn.
+
+### Changed
+- **Knowledge — lời nhắc không còn lẫn vào thư viện:** Tổng quan, Danh sách, Gallery, Sơ đồ, Canvas, hàng thẻ, số
+  "N bài" và liên kết `[[ ]]` chỉ thấy bài thường (tách một chỗ ở `CollectPage`); Gặp lại hôm nay (`pickResurface`) bỏ
+  điều kiện "là trích dẫn". Tiêu đề trích dẫn giờ là câu chính (trước: tên tác giả): bật Trích dẫn thì ô tiêu đề gợi
+  "Câu chính của lời nhắc", lưu xong về Tiếp lửa.
+- **Knowledge — Nhập .md "Cập nhật bài trùng" (`duplicateUpdate` + test, `KBImportModal`):** link và chủ đề chỉ đổi khi
+  file có ghi; trước đây file chỉ ghi tên mp3 trên máy làm mất link Drive audio đã gắn và đưa bài về Chưa xếp. Thẻ mới
+  trong file được thêm (trước: bỏ qua), thẻ cũ giữ.
+- **Trình phát audio (`CustomAudioPlayer`):** tiêu đề tuỳ chọn (bỏ chữ "Audio Player" mặc định ở trang đọc); thêm
+  `autoPlay`, `onEnded`, `onPlayingChange`.
+
+### Removed
+- **Knowledge — dấu “ lớn của trích dẫn ở Gallery** (trích dẫn không còn vào Gallery) và ghi chú cũ về `quotes.json` /
+  QuoteWidget (`docs/RULES.md` §6, `docs/ARCHITECTURE.md`, `SettingsPage`).
+
 ## v6.41.0 — 2026-12-02
 
 ### Added
@@ -32,6 +58,10 @@
   tại" cho cả openstreetmap.org nên không tải được ô bản đồ nào (chỉ còn nút và dòng ghi công). Đổi nguồn ô sang CARTO
   Voyager (`basemaps.cartocdn.com`, dữ liệu vẫn là OpenStreetMap), ghi công © OpenStreetMap © CARTO; bộ lọc màu
   tối / sáng giữ nguyên.
+- **Điều hướng — bấm sang module chưa tải (vd Knowledge trên điện thoại) như không ăn (`App.jsx`):** React Router 7
+  đổi URL trong `startTransition`; chunk trang chưa tải thì Suspense chung (đang hiện trang cũ) giữ nguyên màn cũ, tab
+  không sáng, không skeleton, tới khi tải xong mới nhảy. Nay `key` theo module đặt ở `Suspense` thay vì `div`
+  `.page-transition`: mỗi module là boundary mới nên bấm là tab sáng + `PageSkeleton` hiện ngay.
 
 ### Removed
 - **Tài liệu — gộp & xoá `docs/DESIGN_SYSTEM.md` và `import-markdown.md`:** quy chuẩn Workspace/Document,

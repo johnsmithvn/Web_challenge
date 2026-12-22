@@ -3,7 +3,7 @@ import { formatDate } from '../../utils/dateUtils';
 
 /**
  * KBGalleryView — lưới thẻ so le (CSS columns): tiêu đề lên đầu, trích đoạn tối đa 4 dòng,
- * chân thẻ là chủ đề. Trích dẫn có dấu “ lớn, bài có link hiện tên nguồn.
+ * chân thẻ là chủ đề. Bài có link hiện tên nguồn. Trích dẫn không vào đây (góc Tiếp lửa).
  */
 
 function GalleryCard({ item, onClick }) {
@@ -24,8 +24,7 @@ function GalleryCard({ item, onClick }) {
         <span>{KIND_META[kind].label}</span>
         <span>{formatDate(item.created_at)}</span>
       </div>
-      {kind === 'quote' && <div className="kb-gallery-card__quote-mark" aria-hidden="true">“</div>}
-      {item.url && kind !== 'quote' && (
+      {item.url && (
         <div className="kb-gallery-card__source">
           <span className="kb-gallery-card__favicon" aria-hidden="true">{safeHostname(item.url).replace(/^www\./, '').charAt(0).toUpperCase()}</span>
           {safeHostname(item.url).replace(/^www\./, '')}

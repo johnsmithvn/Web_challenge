@@ -11,6 +11,7 @@ import {
   parseMarkdownImport,
   matchTopicByName,
   prepareImportItems,
+  duplicateUpdate,
   parseBulkLinkRows,
   matchBulkLinksToArticles,
   articleToMarkdown,
@@ -144,6 +145,34 @@ Tóm tắt tập 1.`;
   assert.equal(items[1].topicUnmatched, true);
 
   console.log('matchTopicByName & prepareImportItems: OK');
+}
+
+/* ── duplicateUpdate ("Cập nhật bài trùng") ───────────────── */
+{
+  const existing = {
+    id: 'a1', url: 'https://drive.google.com/file/d/old1/view', topic_id: 't9',
+    _tags: [{ id: 'g1', name: 'dong-luc' }, { id: 'g2', name: '#Bo-Cuoc' }],
+  };
+
+  // File chỉ ghi tên mp3 trên máy + không có chủ đề: giữ link audio và chủ đề đang có
+  const local = parseMarkdownImport('---\ntitle: A\ntype: quote\naudio: a-01.mp3\ntags: [bo-cuoc, tu-ti, dong-luc]\n---\nThân mới', 'a.md');
+  const { patch, addTags } = duplicateUpdate(local, existing);
+  assert.equal(patch.body, 'Thân mới');
+  assert.equal(patch.type, 'quote');
+  assert.equal(patch.content_format, 'markdown');
+  assert.equal('url' in patch, false, 'không xoá link audio đang có');
+  assert.equal('topic_id' in patch, false, 'không xoá chủ đề đang có');
+  assert.deepEqual(addTags, ['tu-ti'], 'chỉ thêm thẻ còn thiếu (so tên bỏ #, không phân biệt hoa thường)');
+
+  // File có link http + chủ đề: ghi đè
+  const withLink = { ...local, url: 'https://drive.google.com/file/d/new2/view', topic_id: 't1' };
+  const updated = duplicateUpdate(withLink, existing).patch;
+  assert.equal(updated.url, 'https://drive.google.com/file/d/new2/view');
+  assert.equal(updated.topic_id, 't1');
+
+  // Không tìm thấy bài cũ: thêm đủ thẻ của file
+  assert.deepEqual(duplicateUpdate(local, null).addTags, ['bo-cuoc', 'tu-ti', 'dong-luc']);
+  console.log('duplicateUpdate: OK');
 }
 
 /* ── toSlugKey, parseBulkLinkRows & matchBulkLinksToArticles ─ */

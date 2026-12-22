@@ -266,6 +266,27 @@ export function prepareImportItems(parsedFiles = [], existingArticles = [], topi
   });
 }
 
+/**
+ * "Cập nhật bài trùng": what to write onto the existing bài. Content comes from the file; a link or topic the
+ * file leaves out keeps the bài's own (audio linked in the app survives an .md whose `audio:` is a local file);
+ * tags are only added, never removed. Notes are not touched.
+ * @returns {{ patch: Object, addTags: string[] }}
+ */
+export function duplicateUpdate(row, existing = null) {
+  const patch = {
+    title: row.title,
+    body: row.body,
+    body_text: row.body_text,
+    word_count: row.word_count,
+    content_format: 'markdown',
+    type: row.type,
+  };
+  if (row.url) patch.url = row.url;
+  if (row.topic_id) patch.topic_id = row.topic_id;
+  const have = new Set((existing?._tags || []).map(t => String(t?.name || '').trim().replace(/^#/, '').toLowerCase()));
+  return { patch, addTags: (row.tags || []).filter(t => !have.has(t)) };
+}
+
 /* ── Bulk Audio / Drive Link Matching ──────────────────────── */
 
 /**

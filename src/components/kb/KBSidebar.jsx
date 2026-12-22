@@ -8,6 +8,7 @@ import { KBTopicSelect } from './KBTopicPicker';
  * Chủ đề lọc mọi kiểu xem trừ Sổ lệnh (lệnh không có chủ đề; ô tìm và nút ＋ đổi sang tìm / thêm lệnh). Máy tính bảng hẹp (≤860px): CSS biến cột thành thanh trên + hàng cuộn ngang.
  * Điện thoại (isMobile, ≤768px): một hàng trên trong suốt (tìm · viên chủ đề · viết) + tab đáy riêng
  * (Home · 5 kiểu xem) như Finance; thanh Life Hub + tab đáy chung của app ẩn ở /collect.
+ * Tiếp lửa (góc lời nhắc): máy tính là nhóm "Góc riêng"; điện thoại nằm trong viên chủ đề, cạnh Thùng rác.
  */
 
 const VIEW_ITEMS = [
@@ -57,11 +58,12 @@ function SearchBox({ inputRef, search, onSearchChange, placeholder }) {
 export default function KBSidebar({ isMobile,
   view, onViewChange, search, onSearchChange,
   articleCount, linkCount, onNewArticle, onOpenImport,
-  topics, topicFilter, onTopicFilter, topicCounts,
+  topics, topicFilter, onTopicFilter, topicCounts, fireCount,
   trashCount, trashOpen, onOpenTrash, onManageTopics,
 }) {
   const searchRef = useRef(null);
   const inSnippets = view === 'snippets';
+  const fireOpen = view === 'fire';
   const newLabel = inSnippets ? 'Thêm lệnh' : 'Viết bài mới';
   const searchProps = {
     inputRef: searchRef, search, onSearchChange,
@@ -87,16 +89,21 @@ export default function KBSidebar({ isMobile,
       <>
         <header className="kb-mbar">
           <SearchBox {...searchProps} />
-          {/* 'all' = Tất cả bài (topicFilter ''), 'none' = Chưa xếp, 'trash' = Thùng rác */}
+          {/* 'all' = Tất cả bài (topicFilter ''), 'none' = Chưa xếp, 'fire' = Tiếp lửa, 'trash' = Thùng rác */}
           <KBTopicSelect
             options={[
               { value: 'all', label: 'Tất cả bài' },
               ...(topicCounts.none > 0 || topicFilter === 'none' ? [{ value: 'none', label: 'Chưa xếp', color: 'var(--kb-gold)' }] : []),
               ...topics.map(t => ({ value: t.id, label: t.name, color: t.color })),
+              { value: 'fire', label: 'Tiếp lửa', color: 'var(--kb-gold)' },
               ...(trashCount > 0 || trashOpen ? [{ value: 'trash', label: 'Thùng rác', color: 'var(--kb-faint)' }] : []),
             ]}
-            value={trashOpen ? 'trash' : topicFilter || 'all'}
-            onChange={v => (v === 'trash' ? onOpenTrash() : onTopicFilter(v === 'all' ? '' : v))}
+            value={trashOpen ? 'trash' : fireOpen ? 'fire' : topicFilter || 'all'}
+            onChange={v => {
+              if (v === 'trash') onOpenTrash();
+              else if (v === 'fire') onViewChange('fire');
+              else onTopicFilter(v === 'all' ? '' : v);
+            }}
             ariaLabel="Chủ đề"
           />
           <button className="kb-btn-primary kb-mbar__new" onClick={onNewArticle} title={newLabel} aria-label={newLabel}>
@@ -163,6 +170,19 @@ export default function KBSidebar({ isMobile,
         </div>
       </nav>
 
+      <nav className="kb-side__group" aria-label="Góc riêng">
+        <span className="kb-side__heading">Góc riêng</span>
+        <div className="kb-side__list">
+          <NavItem
+            active={fireOpen}
+            onClick={() => onViewChange('fire')}
+            dot={<AppIcon name="fire" size={15} weight={fireOpen ? 'fill' : 'regular'} className="kb-side__fire-icon" />}
+            label="Tiếp lửa"
+            count={fireCount}
+          />
+        </div>
+      </nav>
+
       <nav className="kb-side__group" aria-label="Lọc theo chủ đề">
         <span className="kb-side__heading">
           Chủ đề
@@ -170,7 +190,7 @@ export default function KBSidebar({ isMobile,
         </span>
         <div className="kb-side__list kb-side__list--topics">
           <NavItem
-            active={!topicFilter && !trashOpen}
+            active={!topicFilter && !trashOpen && !fireOpen}
             onClick={() => onTopicFilter('')}
             dot={<span className="kb-side__dot kb-side__dot--all" />}
             label="Tất cả bài"

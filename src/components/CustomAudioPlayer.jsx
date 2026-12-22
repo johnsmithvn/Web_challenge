@@ -13,7 +13,9 @@ function formatTime(secs) {
 }
 
 /**
- * CustomAudioPlayer — thanh phát audio HTML5 của Knowledge (MediaPreview).
+ * CustomAudioPlayer — thanh phát audio HTML5 của Knowledge (MediaPreview, Tiếp lửa).
+ * Không có title thì chỉ hiện thời gian. Tiếp lửa đổi `src` trên cùng thẻ <audio> (không dựng lại) để
+ * `autoPlay` phát tiếp câu sau; `onEnded` / `onPlayingChange` báo ra ngoài.
  */
 const stringifyChildren = (children) => {
   if (!children) return '';
@@ -23,8 +25,12 @@ const stringifyChildren = (children) => {
   return '';
 };
 
-function CustomAudioPlayer({ src, title }) {
+function CustomAudioPlayer({ src, title, autoPlay = false, onEnded, onPlayingChange }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const setPlaying = (value) => {
+    setIsPlaying(value);
+    onPlayingChange?.(value);
+  };
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(0.8);
@@ -87,11 +93,19 @@ function CustomAudioPlayer({ src, title }) {
         ref={audioRef}
         src={src}
         preload="metadata"
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        autoPlay={autoPlay}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={onEnded}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
-        onLoadStart={() => setIsLoading(true)}
+        // Đổi src trên cùng thẻ <audio> (Tiếp lửa chuyển câu): thời gian về 0, chưa phát
+        onLoadStart={() => {
+          setIsLoading(true);
+          setPlaying(false);
+          setCurrentTime(0);
+          setDuration(0);
+        }}
         onWaiting={() => setIsLoading(true)}
         onPlaying={() => setIsLoading(false)}
         onError={handleError}
@@ -117,7 +131,7 @@ function CustomAudioPlayer({ src, title }) {
 
       <div className="kb-audio-center">
         <div className="kb-audio-title-bar">
-          <span className="kb-audio-title">{title || 'Audio Player'}</span>
+          {title && <span className="kb-audio-title">{title}</span>}
           <span className="kb-audio-time">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
@@ -171,6 +185,9 @@ function CustomAudioPlayer({ src, title }) {
 const MemoizedCustomAudioPlayer = React.memo(CustomAudioPlayer, (prev, next) => {
   return (
     prev.src === next.src &&
+    prev.autoPlay === next.autoPlay &&
+    prev.onEnded === next.onEnded &&
+    prev.onPlayingChange === next.onPlayingChange &&
     stringifyChildren(prev.title) === stringifyChildren(next.title)
   );
 });

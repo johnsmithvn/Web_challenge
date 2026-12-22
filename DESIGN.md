@@ -1413,7 +1413,7 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
 - **Token** (`kb-tokens.css`, có giá trị tối và sáng): nền `--kb-bg`, lớp `--kb-p1` (thẻ, kính
   trong) / `--kb-p2` (hover, ô nhập), hộp thoại nền đặc `--kb-pop`, viền `--kb-line`, chữ `--kb-tx` / `--kb-dim` /
   `--kb-faint`, nhấn `--kb-accent` (mint `#6EF2C7`; sáng: violet `#7C3AED`) + `--kb-accent-soft` / `--kb-on-accent` /
-  `--kb-glow`, phụ `--kb-violet` (đang chọn, ghi chú), `--kb-gold` (Chưa xếp, cạnh thẻ chung, sao-thẻ ở Sơ đồ), `--kb-sage`, `--kb-red`;
+  `--kb-glow`, phụ `--kb-violet` (đang chọn, ghi chú), `--kb-gold` (Chưa xếp, cạnh thẻ chung, sao-thẻ ở Sơ đồ, nhấn của Tiếp lửa), `--kb-sage`, `--kb-red`;
   `--kb-scrim` (nền sau hộp thoại), `--kb-shadow`.
   Font: `--kb-display` (Spectral, có chân) cho tiêu đề — phần nhấn in nghiêng `.kb-em` màu `--kb-topic` hoặc
   `--kb-gold` ("Kho Tàng *Kiến Thức*"); `--kb-font` (Be Vietnam Pro) cho chữ, `--kb-mono` chỉ cho phím tắt / code.
@@ -1425,7 +1425,7 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
   chung (`body.in-knowledge-workspace`); `.kb-shell` 3 hàng: `.kb-mbar` (trong suốt: ô tìm · `.kb-topic-select` ·
   nút ＋ tròn) · nội dung · `.kb-tabbar` (Home · 5 kiểu xem, `order: 1`). Viên `.kb-topic-select` dùng chung với trang đọc:
   `KBTopicSelect` (`KBTopicPicker.jsx`) là SearchSelect vẽ thành viên tròn tô `--kb-topic`, menu 240px neo phải, mỗi dòng
-  chấm màu chủ đề, `inputMode="none"` (điện thoại không bật bàn phím). SearchSelect trong `.kb-page` map token sang `--kb-*`
+  chấm màu chủ đề (cuối menu: Tiếp lửa chấm `--kb-gold`, Thùng rác), `inputMode="none"` (điện thoại không bật bàn phím). SearchSelect trong `.kb-page` map token sang `--kb-*`
   và bỏ `backdrop-filter` của menu (`collect.css`).
   Danh sách / Tổng quan / Gallery chung `max-width: 1280px` + lề `28px 32px`; `.kb-content` có
   `scrollbar-gutter: stable`.
@@ -1463,8 +1463,19 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
 - **Thùng rác** (`KBTrashView`): dùng lại `.kb-topic-head` + `.kb-row`; dòng `.kb-row--trash` không con trỏ tay, không sáng
   viền khi rê (không mở được); "Dọn sạch" là `.kb-btn-ghost--danger`, Xoá vĩnh viễn là `.kb-icon-btn--danger`. Mục ở cột trái
   dùng icon thùng rác màu `--kb-faint`.
+- **Tiếp lửa** (`KBFireView`, `.kb-fire*`; dải Tổng quan `.kb-ov-fire*`): nhấn vàng — `.kb-fire, .kb-ov-fire` đặt lại
+  `--kb-accent: var(--kb-gold)` + `--kb-accent-soft` / `--kb-glow` (color-mix), nên `.kb-btn-*`, `.kb-chip--active` tự vàng;
+  mục cột trái icon lửa `--kb-gold` (đặc khi đang mở). `.kb-fire` là lưới, `.is-reading` thêm cột đọc 432px;
+  `.kb-content:has(> .kb-fire)` không cuộn — tường `.kb-fire__wall` (container, lề như Danh sách) và chữ cột đọc cuộn riêng.
+  Lưới thẻ 3 cột, container ≤900px 2, ≤540px 1. Thẻ `.kb-fire-card` (nền `--kb-p1`): câu chính Spectral 18px tối đa 3 dòng,
+  trích 2 dòng, chân "Nghe" (màu nhấn) / "Chỉ chữ" / "Đang phát" + "N phút đọc"; thẻ đang mở `.is-open` viền nhấn + nền
+  accent-soft. Cột đọc `.kb-fire__pane` nền `color-mix(--kb-bg 55%)`, hiện bằng `kb-in`, tiêu đề Spectral 24px; chân ghim:
+  Tự chuyển bài (`.kb-btn-ghost--active` + `aria-pressed`, không switch) · Câu sau (`.kb-btn-soft`). ≤768px: cột đọc thành
+  trang `position: fixed; inset: 0; z-index: 40` nền `--kb-pop` (`kb-up`, chừa safe-area) che cả hàng trên và tab đáy, nút
+  play 52px, ẩn âm lượng, hai nút chân `flex: 1` cao 48px; chip 44px cuộn ngang. Không đặt `transform` / `contain` /
+  `container-type` lên tổ tiên của cột đọc — `fixed` sẽ bám vào tổ tiên đó thay vì màn hình.
 - **Media trong bài** (`MediaPreview`, CSS cuối `tiptap.css`): thanh audio nền `--kb-p1` viền `--kb-line`, nút
-  play `--kb-accent`; `<video>` giữ tỉ lệ file (`max-width: 100%`, `max-height: 70vh`), YouTube 16:9, bo 12px.
+  play `--kb-accent`, tiêu đề chỉ khi truyền vào (không có thì giờ chạy sát phải); `<video>` giữ tỉ lệ file (`max-width: 100%`, `max-height: 70vh`), YouTube 16:9, bo 12px.
   Iframe Drive (khi app không stream được): audio cao 160px (80px thì trình phát Drive bị cắt), còn lại 16:9.
   Nút chọn Audio / Video là `.kb-seg--quiet` canh phải, chỉ khi không biết loại file.
 - **Màu chữ trong bài**: không vá bằng CSS `span[style*=color]`; màu inline làm chìm chữ bị gỡ khi nạp

@@ -1138,6 +1138,7 @@
 }
 
 .kb-audio-time {
+  margin-left: auto; /* không có title (Tiếp lửa, link audio của bài): thời gian vẫn nằm phải */
   font-size: 0.75rem;
   color: var(--kb-faint);
   font-variant-numeric: tabular-nums;

@@ -5,7 +5,7 @@
  * content kind / source, neighbors, topic suggestion, resurfacing.
  * No Supabase, no React — testable with node:assert.
  */
-import { getMediaType, normalizeHttpUrl } from './mediaUtils.js';
+import { getMediaType, normalizeHttpUrl, getDriveStreamUrl, stripMediaTag } from './mediaUtils.js';
 
 const DAY_MS = 86400000;
 
@@ -644,18 +644,73 @@ function hashStr(s) {
   return h >>> 0;
 }
 
+/** Same `dateStr` → same order all day (Gặp lại hôm nay, câu hôm nay của Tiếp lửa). */
+function dayOrder(items, dateStr) {
+  return items
+    .map(a => ({ a, h: hashStr(`${dateStr}|${a.id}`) }))
+    .sort((x, y) => x.h - y.h)
+    .map(x => x.a);
+}
+
 /**
- * Up to `n` items older than 30 days worth rereading: has notes, a quote, or your own note
+ * Up to `n` items older than 30 days worth rereading: has notes, or your own note
  * (no bare links). Same `dateStr` → same picks all day.
  */
 export function pickResurface(items, dateStr, n = 3, now = Date.now()) {
-  return items
+  const worth = items
     .filter(a => a.type !== 'inbox' && a.status !== 'archived' && ageDays(a, now) > 30)
-    .filter(a => !a.url || (a._noteCount || 0) > 0 || a.type === 'quote')
-    .map(a => ({ a, h: hashStr(`${dateStr}|${a.id}`) }))
-    .sort((x, y) => x.h - y.h)
-    .slice(0, n)
-    .map(x => x.a);
+    .filter(a => !a.url || (a._noteCount || 0) > 0);
+  return dayOrder(worth, dateStr).slice(0, n);
+}
+
+/* ── Tiếp lửa (lời nhắc = bài type 'quote') ────────────────── */
+// Tâm trạng = thẻ cố định trên lời nhắc (file .md: `tags: [bo-cuoc]`); nhãn chỉ để hiện.
+export const MOODS = [
+  { tag: 'bo-cuoc',  label: 'Khi muốn bỏ cuộc' },
+  { tag: 'tri-hoan', label: 'Khi lười & trì hoãn' },
+  { tag: 'tu-ti',    label: 'Khi tự ti' },
+  { tag: 'lac-loi',  label: 'Khi lạc lối' },
+];
+
+/** Moods an item carries, in MOODS order. Tag names match the way the importer writes them (no #, any case). */
+export function itemMoods(item) {
+  const names = new Set((item._tags || []).map(t => (
+    String(typeof t === 'string' ? t : t?.name || '').trim().replace(/^#/, '').toLowerCase()
+  )));
+  return MOODS.filter(m => names.has(m.tag));
+}
+
+/** What the app's audio player can play for a url: Drive → /api/stream proxy, direct audio file → itself, else null. */
+export function audioSrc(url) {
+  const media = getMediaType(url);
+  if (media === 'drive') return getDriveStreamUrl(url);
+  return media === 'audio' ? stripMediaTag(url) : null;
+}
+
+/** Câu hôm nay: one item, the same all day; null when there is none. */
+export const pickOfDay = (items, dateStr) => dayOrder(items, dateStr)[0] || null;
+
+/** Shuffled copy (Fisher–Yates); `rand` is injectable for tests. */
+export function shuffle(list, rand = Math.random) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * The id after `id` in `ids`, wrapping to the start; `ok` skips ids (e.g. no audio).
+ * `id` not in the list → the first that fits. null when nothing but `id` fits.
+ */
+export function nextInLoop(ids, id, ok = () => true) {
+  const start = ids.indexOf(id);
+  for (let step = 1; step <= ids.length; step += 1) {
+    const cand = ids[(start + step) % ids.length];
+    if (cand !== id && ok(cand)) return cand;
+  }
+  return null;
 }
 
 /** "Mở gần đây": put `id` first, drop duplicates, keep at most `max`. */

@@ -1,6 +1,6 @@
 # RULES.md — Life Hub
 
-**Version:** v6.40.0 · **Updated:** 2026-11-24
+**Version:** v6.42.0 · **Updated:** 2026-12-22
 
 Quy tắc hiện hành cho human developer và coding agent. `CLAUDE.md` là entrypoint ngắn; file này là
 policy chi tiết. Lịch sử rule cũ nằm trong git/CHANGELOG, không lặp ở đây.
@@ -98,7 +98,6 @@ Các nguồn hiện hành gồm:
 - `account-templates.json`
 - `finance-categories.json`
 - `holidays.json`
-- `quotes.json`
 - `ui-strings.json`
 
 UI config nhỏ gắn chặt với component có thể ở code; không tách JSON chỉ để thỏa số lượng dòng.

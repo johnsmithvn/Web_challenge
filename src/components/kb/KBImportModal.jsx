@@ -4,6 +4,7 @@ import SearchSelect from '../SearchSelect';
 import {
   parseMarkdownImport,
   prepareImportItems,
+  duplicateUpdate,
   parseBulkLinkRows,
   matchBulkLinksToArticles,
   buildKnowledgeBackupEntries,
@@ -156,6 +157,17 @@ export default function KBImportModal({
     setProgress({ current: 0, total: queue.length, title: '' });
 
     const tagCache = new Map(centralTags.map(t => [t.name.toLowerCase(), t]));
+    // Gắn thẻ theo tên, tạo thẻ chung nếu chưa có — bài mới lẫn bài cập nhật
+    const linkTags = async (itemId, names) => {
+      for (const tagName of names) {
+        let tagObj = tagCache.get(tagName);
+        if (!tagObj) {
+          tagObj = await addCentralTag(tagName, '#8b5cf6');
+          if (tagObj) tagCache.set(tagObj.name.toLowerCase(), tagObj);
+        }
+        if (tagObj?.id) await linkTag(itemId, tagObj.id, 'collection');
+      }
+    };
     let successCount = 0;
     let updatedCount = 0;
     let errorCount = 0;
@@ -167,17 +179,10 @@ export default function KBImportModal({
 
       try {
         if (row.isDuplicate && updateDuplicates && row.existingId && updateItem) {
-          const ok = await updateItem(row.existingId, {
-            title: row.title,
-            body: row.body,
-            body_text: row.body_text,
-            word_count: row.word_count,
-            content_format: 'markdown',
-            type: row.type,
-            topic_id: row.topic_id || null,
-            url: row.url || null,
-          });
+          const { patch, addTags } = duplicateUpdate(row, existingArticles.find(a => a.id === row.existingId));
+          const ok = await updateItem(row.existingId, patch);
           if (!ok) throw new Error('Không cập nhật được bài viết lên Supabase.');
+          await linkTags(row.existingId, addTags);
           updatedCount += 1;
         } else {
           const created = await addItem({
@@ -194,14 +199,7 @@ export default function KBImportModal({
 
           if (!created?.id) throw new Error('Không lưu được bài viết lên Supabase.');
 
-          for (const tagName of row.tags) {
-            let tagObj = tagCache.get(tagName);
-            if (!tagObj) {
-              tagObj = await addCentralTag(tagName, '#8b5cf6');
-              if (tagObj) tagCache.set(tagObj.name.toLowerCase(), tagObj);
-            }
-            if (tagObj?.id) await linkTag(created.id, tagObj.id, 'collection');
-          }
+          await linkTags(created.id, row.tags);
 
           for (const noteText of row.notes) {
             await addNote(created.id, noteText);
@@ -442,7 +440,7 @@ export default function KBImportModal({
                 </div>
                 <div className="kb-imp__bar-actions">
                   {duplicateCount > 0 && (
-                    <label className="kb-imp__toggle" title="Ghi đè nội dung & link bài trùng tiêu đề, giữ nguyên thẻ và ghi chú">
+                    <label className="kb-imp__toggle" title="Ghi đè nội dung bài trùng tiêu đề. Link và chủ đề chỉ đổi khi file có ghi; thẻ mới được thêm, ghi chú giữ nguyên">
                       <input
                         type="checkbox"
                         className="kb-check"

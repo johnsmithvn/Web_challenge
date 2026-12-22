@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Life Hub
 
-**Version:** v6.40.0 · **Updated:** 2026-11-25
+**Version:** v6.42.0 · **Updated:** 2026-12-22
 
 ## Tổng quan
 
@@ -30,7 +30,7 @@ src/
 ├─ hooks/              state + Supabase/domain actions
 ├─ contexts/           Auth, Theme, Toast
 ├─ utils/              logic thuần: kbDeriveUtils, calendarTimeUtils, lunarUtils, financeLogic, vaultCrypto
-├─ data/               JSON tĩnh: taxonomy, template, holiday, quote, UI copy
+├─ data/               JSON tĩnh: taxonomy, template, holiday, UI copy
 ├─ styles/             CSS theo domain (kb-tokens, sky — nền trời dùng chung, tasks-aurora, tasks-elf...); global.css giữ token chung
 ├─ extensions/         Tiptap MediaNode
 ├─ lib/supabase.js     Supabase singleton + graceful disabled mode
@@ -114,9 +114,10 @@ useUserTasks
 ```text
 CollectPage (view, lọc chủ đề / loại / có liên kết / thẻ / tìm, nhóm theo, bài đang đọc giữ bằng id)
   ├─ SkyBackground calm (nền trời dùng chung với Nhiệm vụ)
-  ├─ KBSidebar (tìm, viết bài, kiểu xem, chủ đề)
-  ├─ KBOverview (lời chào, Xếp nhanh, Các chủ đề, Gặp lại hôm nay, Gần đây)
-  ├─ KBListView / KBGalleryView / KBGraphView / KBCanvasView
+  ├─ KBSidebar (tìm, viết bài, kiểu xem, Tiếp lửa, chủ đề)
+  ├─ KBOverview (lời chào, Một câu cho hôm nay, Xếp nhanh, Các chủ đề, Gặp lại hôm nay, Gần đây)
+  ├─ KBListView / KBGalleryView / KBGraphView / KBCanvasView (chỉ bài thường)
+  ├─ KBFireView (Tiếp lửa: lời nhắc = bài type 'quote', tách khỏi thư viện ở CollectPage)
   ├─ KBReaderView (Xung quanh, backlink, mục lục, ghi chú cá nhân)
   ├─ KBEditorView (Markdown / Tiptap, chọn chủ đề + kiểu)
   ├─ KBImportModal (nhập hàng loạt .md + .mp3), KBShortcutsModal, KBTaskPicker

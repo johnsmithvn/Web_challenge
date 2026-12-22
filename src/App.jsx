@@ -83,11 +83,14 @@ function AppShell() {
 
       <div className="app-content">
         <ErrorBoundary>
-          <Suspense fallback={<PageSkeleton />}>
+          {/* key ở Suspense (không ở div): React Router điều hướng bằng startTransition, mà transition
+              không đổi boundary đang hiện sang fallback → trang cũ đứng im tới khi tải xong chunk, bấm
+              như không ăn. Mỗi module một boundary mới thì PageSkeleton hiện ngay khi bấm. */}
+          <Suspense key={domainTransitionKey} fallback={<PageSkeleton />}>
             {/* Chờ khôi phục session xong mới vẽ page: trước đó user = null nên mọi hook
                 tưởng là guest, vẽ màn rỗng rồi mới đổi sang dữ liệu thật. */}
             {authLoading ? <PageSkeleton /> : (
-            <div className="page-transition" key={domainTransitionKey}>
+            <div className="page-transition">
               <Routes>
                 <Route path="/"             element={<LandingPage />} />
                 <Route path="/inbox"        element={<Navigate to="/tasks" replace />} />

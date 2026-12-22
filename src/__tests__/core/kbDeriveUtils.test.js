@@ -23,6 +23,12 @@ import {
   findNeighbors,
   suggestTopic,
   pickResurface,
+  MOODS,
+  itemMoods,
+  audioSrc,
+  pickOfDay,
+  shuffle,
+  nextInLoop,
   pushRecent,
   quickSortQueue,
   groupArticles,
@@ -361,15 +367,55 @@ const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
     { id: 'own', url: '', type: 'note', created_at: daysAgo(60) },
     { id: 'bare', url: 'https://x.com', type: 'note', created_at: daysAgo(60) },
     { id: 'noted', url: 'https://x.com/2', type: 'note', _noteCount: 1, created_at: daysAgo(90) },
-    { id: 'quote', url: 'https://x.com/3', type: 'quote', created_at: daysAgo(45) },
+    { id: 'own2', url: '', type: 'note', created_at: daysAgo(45) },
     { id: 'fresh', url: '', type: 'note', created_at: daysAgo(5) },
     { id: 'gone', url: '', type: 'note', status: 'archived', created_at: daysAgo(70) },
   ];
   const day1 = pickResurface(items, '2026-10-24', 3, NOW).map(a => a.id);
-  assert.deepEqual([...day1].sort(), ['noted', 'own', 'quote'], 'chỉ bài cũ đáng đọc lại, không link trơn');
+  assert.deepEqual([...day1].sort(), ['noted', 'own', 'own2'], 'chỉ bài cũ đáng đọc lại, không link trơn');
   assert.deepEqual(pickResurface(items, '2026-10-24', 3, NOW).map(a => a.id), day1, 'cùng ngày cùng kết quả');
   assert.equal(pickResurface(items, '2026-10-24', 2, NOW).length, 2);
   console.log('pickResurface: OK');
+}
+
+/* ── Tiếp lửa ──────────────────────────────────────────────── */
+{
+  const r = (id, tags = []) => ({ id, type: 'quote', _tags: tags.map((name, i) => ({ id: `${id}${i}`, name })) });
+
+  // Tâm trạng theo thứ tự MOODS, khớp như importer ghi thẻ (bỏ #, không phân biệt hoa thường); thẻ khác bỏ qua
+  assert.deepEqual(itemMoods(r('a', ['tu-ti', '#Bo-Cuoc', 'dong-luc'])).map(m => m.tag), ['bo-cuoc', 'tu-ti']);
+  assert.deepEqual(itemMoods({ id: 'b', _tags: ['lac-loi'] }).map(m => m.tag), ['lac-loi']);
+  assert.deepEqual(itemMoods({ id: 'c' }), []);
+  assert.equal(MOODS.length, 4);
+
+  // Audio phát được trong app: Drive qua proxy, file audio trực tiếp; link khác / trống thì không
+  assert.equal(audioSrc('https://drive.google.com/file/d/abc123/view'), '/api/stream?id=abc123');
+  assert.equal(audioSrc('https://cdn.example.com/a.mp3#audio'), 'https://cdn.example.com/a.mp3');
+  assert.equal(audioSrc('https://example.com/post'), null);
+  assert.equal(audioSrc(''), null);
+  assert.equal(audioSrc(null), null);
+
+  // Câu hôm nay: cố định cả ngày, không phụ thuộc thứ tự danh sách; trống → null
+  const list = ['a', 'b', 'c', 'd', 'e'].map(id => r(id));
+  const today = pickOfDay(list, '2026-12-22');
+  assert.ok(list.includes(today));
+  assert.equal(pickOfDay([...list].reverse(), '2026-12-22'), today);
+  assert.equal(pickOfDay([], '2026-12-22'), null);
+
+  // Xáo: đủ phần tử, không đụng mảng gốc
+  const ids = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(shuffle(ids, () => 0), ['b', 'c', 'd', 'a']);
+  assert.deepEqual([...shuffle(ids)].sort(), ids);
+  assert.deepEqual(ids, ['a', 'b', 'c', 'd']);
+
+  // Câu sau: vòng lại đầu, bỏ qua id không hợp; không còn câu nào khác thì null
+  assert.equal(nextInLoop(ids, 'b'), 'c');
+  assert.equal(nextInLoop(ids, 'd'), 'a');
+  assert.equal(nextInLoop(ids, 'zz'), 'a', 'câu đang mở không trong danh sách → câu đầu');
+  assert.equal(nextInLoop(ids, 'a', id => id === 'c'), 'c');
+  assert.equal(nextInLoop(ids, 'c', id => id === 'c'), null);
+  assert.equal(nextInLoop([], 'a'), null);
+  console.log('Tiếp lửa helpers: OK');
 }
 
 /* ── filterArticles bỏ bài trong thùng rác ─────────────────── */

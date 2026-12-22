@@ -29,6 +29,7 @@ import KBImportModal from '../components/kb/KBImportModal';
 import KBOverview from '../components/kb/KBOverview';
 import KBTrashView from '../components/kb/KBTrashView';
 import KBSnippetsView from '../components/kb/KBSnippetsView';
+import KBFireView from '../components/kb/KBFireView';
 
 import { filterArticles, pushRecent, deriveGraph, groupArticles, toggleWikiLink } from '../utils/kbDeriveUtils';
 
@@ -39,12 +40,14 @@ const readRecent = () => {
 };
 
 // Views Esc / "← Thư viện" can return to.
-const LIBRARY_VIEWS = ['overview', 'list', 'gallery', 'graph', 'canvas'];
+const LIBRARY_VIEWS = ['overview', 'list', 'gallery', 'graph', 'canvas', 'fire'];
 
 const UNSORTED_HEADING = { kind: 'none', name: 'Chưa xếp', description: 'Bài chưa vào chủ đề nào. Xếp nhanh từng bài ở Tổng quan, hoặc bấm Chọn để gán nhiều bài một lần.' };
 const ALL_HEADING = { kind: 'all', name: 'Tất cả bài' };
 // Menu "Bộ lọc" của Danh sách: time '' | '7' | '30' | '90' | 'old' (như filterArticles)
 const NO_LIST_FILTERS = { linked: false, tasks: false, notes: false, time: '' };
+// Tiếp lửa: lời nhắc mở ở cột đọc, có phát ngay không (Nghe ở Tổng quan, Nghe liền, tự chuyển bài), tâm trạng đang lọc
+const NO_FIRE = { id: null, play: false, mood: '' };
 
 // Toast / hộp xác nhận thùng rác: tên bài khi một bài, "N bài" khi nhiều
 const countLabel = list => (list.length === 1 ? `"${list[0].title}"` : `${list.length} bài`);
@@ -72,10 +75,19 @@ export default function CollectPage() {
   // Bài mới viết từ ngăn task ("Viết bài mới cho việc này"): { id, title } của việc — tên việc điền sẵn
   // làm tiêu đề, lưu xong thì gắn bài vào việc. Rời trình soạn là bỏ.
   const [taskForNew, setTaskForNew] = useState(null);
+  // Ở đây chứ không trong KBFireView: Sửa / huỷ sửa xong về lại đúng lời nhắc, đúng tâm trạng
+  const [fire, setFire] = useState(NO_FIRE);
+  const patchFire = useCallback(patch => setFire(f => ({ ...f, ...patch })), []);
   const changeView = useCallback((v) => {
     setView(v);
     setSnipAdding(false);
     setTaskForNew(null);
+    if (v === 'fire') setFire(NO_FIRE); // vào từ cột trái: tường mới, chưa mở lời nhắc nào
+  }, []);
+  // Tổng quan → Tiếp lửa mở sẵn một lời nhắc (Nghe: phát luôn)
+  const openFire = useCallback((id, play = false) => {
+    setFire({ ...NO_FIRE, id, play });
+    setView('fire');
   }, []);
   // Only the id is kept; the bài itself always comes from live data (see selectedArticle below),
   // so topic / status / notes / link changes show in the reader without manual syncing.
@@ -127,15 +139,6 @@ export default function CollectPage() {
     if (user) fetchItems();
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tags used by Knowledge bài only — the filter row must not show Finance/Tasks tags.
-  // Central tags give the current name/colour; the tag manager still works on all tags.
-  const kbTags = useMemo(() => {
-    const central = new Map(centralTags.map(t => [t.id, t]));
-    const used = new Map();
-    items.forEach(i => (i._tags || []).forEach(t => { if (t?.id) used.set(t.id, central.get(t.id) || t); }));
-    return [...used.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [items, centralTags]);
-
   const topicById = useMemo(() => new Map(topics.map(t => [t.id, t])), [topics]);
 
   // Attach topic + linked tasks to items for display. Việc đã tải = chưa xong (cả Bỏ qua) + xong hôm nay;
@@ -154,24 +157,42 @@ export default function CollectPage() {
     [articlesWithTasks, selectedId],
   );
 
+  // Tiếp lửa: lời nhắc (bài type 'quote') ở góc riêng. Mọi màn khác của thư viện, số đếm và hàng thẻ chỉ thấy
+  // bài thường (library); articlesWithTasks giữ đủ để trình soạn / trang đọc vẫn tìm được lời nhắc.
+  const { library, reminders } = useMemo(() => {
+    const split = { library: [], reminders: [] };
+    articlesWithTasks.forEach(a => (a.type === 'quote' ? split.reminders : split.library).push(a));
+    return split;
+  }, [articlesWithTasks]);
+  const fireOpen = reminders.some(r => r.id === fire.id);
+
+  // Tags used by Knowledge bài only — the filter row must not show Finance/Tasks tags (nor Tiếp lửa's moods).
+  // Central tags give the current name/colour; the tag manager still works on all tags.
+  const kbTags = useMemo(() => {
+    const central = new Map(centralTags.map(t => [t.id, t]));
+    const used = new Map();
+    library.forEach(i => (i._tags || []).forEach(t => { if (t?.id) used.set(t.id, central.get(t.id) || t); }));
+    return [...used.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [library, centralTags]);
+
   // Bài per topic for the chip row and the topic manager
   const topicCounts = useMemo(() => {
     const counts = { all: 0, none: 0 };
-    items.forEach(i => {
+    library.forEach(i => {
       if (i.type === 'inbox' || i.status === 'archived') return;
       counts.all += 1;
       const key = i.topic_id || 'none';
       counts[key] = (counts[key] || 0) + 1;
     });
     return counts;
-  }, [items]);
+  }, [library]);
 
   // [[wiki]] links across the whole kho: the "N liên kết" count and the "Có liên kết" filter
-  const wikiEdges = useMemo(() => deriveGraph(items, { inferTagLinks: false }).edges, [items]);
+  const wikiEdges = useMemo(() => deriveGraph(library, { inferTagLinks: false }).edges, [library]);
   const linkedIds = useMemo(() => new Set(wikiEdges.flatMap(e => [e.from, e.to])), [wikiEdges]);
 
   // Grouped for the list; the flat order (J/K, ↑↓ in the reader, Gallery) follows the groups
-  const groups = useMemo(() => groupArticles(filterArticles(articlesWithTasks, {
+  const groups = useMemo(() => groupArticles(filterArticles(library, {
     q: search,
     tags: activeTagIds,
     sort,
@@ -182,7 +203,7 @@ export default function CollectPage() {
     withNotes: listFilters.notes,
     time: listFilters.time,
   }), groupBy, { topics }), [
-    articlesWithTasks, search, activeTagIds, sort, filterTaskId, topicFilter, listFilters, linkedIds, groupBy, topics,
+    library, search, activeTagIds, sort, filterTaskId, topicFilter, listFilters, linkedIds, groupBy, topics,
   ]);
   const filteredArticles = useMemo(() => groups.flatMap(g => g.items), [groups]);
 
@@ -190,15 +211,15 @@ export default function CollectPage() {
   // lọc thì hàng thẻ vẫn đứng yên, không làm cả danh sách nhảy
   const scopeTagCounts = useMemo(() => {
     const counts = {};
-    filterArticles(articlesWithTasks, { topic: topicFilter })
+    filterArticles(library, { topic: topicFilter })
       .forEach(a => (a._tags || []).forEach(t => { counts[t.id] = (counts[t.id] || 0) + 1; }));
     return counts;
-  }, [articlesWithTasks, topicFilter]);
+  }, [library, topicFilter]);
 
   // Sơ đồ / Canvas: chỉ lọc theo chủ đề
   const topicArticles = useMemo(
-    () => filterArticles(articlesWithTasks, { topic: topicFilter }),
-    [articlesWithTasks, topicFilter],
+    () => filterArticles(library, { topic: topicFilter }),
+    [library, topicFilter],
   );
 
   // Filters inside the list ("Xoá lọc"); the topic scope is the sidebar's
@@ -231,11 +252,11 @@ export default function CollectPage() {
     setView('overview');
   }, []);
 
-  // Chip row / Tổng quan / Thùng rác → list filtered to one topic
+  // Chip row / Tổng quan / Thùng rác / Tiếp lửa → list filtered to one topic
   const chooseTopic = useCallback((topicId) => {
     setTopicFilter(topicId);
     setCursor(0);
-    if (view === 'overview' || view === 'trash' || view === 'snippets') setView('list');
+    if (['overview', 'trash', 'snippets', 'fire'].includes(view)) setView('list');
   }, [view]);
 
   const openTrash = useCallback(() => {
@@ -484,10 +505,16 @@ export default function CollectPage() {
       await fetchItems();
       showToast(linked ? `Đã lưu "${draft.title}" và gắn vào việc "${linkTask.title}"` : `Đã lưu "${draft.title}"`);
 
-      // Open reader of the saved article
+      // Lời nhắc (Trích dẫn) về lại Tiếp lửa, mở đúng lời nhắc đó; bài thường mở trang đọc
       setTaskForNew(null);
-      setSelectedId(savedId);
-      setView('reader');
+      if (draft.type === 'quote') {
+        setFire(f => ({ ...f, id: savedId, play: false }));
+        setSelectedId(null);
+        setView('fire');
+      } else {
+        setSelectedId(savedId);
+        setView('reader');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -536,6 +563,11 @@ export default function CollectPage() {
           goLibrary();
           return;
         }
+        if (view === 'fire') {
+          if (fireOpen) patchFire({ id: null, play: false });
+          else changeView('overview');
+          return;
+        }
         if (view === 'graph' || view === 'canvas' || view === 'trash' || view === 'snippets') {
           changeView('overview');
           return;
@@ -577,6 +609,11 @@ export default function CollectPage() {
       // Sổ lệnh: N thêm lệnh; phím của bài (J/K, E, V, ⌫…) không chạy ở đây
       if (view === 'snippets') {
         if (k === 'n') { e.preventDefault(); setSnipAdding(true); }
+        return;
+      }
+      // Tiếp lửa: N viết bài mới; phím của danh sách (J/K, E, V, ⌫…) không chạy ở đây
+      if (view === 'fire') {
+        if (k === 'n') { e.preventDefault(); openEditor(null); }
         return;
       }
       if (k === 'n') { e.preventDefault(); openEditor(null); return; }
@@ -633,7 +670,7 @@ export default function CollectPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keysOpen, linkOpen, tagsOpen, topicsOpen, importOpen, view, bulk, hasFilter, lastTrashed, cursor, filteredArticles, selectedArticle, openEditor, openReader, goLibrary, handleDeleteArticle, handleUndo, clearFilters, changeView]);
+  }, [keysOpen, linkOpen, tagsOpen, topicsOpen, importOpen, view, bulk, hasFilter, lastTrashed, cursor, filteredArticles, selectedArticle, openEditor, openReader, goLibrary, handleDeleteArticle, handleUndo, clearFilters, changeView, fireOpen, patchFire]);
 
   if (!user) {
     return (
@@ -669,6 +706,7 @@ export default function CollectPage() {
           topicFilter={topicFilter}
           onTopicFilter={chooseTopic}
           topicCounts={topicCounts}
+          fireCount={reminders.length}
           trashCount={trash.length}
           trashOpen={view === 'trash'}
           onOpenTrash={openTrash}
@@ -690,9 +728,22 @@ export default function CollectPage() {
             onDelete={item => handleDeleteForever([item])}
             onEmpty={() => handleDeleteForever(trash)}
           />
+        ) : view === 'fire' ? (
+          <KBFireView
+            reminders={reminders}
+            search={search}
+            fire={fire}
+            onFire={patchFire}
+            onEdit={r => { patchFire({ play: false }); openEditor(r); }}
+            onDelete={r => { patchFire({ id: null, play: false }); trashArticles([r.id]); }}
+            onOpenImport={() => setImportOpen(true)}
+            onNew={() => openEditor(null)}
+          />
         ) : view === 'overview' && !search.trim() ? (
           <KBOverview
-            articles={articlesWithTasks}
+            articles={library}
+            reminders={reminders}
+            onOpenFire={openFire}
             topics={topics}
             topicCounts={topicCounts}
             recentIds={recentIds}
@@ -765,7 +816,7 @@ export default function CollectPage() {
         ) : view === 'reader' && selectedArticle ? (
           <KBReaderView
             article={selectedArticle}
-            allArticles={articlesWithTasks}
+            allArticles={library}
             topics={topics}
             onBack={goLibrary}
             onPrev={cursor > 0 ? () => {
@@ -800,7 +851,7 @@ export default function CollectPage() {
             onCancel={goLibrary}
             isSaving={isSaving}
             topics={topics}
-            allArticles={articlesWithTasks}
+            allArticles={library}
             isNew={!selectedArticle}
             defaultTopicId={currentTopic?.id ?? null}
             linkOpen={linkOpen}
@@ -821,7 +872,7 @@ export default function CollectPage() {
         open={linkOpen && view === 'reader'}
         onClose={() => setLinkOpen(false)}
         currentArticle={selectedArticle}
-        allArticles={articlesWithTasks}
+        allArticles={library}
         onToggleLink={handleToggleWikiLink}
       />
 

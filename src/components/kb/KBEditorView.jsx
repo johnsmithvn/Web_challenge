@@ -208,7 +208,7 @@ export default function KBEditorView({
       <div className="kb-editor__title-wrap">
         <input
           className="kb-editor__title-input"
-          placeholder="Tiêu đề bài viết"
+          placeholder={draft.type === 'quote' ? 'Câu chính của lời nhắc' : 'Tiêu đề bài viết'}
           value={draft.title}
           onChange={e => set('title', e.target.value)}
           autoFocus

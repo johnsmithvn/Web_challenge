@@ -1,12 +1,12 @@
 # Module Knowledge (Kiến Thức)
 
-> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-10-25 (v6.33.0 — giao diện "Cực quang").
+> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-12-22 (v6.42.0 — góc Tiếp lửa).
 > Lịch sử thay đổi nằm ở `CHANGELOG.md`; bản tóm tắt cho người dùng ở `docs/FEATURES.md` §5.
 
 ## Mục lục
 
 1. [Tổng quan](#1-tổng-quan) · 2. [Quy chuẩn phân loại](#2-quy-chuẩn-phân-loại) · 3. [Dữ liệu](#3-dữ-liệu) ·
-4. [Màn hình](#4-màn-hình) (§4.11 Sổ lệnh) · 5. [Tìm lại và gợi lại](#5-tìm-lại-và-gợi-lại) · 6. [Media](#6-media) ·
+4. [Màn hình](#4-màn-hình) (§4.11 Sổ lệnh, §4.12 Tiếp lửa) · 5. [Tìm lại và gợi lại](#5-tìm-lại-và-gợi-lại) · 6. [Media](#6-media) ·
 7. [Ghi chú cá nhân](#7-ghi-chú-cá-nhân) · 8. [Thẻ](#8-thẻ) · 9. [Liên kết module khác](#9-liên-kết-module-khác) ·
 10. [Logic thuần và test](#10-logic-thuần-và-test) · 11. [Quyết định thiết kế](#11-quyết-định-thiết-kế) ·
 12. [Nợ đã biết](#12-nợ-đã-biết) · 13. [Để sau](#13-để-sau) · 14. [Checklist test tay](#14-checklist-test-tay)
@@ -35,6 +35,7 @@
 | Gallery / Sơ đồ / Canvas | `KBGalleryView.jsx`, `KBGraphView.jsx`, `KBCanvasView.jsx` |
 | Trang đọc | `src/components/kb/KBReaderView.jsx` (+ `KBCodeBlock.jsx`: khối code tô màu, nhãn ngôn ngữ, Copy) |
 | Sổ lệnh | `src/components/kb/KBSnippetsView.jsx` + `src/hooks/useSnippets.js` + `src/utils/snippetUtils.js` |
+| Tiếp lửa (lời nhắc ngắn = bài Trích dẫn) | `src/components/kb/KBFireView.jsx` |
 | Trình soạn thảo | `src/components/kb/KBEditorView.jsx` (+ `TiptapEditor.jsx`, `SlashCommand.jsx`, `extensions/MediaNode.jsx`) |
 | Chọn chủ đề / Quản lý chủ đề | `KBTopicPicker.jsx`, `KBTopicModal.jsx` |
 | Nối `[[ ]]`, quản lý thẻ, nhập `.md`, phím tắt | `KBLinkModal.jsx`, `KBTagModal.jsx`, `KBImportModal.jsx`, `KBShortcutsModal.jsx` |
@@ -55,7 +56,7 @@ Mỗi bài có **một quyết định duy nhất là Chủ đề**, để trố
 |---|---|---|
 | **Chủ đề** | Nó thuộc mảng nào trong đời mình? | Người dùng, một lần, để trống được (Chưa xếp) |
 | **Loại** | Nó là cái gì? | Máy tự nhận từ link (`contentKind`) |
-| **Kiểu** | Có phải trích dẫn không? | Người dùng, nút bật / tắt "Trích dẫn" trong trình soạn thảo (tắt = bài thường); chỉ cho thứ link không nói được (trích dẫn). Podcast = bài có link âm thanh, tự nhận |
+| **Kiểu** | Có phải trích dẫn không? | Người dùng, nút bật / tắt "Trích dẫn" trong trình soạn thảo (tắt = bài thường); chỉ cho thứ link không nói được (trích dẫn). Trích dẫn là **lời nhắc** của góc Tiếp lửa (§4.12), không hiện ở các màn khác của thư viện. Podcast = bài có link âm thanh, tự nhận |
 
 ### 2.1. Chủ đề
 
@@ -103,7 +104,7 @@ Bộ khởi đầu (nguồn duy nhất: hàm SQL `seed_starter_collection_topics
 |---|---|
 | `type` | `CHECK IN ('inbox','note','quote','learn','idea','ai','entertainment','podcast')`, `DEFAULT 'inbox'`. App ghi `note` / `quote`; bài cũ mang `podcast/learn/idea/ai/entertainment` được coi là Bài viết (lưu lại thì thành `note`). `inbox` không còn dùng (Inbox đã gộp vào Tasks) |
 | `topic_id` | Chủ đề; NULL = Chưa xếp. FK `(user_id, topic_id) → collection_topics (user_id, id) ON DELETE SET NULL (topic_id)` — bài và chủ đề luôn cùng chủ, xoá chủ đề thì bài về Chưa xếp |
-| `title` | Bắt buộc. Với trích dẫn: tên tác giả |
+| `title` | Bắt buộc. Với trích dẫn (lời nhắc): câu chính, hiện to trên thẻ Tiếp lửa |
 | `url` | Link nguồn; hậu tố `#audio` / `#video` ép cách hiển thị |
 | `body`, `body_text`, `word_count`, `content_format` | Markdown thô **hoặc** JSON Tiptap; `body_text` là chữ trơn cho trích đoạn và tìm kiếm |
 | `status` | `unread / read / archived` theo CHECK. UI lưu bài mới là `read`; `archived` = **Thùng rác** (Xoá đổi sang `archived`, Khôi phục về `read`; `updated_at` do trigger dùng làm ngày bỏ). Bài `archived` cũ (từ Inbox) cũng nằm trong Thùng rác |
@@ -143,11 +144,12 @@ chủ đề cho user đang có bài, gán chủ đề theo `type` cũ (`ai` → 
 
 ### 4.1. Cột trái (`KBSidebar`)
 
-- Trên xuống: "Kho Tàng Kiến Thức" + `N bài · M liên kết` · ô tìm (`/`) · **Viết bài mới** · **Chế độ xem** (Tổng quan ·
-  Danh sách · Gallery · Sơ đồ · Canvas; rê chuột hiện phím `G` + chữ) · **Chủ đề** (Tất cả bài · Chưa xếp (chỉ khi có) ·
+- Trên xuống: "Kho Tàng Kiến Thức" + `N bài · M liên kết` (không đếm lời nhắc) · ô tìm (`/`) · **Viết bài mới** · **Chế độ xem** (Tổng quan ·
+  Danh sách · Gallery · Sơ đồ · Canvas; rê chuột hiện phím `G` + chữ) · **Góc riêng** (Tiếp lửa · số lời nhắc, icon lửa vàng, luôn hiện) ·
+  **Chủ đề** (Tất cả bài · Chưa xếp (chỉ khi có) ·
   từng chủ đề với chấm màu + số bài, chủ đề 0 bài mờ đi · **Thùng rác** (khi có bài)) · "Quản lý" / "＋ Tạo". Không có nút Phím tắt (bảng
   mở bằng `?`; menu tài khoản đã có mục Phím tắt).
-- Chủ đề lọc mọi kiểu xem. Chọn chủ đề khi đang ở Tổng quan thì sang Danh sách. Bài mới viết mặc định vào chủ đề đang xem.
+- Chủ đề lọc mọi kiểu xem. Chọn chủ đề khi đang ở Tổng quan / Tiếp lửa thì sang Danh sách. Bài mới viết mặc định vào chủ đề đang xem.
 - Ẩn khi đang đọc hoặc soạn. Mở Knowledge vào **Tổng quan**; đọc / soạn xong, nút quay lại và `Esc` về đúng kiểu xem trước đó.
 
 ### 4.2. Tổng quan (`KBOverview`)
@@ -155,12 +157,15 @@ chủ đề cho user đang có bài, gán chủ đề theo `type` cũ (`ai` → 
 | Khối | Hiện khi | Nội dung |
 |---|---|---|
 | **Lời chào** | Luôn | Ngày, "Chào buổi sáng/trưa/chiều/tối, <tên>", câu "Bầu trời của bạn có N ngôi sao và M đường nối…"; "Bắt đầu xếp", "Mở bầu trời ↗". Không có bầu trời nhỏ đóng khung (bỏ ở v6.34.0, đã có nút Mở bầu trời) |
+| **Một câu cho hôm nay** | Có lời nhắc | Dải nhấn vàng: một lời nhắc cố định cả ngày (`pickOfDay`), tâm trạng đầu tiên của nó; bấm câu → Tiếp lửa mở sẵn lời nhắc đó, **Nghe** (khi có audio) → mở và phát luôn, **Vào Tiếp lửa** → tường |
 | **Xếp nhanh** | Có bài chưa có chủ đề lưu trong 30 ngày (`quickSortQueue`) | Đếm `k / N` + vạch tiến độ; từng bài: loại · nguồn · tuổi, tiêu đề (bấm để mở), trích; "Để sau →". Bên phải lưới chủ đề có số phím `1`–`8`, gợi ý (`suggestTopic`), "+ Chủ đề mới" |
 | **Các chủ đề · n/8** | Luôn | Thẻ mỗi chủ đề (quầng màu chủ đề, 0 bài thì mờ): tên, số bài, định nghĩa, 2 bài mới nhất; "Quản lý" |
-| **Gặp lại hôm nay** | Có bài phù hợp | 3 bài cũ hơn 30 ngày không có link, là trích dẫn hoặc có ghi chú (`pickResurface`), cố định trong ngày |
+| **Gặp lại hôm nay** | Có bài phù hợp | 3 bài cũ hơn 30 ngày không có link hoặc có ghi chú (`pickResurface`), cố định trong ngày |
 | **Gần đây** | Có lịch sử | 5 bài mở gần nhất trên máy này: tiêu đề · loại · chủ đề · ngày |
 
 Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt từ Danh sách). Kho trống → "Bầu trời còn trống" + Viết bài mới.
+Mọi khối ở đây (và Danh sách, Gallery, Sơ đồ, Canvas, hàng thẻ, số đếm) chỉ thấy bài thường: lời nhắc tách ra một chỗ ở
+`CollectPage` (`library` / `reminders`).
 Đang gõ tìm thì hiện kết quả như Danh sách.
 
 ### 4.3. Danh sách (`KBListView`)
@@ -185,7 +190,7 @@ Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt t
 
 ### 4.4. Gallery, Sơ đồ, Canvas
 
-- **Gallery:** lưới so le (CSS columns): loại · ngày, nguồn (chữ cái đầu tên miền), tiêu đề, trích tối đa 4 dòng, chân thẻ là chủ đề + số liên kết; trích dẫn có dấu “ lớn.
+- **Gallery:** lưới so le (CSS columns): loại · ngày, nguồn (chữ cái đầu tên miền), tiêu đề, trích tối đa 4 dòng, chân thẻ là chủ đề + số liên kết.
 - **Sơ đồ ("bầu trời"):** đồ thị lực; mỗi bài là một ngôi sao (to theo số nối, sáng màu chủ đề, bài chưa nối mờ), cạnh `[[ ]]` liền màu nhấn. Thẻ có ở ≥ 2 bài là một sao-thẻ (hình thoi vàng `#tên`), mỗi bài của thẻ nối vào nó bằng nét đứt vàng — k bài là k đường (không nối từng cặp: một thẻ ở 58 bài từng ra ~1.650 đường và dồn thành cục); chế độ `[[wiki]]` ẩn sao-thẻ. Sao-thẻ luôn hiện tên; tên bài chỉ hiện ở sao đang chọn và sao nối với nó (tên đè lên tên đã vẽ thì ẩn). Bấm sao → chọn sao gần con trỏ nhất (vòng violet, cạnh của nó đổi màu), bấm lần nữa bỏ chọn; mô phỏng không chạy lại khi chọn. Cột phải: sao đang chọn (bài: "Mở bài ↗", "Nối với · N" gồm bài và sao-thẻ; sao-thẻ: "Bài · N") hoặc giới thiệu; luôn có "Sao sáng nhất" (chỉ bài). Điện thoại: cột phải xuống dưới.
 - **Canvas:** bảng kéo thả node và nối cạnh; không thanh header — ba nút "＋ Thẻ trắng", "＋ Từ thư viện", "⟷ Nối" nổi góc phải, nền trong suốt; `localStorage` `kb_canvas_nodes`, `kb_canvas_edges`. Màu node lấy theo loại lúc vẽ (node cũ còn lưu màu bảng cũ).
 - Sơ đồ và Canvas chỉ lọc theo chủ đề (không theo chữ tìm / thẻ).
@@ -203,12 +208,14 @@ Bài chưa xếp cũ hơn 30 ngày không hiện ở đây (xếp hàng loạt t
 - **Cột phải:** độ dài / ngày tạo / nguồn · **Lân cận** (sơ đồ sao nhỏ, "Mở bầu trời ↗") · **Xung quanh** (§5.2, mỗi dòng ghi cùng chủ đề / cùng nguồn / cất cùng lúc) · Mục lục (Markdown) · Trỏ tới · Được trỏ về · **Nhiệm vụ liên kết** (§9).
 - Bài đang đọc / soạn chỉ giữ **id**; nội dung lấy từ dữ liệu sống nên đổi chủ đề, link, `[[ ]]` hiện ngay. Thêm / xoá ghi chú → tải lại danh sách.
 - **Trang đọc (`KBReaderView`)**: hỗ trợ bấm `[[Tên bài]]` trong đoạn văn, danh sách (`li`), trích dẫn (`blockquote`), bảng và khi đi kèm chữ **in đậm** / *nghiêng*.
-- **Nhập hàng loạt, gắn link & sao lưu (`KBImportModal`)**: nút **"Nhập .md"** ở cột trái (`KBSidebar`, ẩn ở Sổ lệnh) mở modal 3 tab: (1) **Nhập .md** kéo thả nhiều file Markdown, tuỳ chọn *"Cập nhật bài trùng"* giữ nguyên thẻ/ghi chú/liên kết việc và chọn chủ đề bằng `SearchSelect`; (2) **Gắn link hàng loạt** dán bảng `Ten file | Link` (từ Apps Script) để tự khớp không dấu theo `slug` tiêu đề và cập nhật `collections.url`; (3) **Sao lưu (.zip)** đóng gói offline toàn bộ bài viết `.md` kèm `drive-audio-map.csv`.
+- **Nhập hàng loạt, gắn link & sao lưu (`KBImportModal`)**: nút **"Nhập .md"** ở cột trái (`KBSidebar`, ẩn ở Sổ lệnh) mở modal 3 tab: (1) **Nhập .md** kéo thả nhiều file Markdown, tuỳ chọn *"Cập nhật bài trùng"* ghi đè nội dung + kiểu, còn link / chủ đề chỉ đổi khi file có ghi (file chỉ ghi tên mp3 trên máy thì link audio đang có được giữ), thẻ mới trong file được thêm (không gỡ thẻ cũ), ghi chú và liên kết việc giữ nguyên (`duplicateUpdate`); chọn chủ đề bằng `SearchSelect`; (2) **Gắn link hàng loạt** dán bảng `Ten file | Link` (từ Apps Script) để tự khớp không dấu theo `slug` tiêu đề và cập nhật `collections.url`; (3) **Sao lưu (.zip)** đóng gói offline toàn bộ bài viết `.md` kèm `drive-audio-map.csv`.
 
 ### 4.6. Trình soạn thảo (`KBEditorView`)
 
 - Markdown / Visual (chỉ chọn khi tạo mới), thống kê chữ, nút nối `[[ ]]`, Lưu (`Ctrl+S`).
 - Tiêu đề · hàng **chủ đề** (gợi ý: viền đứt + chữ "gợi ý"; có Chưa xếp) · nút bật / tắt **Trích dẫn** (`.kb-chip`) · thẻ · URL.
+- Bật Trích dẫn = lời nhắc: ô tiêu đề gợi "Câu chính của lời nhắc"; lưu xong về **Tiếp lửa** mở đúng lời nhắc đó (bài thường
+  thì mở trang đọc). Sửa từ cột đọc Tiếp lửa: huỷ / `Esc` cũng về lại Tiếp lửa.
 - Rời ô URL khi tiêu đề trống → tự điền tiêu đề đoán từ link (`guessTitle`: repo → `owner/repo`, YouTube → "Video YouTube", Facebook → "Bài Facebook", còn lại → tên miền).
 - Visual: khối media (`MediaNode`, liền khối không gõ vào được) có thanh sửa phía trên — ô link (`Enter` / rời ô là đổi) + nút xoá khối. Trang đọc không có thanh này.
 - Lưu thất bại → báo lỗi và ở lại trình soạn thảo.
@@ -225,12 +232,13 @@ Chưa có chủ đề nào → "Dùng bộ 7 chủ đề gợi ý".
 
 `/` tìm · `N` bài mới (ở Sổ lệnh: thêm lệnh) · `V` chọn nhiều · `J`/`K` di chuyển · `Enter` mở · `E` sửa · `F` đọc tập trung · `Backspace` xoá · `⌘Z` hoàn tác xoá
 (không chạy khi đang gõ) · `G` rồi `T`/`L`/`G`/`C`/`Q`/`S` = Tổng quan / Danh sách / Sơ đồ / Canvas / Gallery / Sổ lệnh · `?` bảng phím
-tắt · `Esc` lùi từng lớp (Sơ đồ, Canvas, Thùng rác → Tổng quan) · Tổng quan: `1`–`8` xếp bài vào chủ đề, `→` để sau.
+tắt · `Esc` lùi từng lớp (Sơ đồ, Canvas, Thùng rác → Tổng quan; Tiếp lửa: đóng cột đọc, lần nữa → Tổng quan) ·
+Tổng quan: `1`–`8` xếp bài vào chủ đề, `→` để sau. Ở Tiếp lửa chỉ có `N` (bài mới); `J`/`K`, `E`, `V`, `Backspace` không chạy.
 Phím tắt trang không chạy khi đang mở hộp thoại.
 
 ### 4.9. Xoá, hoàn tác và Thùng rác (`KBTrashView`)
 
-- **Xoá** (trang đọc, rê chuột ở Danh sách, `Backspace`, chọn nhiều) = bỏ vào Thùng rác, không hỏi vì lấy lại được.
+- **Xoá** (trang đọc, rê chuột ở Danh sách, `Backspace`, chọn nhiều, cột đọc Tiếp lửa) = bỏ vào Thùng rác, không hỏi vì lấy lại được.
   Toast "Hoàn tác" hoặc `⌘Z` trả bài về nguyên vẹn (cùng id, thẻ, ghi chú, liên kết task, ngày tạo).
 - **Thùng rác** (cột trái / viên chủ đề trên điện thoại, chỉ hiện khi có bài): đầu trang "Thùng rác · N bài" + **Dọn sạch**;
   mỗi dòng loại · tên miền · "Xoá <ngày>" · tiêu đề · **Khôi phục** · thùng rác đỏ (Xoá vĩnh viễn). Không mở đọc được —
@@ -242,7 +250,7 @@ Phím tắt trang không chạy khi đang mở hộp thoại.
 **Điện thoại (≤768px, đã đăng nhập)** — như Finance: thanh Life Hub + tab đáy chung của app ẩn ở `/collect`
 (`body.in-knowledge-workspace` do `CollectPage` gắn; `Navbar` không vẽ hai thanh đó). `KBSidebar` (`isMobile`) vẽ:
 - **Hàng trên trong suốt** (trời hiện phía sau): ô tìm · **viên chủ đề** (`KBTopicSelect`: Tất cả bài / Chưa xếp / từng chủ đề /
-  Thùng rác; chọn ở Tổng quan thì sang Danh sách) · nút **＋** Viết bài mới.
+  Tiếp lửa / Thùng rác; chọn chủ đề ở Tổng quan / Tiếp lửa thì sang Danh sách) · nút **＋** Viết bài mới.
 - **Tab đáy riêng**: Home (về Life Hub, nơi có đổi sáng / tối, tài khoản) · Tổng quan · Danh sách · Gallery · Sơ đồ · Canvas.
 - Trang đọc / soạn: không có hai thanh này (thanh của trang đọc có nút về). Chưa đăng nhập: giữ thanh chung để còn nút đăng nhập.
 - Nút tròn QuickCapture ẩn ở `/collect` (đã có Viết bài mới; trên điện thoại sẽ đè tab đáy).
@@ -275,6 +283,35 @@ riêng `snippets`, không chủ đề, không thẻ, không `[[ ]]`.
   `groupSnippets`, `topSnippets`, `countTools`), test `src/__tests__/core/snippetUtils.test.js`.
 - Migration `20261108000000_knowledge_snippets_v6_36_0.sql` (user tự chạy).
 
+### 4.12. Tiếp lửa (`KBFireView`)
+
+Góc riêng cho **lời nhắc**: câu ngắn truyền cảm hứng, không đáng thành bài. Lời nhắc = bài kiểu Trích dẫn (`type = 'quote'`),
+**mỗi lời nhắc một bài / một file `.md`** (`title` = câu chính, `type: quote`, `tags` tâm trạng, `audio` link Drive nếu có).
+Không đổi database.
+
+- **Tâm trạng** = 4 thẻ cố định (`MOODS`): `bo-cuoc` Khi muốn bỏ cuộc · `tri-hoan` Khi lười & trì hoãn · `tu-ti` Khi tự ti ·
+  `lac-loi` Khi lạc lối. Khớp tên thẻ như importer ghi (bỏ `#`, không phân biệt hoa thường; `itemMoods`). Thẻ khác vẫn giữ,
+  chỉ không thành chip.
+- **Tường:** "Tiếp lửa" + **Nghe liền** · hàng chip Tất cả N / từng tâm trạng N (đếm trên mọi lời nhắc, không theo ô tìm;
+  tâm trạng 0 lời nhắc ẩn, trừ chip đang chọn; không lời nhắc nào có tâm trạng thì không có hàng chip) · lưới thẻ mới trước:
+  câu chính tối đa 3 dòng, 2 dòng đầu thân bài, "Nghe" (có audio) / "Chỉ chữ" / "Đang phát", "N phút đọc" (`readTime`).
+  Lưới 3 → 2 → 1 cột theo bề rộng tường (container query). Ô tìm của cột trái lọc lời nhắc (`filterArticles`).
+- **Cột đọc** (bấm thẻ; 432px bên phải, tường tự bớt cột): tâm trạng · vị trí `k / N` · Sửa (trình soạn) · Xoá (Thùng rác,
+  có Hoàn tác) · Đóng (`Esc`) · câu chính · thanh audio (`CustomAudioPlayer`, không tiêu đề) · thân bài cuộn riêng
+  (Markdown hoặc Visual) · chân ghim: **Tự chuyển bài** (nút bật / tắt) + **Câu sau**.
+- **Phát:** audio là link Drive (qua `/api/stream`) hoặc file âm thanh trực tiếp (`audioSrc`). **Nghe liền** xáo các lời nhắc
+  có audio đang hiện trên tường (`shuffle`), phát câu đầu và bật Tự chuyển bài. Hết audio + Tự chuyển bài → câu kế có audio,
+  hết hàng quay lại đầu (`nextInLoop`). **Câu sau** đi theo hàng Nghe liền, hoặc thứ tự trên tường khi mở thẻ lẻ; đang bật
+  Tự chuyển bài thì câu mới tự phát. Đổi câu dùng lại cùng thẻ `<audio>` (đổi `src` + `autoPlay`). Đóng cột đọc / rời
+  trang là dừng. Podcast nổi toàn app đang tắt nên không có hai tiếng cùng lúc.
+- **Trạng thái** `fire = { id, play, mood }` ở `CollectPage`: Sửa / huỷ sửa về lại đúng lời nhắc + tâm trạng, không tự phát lại;
+  vào từ cột trái là tường mới. Hàng Nghe liền và Tự chuyển bài chỉ sống trong lần mở trang. Không lưu gì vào máy.
+- **Điện thoại:** một cột, chip tâm trạng cao 44px cuộn ngang; bấm thẻ mở trang đọc che cả màn hình (trên cả hàng trên và
+  tab đáy), nút play 52px, không thanh âm lượng, hai nút chân cao 48px ghim đáy.
+- **Lời nhắc chỉ ở đây và dải "Một câu cho hôm nay"** (Tổng quan): không vào Tổng quan / Danh sách / Gallery / Sơ đồ /
+  Canvas, hàng thẻ, số "N bài", `[[ ]]` gợi ý. Vẫn vào Thùng rác như bài thường; tìm thấy khi nhập trùng tiêu đề.
+- Trống: "Chưa có lời nhắc nào" + Nhập .md / Viết bài mới.
+
 ---
 
 ## 5. Tìm lại và gợi lại
@@ -298,7 +335,8 @@ không tự xếp.
 
 ### 5.4. Gặp lại hôm nay và Mở gần đây
 
-- `pickResurface`: bài > 30 ngày không có link, có ghi chú hoặc là trích dẫn; chọn theo hash ngày nên cả ngày ra cùng 3 bài.
+- `pickResurface`: bài > 30 ngày không có link hoặc có ghi chú; chọn theo hash ngày nên cả ngày ra cùng 3 bài. `pickOfDay`
+  (câu hôm nay của Tiếp lửa) dùng chung thứ tự hash ngày đó.
 - `pushRecent`: tối đa 10 id, lưu `localStorage` `vl_kb_recent` (tiện ích trên máy, đọc / ghi trong try/catch).
 
 ---
@@ -349,10 +387,11 @@ wiki link (`parseWikiLinks`, `findBacklinks`, `getOutboundLinks`, `extractContex
 (nhóm theo tháng / chủ đề / không, giữ thứ tự danh sách),
 `normalizeVi`, `itemPlainText`, `ageDays`, `KIND_META`, `contentKind`, `sourceKey`, `guessTitle`,
 `quickSortQueue`, `findNeighbors`, `suggestTopic`, `pickResurface`, `pushRecent`, `readTime`, `markdownToPlainText`,
+Tiếp lửa (`MOODS`, `itemMoods`, `audioSrc`, `pickOfDay`, `shuffle`, `nextInLoop`),
 `extractHeadings`, `isTiptapBody`, `tiptapToPlainText`, `isThemeBreakingColor` + `migrateTiptapDoc` (gỡ màu chữ inline
 xám / đen / trắng / quá tối / quá sáng khi nạp bài Visual, đổi `audioBlock` → `mediaBlock`; `TiptapEditor` và
 `TiptapReadOnly` cùng gọi).
-`src/utils/kbImportUtils.js`, test `src/__tests__/core/kbImportUtils.test.js` (trong `npm test`): parse YAML front matter (`parseFrontMatter`, `parseMarkdownImport`), chuẩn hoá khớp chủ đề (`normalizeMatchKey`, `matchTopicByName`), chuẩn bị danh sách xem trước và phát hiện trùng tiêu đề (`prepareImportItems`).
+`src/utils/kbImportUtils.js`, test `src/__tests__/core/kbImportUtils.test.js` (trong `npm test`): parse YAML front matter (`parseFrontMatter`, `parseMarkdownImport`), chuẩn hoá khớp chủ đề (`normalizeMatchKey`, `matchTopicByName`), chuẩn bị danh sách xem trước và phát hiện trùng tiêu đề (`prepareImportItems`), phần ghi khi "Cập nhật bài trùng" (`duplicateUpdate`).
 
 Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.test.js`. Code gọi Supabase / React test tay.
 
@@ -377,6 +416,7 @@ Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.tes
 | Bộ lọc tiến độ của bản thiết kế | Bỏ, không thay bằng gì | Không có trạng thái đọc (xem trên). Từng thử lọc **Loại** thay vào, bỏ vì gần như không tách được gì và trùng vai Chủ đề |
 | Bề rộng Danh sách / Tổng quan / Gallery | Chung `max-width: 1280px` (bằng Gallery cũ, rộng nhất) + lề, `.kb-content` `scrollbar-gutter: stable` | Đổi kiểu xem hoặc lọc ra danh sách ngắn không làm nội dung co giãn, dịch ngang |
 | Bộ chủ đề khởi đầu | Chỉ định nghĩa trong SQL | Một nguồn sự thật cho migration và user mới |
+| Câu ngắn truyền cảm hứng (lời nhắc) | **v6.42.0:** bài Trích dẫn, mỗi câu một bài / một file `.md`, xem ở góc Tiếp lửa, không lẫn vào thư viện; không bảng mới | Gộp nhiều câu một bài thì không lọc / phát / chuyển từng câu được; để chung thư viện thì loãng danh sách |
 
 ## 12. Nợ đã biết
 
@@ -398,6 +438,8 @@ Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.tes
 - Nhóm nhỏ trong chủ đề khi một chủ đề > ~15 bài (dùng lại `tags`).
 - Lọc thời gian cho ô tìm (logic đã có trong `filterArticles`).
 - Trang tổng hợp tự viết; lấy tiêu đề / ảnh thật qua API.
+- Tiếp lửa: "Giữ lại", thời lượng audio trên thẻ, "Nghe 3 câu", trình phát chung toàn app (nghe tiếp khi rời trang),
+  nhớ chip tâm trạng / Tự chuyển bài.
 
 ## 14. Checklist test tay
 
@@ -421,3 +463,9 @@ Cần đăng nhập.
 - [ ] Nhập hàng loạt `.md`: bấm "Nhập .md" ở cột trái, kéo thả nhiều file `.md` (có YAML `title, topic, tags, url, audio, note, type`); bài trùng tiêu đề tự bỏ tick kèm nhãn "Đã có" (tick tay vẫn tạo mới được); topic không khớp về "Chưa xếp" và đổi lại được ngay; nhập xong hiện đủ bài, thẻ, ghi chú và nối `[[ ]]` trên Sơ đồ sao.
 - [ ] Trang đọc: `[[Tên bài]]` nằm trong danh sách (`- [[...]]`), blockquote hoặc đi kèm `**in đậm**` bấm nhảy bài được.
 - [ ] Podcast nổi phát bài có link âm thanh (mp3, Drive audio), không bốc bài video / bài không link.
+- [ ] Tiếp lửa: nhập vài `.md` `type: quote` có thẻ `bo-cuoc` / `tu-ti` + link Drive audio. Lời nhắc không còn ở Tổng quan / Danh sách / Gallery / Sơ đồ, "N bài" không đếm chúng; cột trái "Tiếp lửa · N" mở tường; chip tâm trạng lọc đúng, ô tìm lọc được.
+- [ ] Tiếp lửa: bấm thẻ → cột đọc, tường bớt cột; Phát; "Câu sau"; bật "Tự chuyển bài" → hết audio tự sang câu kế có audio; "Nghe liền" phát ngay và tự chuyển; Đóng / `Esc` dừng tiếng; `Esc` lần nữa về Tổng quan.
+- [ ] Tiếp lửa: Sửa → lưu (hoặc huỷ) về lại đúng lời nhắc; Xoá → Hoàn tác trả về; tắt Trích dẫn khi sửa → thành bài thường, mở trang đọc.
+- [ ] Tổng quan: dải "Một câu cho hôm nay" cùng một câu cả ngày; Nghe → sang Tiếp lửa và phát; Vào Tiếp lửa → tường.
+- [ ] Nhập lại file trùng có `audio: ten-file.mp3` với "Cập nhật bài trùng": nội dung đổi, link Drive audio đang có còn nguyên, chủ đề không mất, thẻ mới được thêm.
+- [ ] Điện thoại: Tiếp lửa trong viên chủ đề; trang đọc che cả màn hình, hai nút đáy bấm dễ; chế độ sáng đọc rõ.
