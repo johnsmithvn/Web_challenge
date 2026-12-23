@@ -89,107 +89,113 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
   };
 
   return (
-    <div className="bk-wrap bk-detail">
-      <button type="button" className="bk-back" onClick={onBack}><AppIcon name="caretLeft" size={16} /> Tủ sách</button>
+    <div className="bk-detail">
+      <div className="bk-detail__band">
+        {book.cover && <img className="bk-detail__backdrop" src={book.cover} alt="" aria-hidden="true" />}
+        <div className="bk-wrap">
+          <button type="button" className="bk-back" onClick={onBack}><AppIcon name="caretLeft" size={16} /> Tủ sách</button>
+          <section className="bk-detail__hero">
+            <div className="bk-detail__cover"><BookCover book={book} size="xl" /></div>
+            <div className="bk-detail__info">
+              <h1 className="bk-detail__title">{book.title}</h1>
+              {book.author && <p className="bk-detail__author">{book.author}</p>}
+              <dl className="bk-facts">
+                {book.translator && <div><dt>Người dịch</dt><dd>{book.translator}</dd></div>}
+                {book.publisher && <div><dt>Nhà xuất bản</dt><dd>{book.publisher}</dd></div>}
+                <div>
+                  <dt>Độ dài</dt>
+                  <dd>{hasText ? `${book.chapter_count} mục · khoảng ${formatMinutes(minutesFor(book.word_count))} đọc` : 'Chỉ có bản gốc'}</dd>
+                </div>
+                <div>
+                  <dt>Trạng thái</dt>
+                  <dd>{shelf === 'done' ? `Đã đọc xong ${formatDate(book.finished_at)}` : shelf === 'reading' ? `Đang đọc · ${pct}%` : 'Chưa đọc'}</dd>
+                </div>
+                <div><dt>Thêm vào</dt><dd>{formatDate(book.created_at)}</dd></div>
+              </dl>
+              {shelf === 'reading' && (
+                <div className="bk-detail__progress">
+                  <div className="bk-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
+                  <span>
+                    {pct}% · còn khoảng {formatMinutes(minutesFor(book.word_count * (1 - book.progress)))}
+                    {current ? ` · đang ở “${current.title || 'Mở đầu'}”` : ''}
+                  </span>
+                </div>
+              )}
+              <div className="bk-actions">
+                {hasText && (
+                  <button type="button" className="bk-btn bk-btn--primary" onClick={() => onRead(shelf === 'done' ? { chapter: 0 } : undefined)}>
+                    <AppIcon name="book" size={17} /> {readLabel}
+                  </button>
+                )}
+                {hasText && shelf === 'reading' && (
+                  <button type="button" className="bk-btn" onClick={() => onRead({ chapter: 0 })}>Đọc từ đầu</button>
+                )}
+                {book.source_url && (
+                  <button type="button" className="bk-btn" onClick={() => onRead({ original: true })}><AppIcon name="file" size={16} /> Bản gốc</button>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
 
-      <section className="bk-detail__hero">
-        <div className="bk-detail__cover"><BookCover book={book} size="xl" /></div>
-        <div className="bk-detail__info">
-          <h1 className="bk-detail__title">{book.title}</h1>
-          {book.author && <p className="bk-detail__author">{book.author}</p>}
-          <dl className="bk-facts">
-            {book.translator && <div><dt>Người dịch</dt><dd>{book.translator}</dd></div>}
-            {book.publisher && <div><dt>Nhà xuất bản</dt><dd>{book.publisher}</dd></div>}
-            <div>
-              <dt>Độ dài</dt>
-              <dd>{hasText ? `${book.chapter_count} mục · khoảng ${formatMinutes(minutesFor(book.word_count))} đọc` : 'Chỉ có bản gốc'}</dd>
+      <div className="bk-wrap bk-detail__body">
+        <BookReview book={book} />
+        {hasText && (
+          <section className="bk-sec">
+            <h2 className="bk-sec__title">Mục lục <span>{book.chapter_count} mục</span></h2>
+            {tocError ? <p className="bk-err">{tocError}</p> : !toc ? <p className="bk-none">Đang tải mục lục…</p> : (
+              <ol className="bk-toc bk-toc--box">
+                {toc.map((ch, i) => {
+                  const part = isPartAt(toc, i);
+                  const isCurrent = shelf === 'reading' && i === book.pos_chapter;
+                  const isRead = shelf === 'done' || (shelf === 'reading' && i < book.pos_chapter);
+                  const cls = ['bk-toc__item', part && 'is-part', ch.level === 2 && 'is-sub', isCurrent && 'is-current', isRead && 'is-read'].filter(Boolean).join(' ');
+                  return (
+                    <li key={ch.idx}>
+                      <button type="button" className={cls} onClick={() => onRead({ chapter: i })}>
+                        <span className="bk-toc__name">{isRead && !part ? <AppIcon name="check" size={14} /> : null}{ch.title || 'Mở đầu'}</span>
+                        <span className="bk-toc__meta">{isCurrent ? 'đang đọc' : part ? '' : formatMinutes(minutesFor(ch.word_count))}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        )}
+
+        <section className="bk-sec bk-manage">
+          <h2 className="bk-sec__title">Quản lý</h2>
+          <form className="bk-link" onSubmit={saveLink}>
+            <label htmlFor="bk-source">Link bản gốc (Google Drive)</label>
+            <div className="bk-link__row">
+              <input id="bk-source" className="bk-input" value={link} onChange={e => setLink(e.target.value)} placeholder="https://drive.google.com/file/d/…" inputMode="url" />
+              <button type="submit" className="bk-btn" disabled={link.trim() === (book.source_url || '')}>Lưu</button>
             </div>
-            <div>
-              <dt>Trạng thái</dt>
-              <dd>{shelf === 'done' ? `Đã đọc xong ${formatDate(book.finished_at)}` : shelf === 'reading' ? `Đang đọc · ${pct}%` : 'Chưa đọc'}</dd>
-            </div>
-            <div><dt>Thêm vào</dt><dd>{formatDate(book.created_at)}</dd></div>
-          </dl>
-          {shelf === 'reading' && (
-            <div className="bk-detail__progress">
-              <div className="bk-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
-              <span>
-                {pct}% · còn khoảng {formatMinutes(minutesFor(book.word_count * (1 - book.progress)))}
-                {current ? ` · đang ở “${current.title || 'Mở đầu'}”` : ''}
-              </span>
-            </div>
-          )}
-          <div className="bk-actions">
-            {hasText && (
-              <button type="button" className="bk-btn bk-btn--primary" onClick={() => onRead(shelf === 'done' ? { chapter: 0 } : undefined)}>
-                <AppIcon name="book" size={17} /> {readLabel}
+            {linkError ? <p className="bk-err">{linkError}</p> : <p className="bk-hint">Sách scan hoặc muốn xem trang gốc: tải PDF lên Google Drive rồi dán link vào đây.</p>}
+          </form>
+          <div className="bk-link">
+            <label htmlFor="bk-review-file">Review đầu trang (file .md)</label>
+            <div className="bk-link__row">
+              <button type="button" className="bk-btn" onClick={() => reviewFile.current?.click()}>
+                <AppIcon name="upload" size={16} /> {book.review ? 'Thay review' : 'Nhập review'}
               </button>
-            )}
-            {hasText && shelf === 'reading' && (
-              <button type="button" className="bk-btn" onClick={() => onRead({ chapter: 0 })}>Đọc từ đầu</button>
-            )}
-            {book.source_url && (
-              <button type="button" className="bk-btn" onClick={() => onRead({ original: true })}><AppIcon name="file" size={16} /> Bản gốc</button>
-            )}
+              {book.review && <button type="button" className="bk-btn" onClick={removeReview}><AppIcon name="trash" size={16} /> Xoá review</button>}
+              <input ref={reviewFile} id="bk-review-file" type="file" accept=".md,.markdown,text/markdown" hidden onChange={importReview} />
+            </div>
+            {reviewError ? <p className="bk-err">{reviewError}</p> : <p className="bk-hint">Bài .md kiểu Knowledge; có dòng audio: (link Google Drive) thì nghe kèm trong popup.</p>}
           </div>
-          <BookReview book={book} />
-        </div>
-      </section>
-
-      {hasText && (
-        <section className="bk-sec">
-          <h2 className="bk-sec__title">Mục lục <span>{book.chapter_count} mục</span></h2>
-          {tocError ? <p className="bk-err">{tocError}</p> : !toc ? <p className="bk-none">Đang tải mục lục…</p> : (
-            <ol className="bk-toc bk-toc--box">
-              {toc.map((ch, i) => {
-                const part = isPartAt(toc, i);
-                const isCurrent = shelf === 'reading' && i === book.pos_chapter;
-                const isRead = shelf === 'done' || (shelf === 'reading' && i < book.pos_chapter);
-                const cls = ['bk-toc__item', part && 'is-part', ch.level === 2 && 'is-sub', isCurrent && 'is-current', isRead && 'is-read'].filter(Boolean).join(' ');
-                return (
-                  <li key={ch.idx}>
-                    <button type="button" className={cls} onClick={() => onRead({ chapter: i })}>
-                      <span className="bk-toc__name">{isRead && !part ? <AppIcon name="check" size={14} /> : null}{ch.title || 'Mở đầu'}</span>
-                      <span className="bk-toc__meta">{isCurrent ? 'đang đọc' : part ? '' : formatMinutes(minutesFor(ch.word_count))}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
-      )}
-
-      <section className="bk-sec bk-manage">
-        <h2 className="bk-sec__title">Quản lý</h2>
-        <form className="bk-link" onSubmit={saveLink}>
-          <label htmlFor="bk-source">Link bản gốc (Google Drive)</label>
-          <div className="bk-link__row">
-            <input id="bk-source" className="bk-input" value={link} onChange={e => setLink(e.target.value)} placeholder="https://drive.google.com/file/d/…" inputMode="url" />
-            <button type="submit" className="bk-btn" disabled={link.trim() === (book.source_url || '')}>Lưu</button>
-          </div>
-          {linkError ? <p className="bk-err">{linkError}</p> : <p className="bk-hint">Sách scan hoặc muốn xem trang gốc: tải PDF lên Google Drive rồi dán link vào đây.</p>}
-        </form>
-        <div className="bk-link">
-          <label htmlFor="bk-review-file">Review đầu trang (file .md)</label>
-          <div className="bk-link__row">
-            <button type="button" className="bk-btn" onClick={() => reviewFile.current?.click()}>
-              <AppIcon name="upload" size={16} /> {book.review ? 'Thay review' : 'Nhập review'}
+          <div className="bk-manage__row">
+            <button type="button" className="bk-btn" onClick={toggleDone}>
+              <AppIcon name={book.finished_at ? 'refresh' : 'checkCircle'} size={16} /> {book.finished_at ? 'Bỏ đánh dấu đã đọc' : 'Đánh dấu đã đọc'}
             </button>
-            {book.review && <button type="button" className="bk-btn" onClick={removeReview}><AppIcon name="trash" size={16} /> Xoá review</button>}
-            <input ref={reviewFile} id="bk-review-file" type="file" accept=".md,.markdown,text/markdown" hidden onChange={importReview} />
+            <button type="button" className="bk-btn bk-btn--danger" onClick={() => onDelete(book)}><AppIcon name="trash" size={16} /> Xoá sách</button>
           </div>
-          {reviewError ? <p className="bk-err">{reviewError}</p> : <p className="bk-hint">Bài .md kiểu Knowledge; có dòng audio: (link Google Drive) thì nghe kèm trong popup.</p>}
-        </div>
-        <div className="bk-manage__row">
-          <button type="button" className="bk-btn" onClick={toggleDone}>
-            <AppIcon name={book.finished_at ? 'refresh' : 'checkCircle'} size={16} /> {book.finished_at ? 'Bỏ đánh dấu đã đọc' : 'Đánh dấu đã đọc'}
-          </button>
-          <button type="button" className="bk-btn bk-btn--danger" onClick={() => onDelete(book)}><AppIcon name="trash" size={16} /> Xoá sách</button>
-        </div>
-      </section>
+        </section>
 
-      {children}
+        {children}
+      </div>
       {ConfirmModal}
     </div>
   );

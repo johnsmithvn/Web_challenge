@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.47.0 · **Updated:** 2026-12-23
+**Version:** v6.48.0 · **Updated:** 2026-12-23
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -282,11 +282,12 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
 - **Thư viện:** khối **Đang đọc** (cuốn mở gần nhất, tiến độ, thời gian còn lại, **Đọc tiếp**, thêm 3 cuốn cũng đang
   đọc) và các kệ tự chia **Đang đọc dở / Chưa đọc / Đã đọc**. Xem dạng **Kệ** (bìa đứng trên tấm ván) hoặc **Danh sách**,
   xếp theo Đọc gần đây / Mới thêm / Tên, một ô tìm theo tên, tác giả, người dịch (không phân biệt dấu).
-- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; nút Đọc tiếp /
-  Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc; **Mục lục** (khung bo góc, cuộn trong khung) theo Phần → Chương, đánh dấu
+- **Trang một cuốn** (`/books/:bookId`): dải đầu trang tràn viền (nền là bìa làm mờ) với bìa, tác giả, người dịch,
+  NXB, độ dài, trạng thái, ngày thêm, nút Đọc tiếp / Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc; bên dưới là các khối
+  bo góc: Review / Giới thiệu, **Mục lục** (khung bo góc, cuộn trong khung) theo Phần → Chương, đánh dấu
   chương đã đọc / đang đọc, bấm để mở đúng chương. Quản lý: link bản gốc (Google Drive), Review đầu trang (Nhập / Thay /
-  Xoá review từ file .md), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận). Cuối trang: Ghi chép.
-- **Review đầu trang sách:** thẻ dưới nút đọc hiện review đã nhập, chưa có thì hiện giới thiệu theo file sách
+  Xoá review từ file .md), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận). Khối cuối: Ghi chép.
+- **Review đầu trang sách:** khối đầu tiên dưới dải đầu trang hiện review đã nhập, chưa có thì hiện giới thiệu theo file sách
   (Markdown). Bài dài chỉ hiện vài dòng đầu; **Xem thêm** mở popup đọc hết (điện thoại: tấm trượt từ đáy). Review có
   audio thì thanh phát nằm trên cùng popup, vừa đọc vừa nghe. File review: bài .md kiểu Knowledge, dòng `audio:` trong
   front matter là link nghe kèm (file mp3 trên Google Drive, chia sẻ "Bất kỳ ai có đường liên kết"); mục "Bài liên quan"

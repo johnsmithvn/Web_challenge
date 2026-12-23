@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v6.48.0 — 2026-12-23
+
+### Changed
+- **Tủ sách — Trang sách tràn viền, chia khối:** dải đầu trang (nút về, bìa, thông tin, nút đọc) trải hết bề ngang,
+  nền là bìa phóng to làm mờ (giao diện tối: tối đi; sáng: nhạt đi; sách bìa chữ: nền thẻ). Bên dưới, Review /
+  Giới thiệu, Mục lục, Quản lý, Ghi chép là các khối bo góc riêng, rộng tối đa 1120px như thư viện (trước 920px).
+  Review / Giới thiệu thành khối đầu tiên dưới dải (trước nằm dưới nút đọc); mục lục cuộn trong khối của nó, bỏ
+  khung riêng; thẻ ghi chép trong khối Ghi chép đổi nền `--bk-p2` để tách khỏi nền khối.
+
 ## v6.47.0 — 2026-12-23
 
 ### Added

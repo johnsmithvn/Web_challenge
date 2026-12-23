@@ -1556,16 +1556,19 @@ là nguồn duy nhất.
   lg / xl theo chỗ dùng (hàng nhập, kệ, khối Đang đọc, trang sách).
 - **Thư viện**: khối `.bk-hero` (bìa lớn + Đọc tiếp + 3 cuốn cũng đang đọc), kệ `ul.bk-shelf` lưới bìa, mỗi thẻ có tấm
   ván `::after` (tấm ván nối liền theo hàng nhờ tràn nửa `--bk-shelf-gap` hai bên); dạng Danh sách `.bk-rows`.
-- **Trang sách** (`.bk-detail`): máy tính hai cột bìa | thông tin; điện thoại bìa + tên cạnh nhau, phần còn lại dàn
-  dưới (`display: contents`). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu; ở trang sách cả mục lục nằm trong khung bo góc `.bk-toc--box` (cao tối đa min(440px, 60vh), cuộn trong khung).
-  Thẻ review / giới thiệu `.bk-review` (dưới nút đọc, nền `--bk-p1`, viền `--bk-line`, bo 14px; nhãn `__label` màu
-  `--bk-acc-tx`, "Có audio" `__audio`): bài dài (> ~400 ký tự) `__teaser.is-clipped` cao 4 dòng, mờ dần bằng
-  `mask-image`, nút chữ `__more` "Xem thêm". Popup `.generic-modal.bk-review-pop` (GenericModal, rộng tối đa 680px):
+- **Trang sách** (`.bk-detail`): dải đầu `.bk-detail__band` tràn viền (nền `img.bk-detail__backdrop` = bìa phóng to,
+  blur 48px; tối: brightness 0.45; sáng: brightness 1.3 + opacity 0.45; bìa chữ: nền `--bk-p1`), trong đó `.bk-wrap`
+  (1120px) chứa nút về + `.bk-detail__hero`: máy tính hai cột bìa | thông tin; điện thoại bìa + tên cạnh nhau, phần còn
+  lại dàn dưới (`display: contents`). Dưới dải là `.bk-detail__body` (`.bk-wrap`) gồm các khối `.bk-sec` (nền
+  `--bk-p1`, viền `--bk-line`, bo 16px, đệm 20 / 24px; điện thoại bo 14px, đệm 16px). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu; ở trang sách `.bk-toc--box` cuộn trong khối Mục lục (cao tối đa min(440px, 60vh), lề âm 10px để chữ thẳng tên khối).
+  Khối đầu Review / Giới thiệu (BookReview, `.bk-sec`; "Có audio" `.bk-review__audio` bên phải tên khối): bài dài
+  (> ~400 ký tự) `.bk-review__teaser.is-clipped` (rộng tối đa 68ch) cao 4 dòng, mờ dần bằng `mask-image`, nút chữ
+  `.bk-review__more` "Xem thêm". Popup `.generic-modal.bk-review-pop` (GenericModal, rộng tối đa 680px):
   tên sách + thanh audio `__audio` đứng yên, chữ `__body` cuộn; ≤ 640px thành tấm trượt từ đáy (backdrop
   `:has(> .bk-review-pop)` canh đáy, bo trên 16px, cao tối đa 92dvh).
   Review / giới thiệu và Ghi chép dùng `.bk-md` (Markdown, Spectral 16px/1.7; `p` giữ xuống dòng đơn; `blockquote` viền
   trái `--bk-acc`). Ghi chép cuối trang: ô viết `.bk-compose` (+ `__bar` nút phải), danh sách `ul.bk-memos` thẻ `.bk-memo`
-  (nền `--bk-p1`, viền `--bk-line`; đầu thẻ ngày + nút sửa / xoá `.bk-ibtn`). Không dùng `.bk-note` — tên đó là hộp chú
+  (nền `--bk-p2` trên nền khối, viền `--bk-line`; đầu thẻ ngày + nút sửa / xoá `.bk-ibtn`). Không dùng `.bk-note` — tên đó là hộp chú
   thích của trình đọc.
 - **Trình đọc** `.bk-layer.bk-reader` (portal, `position: fixed`, z-index 1200 — trên thanh / tab đáy chung, dưới
   Confirm 9000 và Toast 9500; `body.in-book-reader` khoá cuộn trang). Bảng màu giấy riêng theo `[data-rd]`:

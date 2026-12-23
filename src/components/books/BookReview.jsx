@@ -8,7 +8,8 @@ import { markdownToPlainText } from '../../utils/kbDeriveUtils';
 const CLIP_CHARS = 400; // dài hơn: thẻ chỉ hiện vài dòng đầu (mờ dần), đọc hết trong popup
 
 /**
- * BookReview — thẻ đầu trang sách: review nhập từ file (Quản lý → Nhập review), chưa có thì giới thiệu theo file sách.
+ * BookReview — khối đầu tiên dưới dải đầu trang sách: review nhập từ file (Quản lý → Nhập review), chưa có thì
+ * giới thiệu theo file sách.
  * "Xem thêm" mở popup đọc hết (máy tính: hộp giữa màn hình, điện thoại: tấm trượt từ đáy); review có audio
  * (`review_audio`, thường là Google Drive) thì thanh phát nằm trên cùng popup, cuộn đọc vẫn nghe.
  */
@@ -28,11 +29,11 @@ export default function BookReview({ book }) {
   const clip = markdownToPlainText(text).length > CLIP_CHARS;
 
   return (
-    <section className="bk-review">
-      <div className="bk-review__head">
-        <h2 className="bk-review__label">{label}</h2>
+    <section className="bk-sec">
+      <h2 className="bk-sec__title">
+        {label}
         {audio && <span className="bk-review__audio"><AppIcon name="headphones" size={14} /> Có audio</span>}
-      </div>
+      </h2>
       <div className={`bk-review__teaser bk-md${clip ? ' is-clipped' : ''}`}><BookMarkdown>{text}</BookMarkdown></div>
       {(clip || audio) && (
         <button type="button" className="bk-review__more" onClick={() => setOpen(true)}>
