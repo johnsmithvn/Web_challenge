@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## v6.47.0 — 2026-12-23
+
+### Added
+- **Tủ sách — Review đầu trang sách (`BookReview.jsx`):** thẻ dưới nút đọc hiện review, chưa có review thì hiện giới
+  thiệu theo file sách. Dài hơn ~400 ký tự thì thẻ chỉ hiện 4 dòng đầu mờ dần, **Xem thêm** mở popup đọc hết (máy
+  tính: hộp giữa màn hình; điện thoại: tấm trượt từ đáy; đóng bằng X, Esc hoặc bấm ra ngoài). Review có audio thì thẻ
+  ghi "Có audio", thanh phát nằm trên cùng popup (trình phát của Knowledge, `MediaPreview`: file Google Drive phát qua
+  `/api/stream`), cuộn đọc vẫn nghe.
+- **Tủ sách — Nhập review từ file .md (Quản lý → Nhập review / Thay review / Xoá review):** `bookUtils.parseReview`
+  đọc bài kiểu Knowledge (dòng `audio:` trong front matter = link nghe kèm) hoặc Markdown trơn, bỏ mục "Bài liên quan"
+  (link `[[…]]` sang bài Knowledge), review ≤ 12 000 ký tự. Xoá review hỏi lại; thẻ quay về giới thiệu của sách.
+- **Database (`supabase/migrations/20261223010000_book_review_v6_47_0.sql`):** cột `books.review` (≤ 12 000 ký tự) và
+  `books.review_audio` (link http(s)). Cột riêng với `description`: "Thêm sách → Cập nhật" chỉ sửa giới thiệu, không
+  ghi đè review đã nhập. Chạy trước khi deploy bản này: chưa có cột thì Tủ sách không tải được danh sách sách.
+
+### Changed
+- **Tủ sách — Mục lục ở trang sách:** cả mục lục nằm trong khung bo góc, cuộn trong khung (cao tối đa
+  `min(440px, 60vh)`, máy tính và điện thoại), sách nhiều chương không còn kéo dài trang; bỏ nút "Xem cả N mục".
+- **Tủ sách — Giới thiệu:** không còn mục "Giới thiệu" riêng giữa trang; giới thiệu hiện trong thẻ đầu trang (như trên).
+
 ## v6.46.0 — 2026-12-23
 
 ### Added

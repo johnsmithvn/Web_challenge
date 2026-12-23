@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Life Hub
 
-**Version:** v6.46.0 · **Updated:** 2026-12-23
+**Version:** v6.47.0 · **Updated:** 2026-12-23
 
 ## Tổng quan
 
@@ -149,14 +149,15 @@ useCollections / useCollectionTopics / useCollectionNotes / useSnippets / useTag
 ```text
 BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/read trình đọc)
   ├─ BookLibrary (khối Đang đọc, kệ Đang đọc dở / Chưa đọc / Đã đọc, xem Kệ hoặc Danh sách, tìm, xếp)
-  ├─ BookDetail (thông tin, Giới thiệu, Mục lục theo Phần → Chương, link bản gốc, đã đọc, xoá)
+  ├─ BookDetail (thông tin, thẻ BookReview: review / giới thiệu + popup Xem thêm có audio, Mục lục theo Phần → Chương,
+  │    link bản gốc, nhập review .md, đã đọc, xoá)
   ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; cuốn đã có → cập nhật thông tin, cuốn 0 chương → nạp nội dung)
   └─ BookReader (portal ra <body>): ChapterSource ẩn dựng html một lần / chương
        ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột
        ├─ BookScrollView "Cuộn dọc": mỗi lần một chương
        └─ Bản gốc: iframe Google Drive preview (sách scan, 0 chương)
         ↓
-bookUtils (pure: parseBook, splitChapters, shelfOf, bookProgress, locateProgress, stepView…)
+bookUtils (pure: parseBook, parseReview, splitChapters, shelfOf, bookProgress, locateProgress, stepView…)
         ↓
 useBooks → books (danh sách, không kèm nội dung) / book_chapters (mục lục và từng chương tải khi đọc)
 BookNotes → useCollections({ bookId }) → collections có book_id (mục Ghi chép cuối trang sách; /collect bỏ book_id + note: KB_ROWS)

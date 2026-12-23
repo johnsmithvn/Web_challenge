@@ -18,7 +18,7 @@ import { formatDate } from '../../utils/dateUtils';
 const WRAP = '**Một câu tóm cả cuốn:** \n\n**Ý chính**\n- \n\n**Điều mình áp dụng**\n- \n\n**Câu đáng nhớ**\n> ';
 const LINKS = { a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" /> };
 
-/** Markdown của giới thiệu và ghi chép (link mở tab mới). */
+/** Markdown của review / giới thiệu (BookReview) và ghi chép (link mở tab mới). */
 export function BookMarkdown({ children }) {
   return <ReactMarkdown remarkPlugins={[remarkGfm]} components={LINKS}>{children}</ReactMarkdown>;
 }

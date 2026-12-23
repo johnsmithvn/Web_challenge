@@ -1,6 +1,6 @@
 # DATABASE.md — Life Hub
 
-**Target:** Supabase PostgreSQL · **Version:** v6.45.0 · **Updated:** 2026-12-23
+**Target:** Supabase PostgreSQL · **Version:** v6.47.0 · **Updated:** 2026-12-23
 
 Runbook cài đặt duy nhất nằm trong [`README.md`](../README.md). File này mô tả trạng thái schema cuối,
 không thay thế SQL thật.
@@ -170,7 +170,7 @@ Storage: bìa và hình trong sách là data URL ngay trong cột chữ (công c
 
 | Table | Vai trò | Ràng buộc đáng chú ý |
 |---|---|---|
-| `books` | Một cuốn: tên, tác giả, người dịch, NXB, giới thiệu, bìa, link bản gốc, số mục / số chữ, chỗ đang đọc | `cover` NULL hoặc `data:image/(webp\|jpeg\|png);base64,` ≤ 300 000 ký tự; `source_url` http(s) ≤ 2000; `pos_ratio` / `progress` 0–1; `UNIQUE (id, user_id)` làm đích FK hai cột. **Không có cột trạng thái**: Đã đọc = `finished_at`, Đang đọc = `last_read_at`, còn lại Chưa đọc |
+| `books` | Một cuốn: tên, tác giả, người dịch, NXB, giới thiệu, review + audio (v6.47.0), bìa, link bản gốc, số mục / số chữ, chỗ đang đọc | `review` ≤ 12 000 ký tự (nhập từ file .md ở trang sách; riêng với `description` để nhập lại file sách không ghi đè), `review_audio` NULL hoặc http(s) ≤ 2000; `cover` NULL hoặc `data:image/(webp\|jpeg\|png);base64,` ≤ 300 000 ký tự; `source_url` http(s) ≤ 2000; `pos_ratio` / `progress` 0–1; `UNIQUE (id, user_id)` làm đích FK hai cột. **Không có cột trạng thái**: Đã đọc = `finished_at`, Đang đọc = `last_read_at`, còn lại Chưa đọc |
 | `book_chapters` | Nội dung từng mục (Markdown), theo thứ tự | `UNIQUE (book_id, idx)`; `level` 1 \| 2 (cấp 2 = chương trong một Phần); `body` ≤ 5 000 000 ký tự; FK `(book_id, user_id) → books (id, user_id) ON DELETE CASCADE` |
 
 ## View
@@ -311,6 +311,8 @@ Snapshot đã tồn tại là bất biến. Schema change mới phải dùng mig
 31. `supabase/migrations/20261222000000_books_v6_43_0.sql` — Tủ sách (`books`, `book_chapters`)
 32. `supabase/migrations/20261223000000_book_notes_v6_45_0.sql` — `collections.book_id` (mục Ghi chép ở trang sách,
     trích dẫn từ trình đọc). Chạy sau bước 31.
+33. `supabase/migrations/20261223010000_book_review_v6_47_0.sql` — `books.review`, `books.review_audio` (thẻ review
+    đầu trang sách, audio nghe kèm). Chạy sau bước 31.
 
 Dọn dẹp bảng cũ (tùy chọn):
 - `data/drop_incubator_tables.sql` (gỡ bỏ các bảng `intention_*` của phân hệ Ươm mầm đã ngưng phát triển).

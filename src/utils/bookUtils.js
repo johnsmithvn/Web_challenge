@@ -29,7 +29,7 @@ import { parseFrontMatter } from './kbImportUtils.js';
 import { normalizeVi } from './kbDeriveUtils.js';
 
 export const BOOK_LIMITS = {
-  title: 300, author: 200, translator: 200, publisher: 200, description: 4000,
+  title: 300, author: 200, translator: 200, publisher: 200, description: 4000, review: 12000,
   cover: 300000, url: 2000, chapters: 2000, chapterTitle: 300, chapterChars: 5000000,
 };
 export const WORDS_PER_MINUTE = 230;
@@ -132,6 +132,26 @@ export const bookKey = (title = '', author = '') => `${normalizeVi(title).trim()
 /** Thêm lại file của cuốn đã có = sửa thông tin + bìa theo file (chương, chỗ đang đọc, ghi chép giữ nguyên).
  *  File không có link bản gốc thì giữ link đang gắn ở trang sách. */
 export const bookUpdatePatch = ({ source_url, ...info }) => (source_url ? { ...info, source_url } : info);
+
+// Mục "## Bài liên quan" của bài Knowledge (link [[…]] sang bài khác, trang sách không mở được): tới tên # / ## kế tiếp.
+const RELATED = /^##[ \t]+Bài liên quan[^\n]*(?:\n(?!#{1,2}[ \t])[^\n]*)*/gimu;
+
+/**
+ * Đọc file review .md cho thẻ đầu trang sách: kiểu bài Knowledge (front matter, dòng `audio:` = link nghe kèm,
+ * thường là Google Drive) hoặc Markdown trơn. Bỏ mục "Bài liên quan".
+ * @returns {{ review: string, review_audio: string|null } | { error: string }}
+ */
+export function parseReview(raw = '') {
+  const { data, body } = parseFrontMatter(raw);
+  const review = String(body).normalize('NFC').replace(/\r\n?/g, '\n').replace(RELATED, '').replace(/\n{3,}/g, '\n\n').trim();
+  const audio = str(data.audio) || null;
+  if (!review) return { error: 'File không có nội dung review.' };
+  if (review.length > BOOK_LIMITS.review) return { error: `Review dài quá ${BOOK_LIMITS.review} ký tự.` };
+  if (audio && (!/^https?:\/\//i.test(audio) || audio.length > BOOK_LIMITS.url)) {
+    return { error: 'Dòng audio phải là link http:// hoặc https:// (vd link Google Drive của file mp3).' };
+  }
+  return { review, review_audio: audio };
+}
 
 /* ── Kệ, tìm, xếp ─────────────────────────────────────────── */
 /** 'done' (Đã đọc) | 'reading' (Đang đọc) | 'unread' (Chưa đọc) — suy ra, không có cột trạng thái. */

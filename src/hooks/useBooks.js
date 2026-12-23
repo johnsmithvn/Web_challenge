@@ -8,7 +8,7 @@ import { chunkBySize, bookUpdatePatch } from '../utils/bookUtils';
  * useBooks — Tủ sách (bảng `books` + `book_chapters`).
  * Danh sách sách tải một lần (không kèm nội dung); mục lục và từng chương chỉ tải khi mở đọc.
  */
-const LIST_COLUMNS = 'id, title, author, translator, publisher, description, cover, source_url, chapter_count, '
+const LIST_COLUMNS = 'id, title, author, translator, publisher, description, review, review_audio, cover, source_url, chapter_count, '
   + 'word_count, pos_chapter, pos_ratio, progress, last_read_at, finished_at, created_at';
 const SEND_CHARS = 1500000; // mỗi lượt gửi chương ≤ ~1,5 MB chữ (chương có hình là data URL)
 
@@ -103,7 +103,7 @@ export function useBooks() {
     return { book };
   }, [enabled, userId, setList]);
 
-  /** Sửa vài cột (link bản gốc, đã đọc, vị trí đọc). Optimistic; lỗi thì trả đúng các cột đó về cũ. */
+  /** Sửa vài cột (link bản gốc, review, đã đọc, vị trí đọc). Optimistic; lỗi thì trả đúng các cột đó về cũ. */
   const updateBook = useCallback(async (id, patch) => {
     if (!enabled) return { error: 'Cần đăng nhập.' };
     const before = books.find(b => b.id === id);

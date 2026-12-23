@@ -1,26 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AppIcon from '../AppIcon';
 import BookCover from './BookCover';
-import { BookMarkdown } from './BookNotes';
+import BookReview from './BookReview';
+import { useConfirm } from '../ConfirmModal';
 import { useToast } from '../../contexts/ToastContext';
-import { shelfOf, isPartAt, formatMinutes, minutesFor } from '../../utils/bookUtils';
+import { shelfOf, isPartAt, formatMinutes, minutesFor, parseReview } from '../../utils/bookUtils';
 import { formatDate } from '../../utils/dateUtils';
 import { normalizeHttpUrl } from '../../utils/mediaUtils';
 
 /**
  * BookDetail — trang một cuốn (/books/:bookId), kiểu trang sách của thư viện online:
- * bìa + thông tin, nút đọc, giới thiệu (Markdown), mục lục theo Phần → Chương, quản lý (link bản gốc,
- * đã đọc, xoá); `children` ở cuối trang (BooksPage đặt mục Ghi chép — BookNotes).
+ * bìa + thông tin, nút đọc, thẻ review / giới thiệu (BookReview), mục lục theo Phần → Chương, quản lý (link bản gốc,
+ * nhập review từ file .md, đã đọc, xoá); `children` ở cuối trang (BooksPage đặt mục Ghi chép — BookNotes).
  */
-const TOC_PREVIEW = 14;
-
 export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onDelete, children }) {
   const { showToast } = useToast();
+  const { confirm, ConfirmModal } = useConfirm();
   const [toc, setToc] = useState(null);
   const [tocError, setTocError] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const [link, setLink] = useState(book?.source_url || '');
   const [linkError, setLinkError] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const reviewFile = useRef(null);
 
   const bookId = book?.id;
   const hasText = (book?.chapter_count || 0) > 0;
@@ -47,7 +48,6 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
   const shelf = shelfOf(book);
   const pct = Math.round(book.progress * 100);
   const current = toc?.[book.pos_chapter];
-  const shown = !toc ? [] : showAll || toc.length <= TOC_PREVIEW + 2 ? toc : toc.slice(0, TOC_PREVIEW);
   const readLabel = shelf === 'reading' ? 'Đọc tiếp' : shelf === 'done' ? 'Đọc lại' : 'Bắt đầu đọc';
 
   const saveLink = async (e) => {
@@ -59,6 +59,28 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
     const { error } = await onUpdate(book.id, { source_url: url });
     if (error) setLinkError(error);
     else { setLink(url || ''); showToast(url ? 'Đã lưu link bản gốc.' : 'Đã bỏ link bản gốc.'); }
+  };
+
+  const importReview = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // chọn lại đúng file đó (đã sửa) vẫn nhập được
+    if (!file) return;
+    const r = parseReview(await file.text());
+    setReviewError(r.error || '');
+    if (r.error) return;
+    const { error } = await onUpdate(book.id, r);
+    if (error) setReviewError(error);
+    else showToast(r.review_audio ? 'Đã lưu review kèm audio.' : 'Đã lưu review.');
+  };
+
+  const removeReview = async () => {
+    const ok = await confirm({
+      title: 'Xoá review?', message: 'Bỏ review và audio của cuốn này. File .md của bạn vẫn còn, nhập lại lúc nào cũng được.',
+      confirmLabel: 'Xoá', danger: true,
+    });
+    if (!ok) return;
+    const { error } = await onUpdate(book.id, { review: '', review_audio: null });
+    showToast(error || 'Đã xoá review.');
   };
 
   const toggleDone = async () => {
@@ -110,41 +132,30 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
               <button type="button" className="bk-btn" onClick={() => onRead({ original: true })}><AppIcon name="file" size={16} /> Bản gốc</button>
             )}
           </div>
+          <BookReview book={book} />
         </div>
       </section>
-
-      {book.description && (
-        <section className="bk-sec">
-          <h2 className="bk-sec__title">Giới thiệu</h2>
-          <div className="bk-desc bk-md"><BookMarkdown>{book.description}</BookMarkdown></div>
-        </section>
-      )}
 
       {hasText && (
         <section className="bk-sec">
           <h2 className="bk-sec__title">Mục lục <span>{book.chapter_count} mục</span></h2>
           {tocError ? <p className="bk-err">{tocError}</p> : !toc ? <p className="bk-none">Đang tải mục lục…</p> : (
-            <>
-              <ol className="bk-toc">
-                {shown.map((ch, i) => {
-                  const part = isPartAt(toc, i);
-                  const isCurrent = shelf === 'reading' && i === book.pos_chapter;
-                  const isRead = shelf === 'done' || (shelf === 'reading' && i < book.pos_chapter);
-                  const cls = ['bk-toc__item', part && 'is-part', ch.level === 2 && 'is-sub', isCurrent && 'is-current', isRead && 'is-read'].filter(Boolean).join(' ');
-                  return (
-                    <li key={ch.idx}>
-                      <button type="button" className={cls} onClick={() => onRead({ chapter: i })}>
-                        <span className="bk-toc__name">{isRead && !part ? <AppIcon name="check" size={14} /> : null}{ch.title || 'Mở đầu'}</span>
-                        <span className="bk-toc__meta">{isCurrent ? 'đang đọc' : part ? '' : formatMinutes(minutesFor(ch.word_count))}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-              {shown.length < toc.length && (
-                <button type="button" className="bk-more" onClick={() => setShowAll(true)}>Xem cả {toc.length} mục <AppIcon name="caretDown" size={14} /></button>
-              )}
-            </>
+            <ol className="bk-toc bk-toc--box">
+              {toc.map((ch, i) => {
+                const part = isPartAt(toc, i);
+                const isCurrent = shelf === 'reading' && i === book.pos_chapter;
+                const isRead = shelf === 'done' || (shelf === 'reading' && i < book.pos_chapter);
+                const cls = ['bk-toc__item', part && 'is-part', ch.level === 2 && 'is-sub', isCurrent && 'is-current', isRead && 'is-read'].filter(Boolean).join(' ');
+                return (
+                  <li key={ch.idx}>
+                    <button type="button" className={cls} onClick={() => onRead({ chapter: i })}>
+                      <span className="bk-toc__name">{isRead && !part ? <AppIcon name="check" size={14} /> : null}{ch.title || 'Mở đầu'}</span>
+                      <span className="bk-toc__meta">{isCurrent ? 'đang đọc' : part ? '' : formatMinutes(minutesFor(ch.word_count))}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </section>
       )}
@@ -159,6 +170,17 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
           </div>
           {linkError ? <p className="bk-err">{linkError}</p> : <p className="bk-hint">Sách scan hoặc muốn xem trang gốc: tải PDF lên Google Drive rồi dán link vào đây.</p>}
         </form>
+        <div className="bk-link">
+          <label htmlFor="bk-review-file">Review đầu trang (file .md)</label>
+          <div className="bk-link__row">
+            <button type="button" className="bk-btn" onClick={() => reviewFile.current?.click()}>
+              <AppIcon name="upload" size={16} /> {book.review ? 'Thay review' : 'Nhập review'}
+            </button>
+            {book.review && <button type="button" className="bk-btn" onClick={removeReview}><AppIcon name="trash" size={16} /> Xoá review</button>}
+            <input ref={reviewFile} id="bk-review-file" type="file" accept=".md,.markdown,text/markdown" hidden onChange={importReview} />
+          </div>
+          {reviewError ? <p className="bk-err">{reviewError}</p> : <p className="bk-hint">Bài .md kiểu Knowledge; có dòng audio: (link Google Drive) thì nghe kèm trong popup.</p>}
+        </div>
         <div className="bk-manage__row">
           <button type="button" className="bk-btn" onClick={toggleDone}>
             <AppIcon name={book.finished_at ? 'refresh' : 'checkCircle'} size={16} /> {book.finished_at ? 'Bỏ đánh dấu đã đọc' : 'Đánh dấu đã đọc'}
@@ -168,6 +190,7 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
       </section>
 
       {children}
+      {ConfirmModal}
     </div>
   );
 }

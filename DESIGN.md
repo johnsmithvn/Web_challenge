@@ -1550,15 +1550,21 @@ là nguồn duy nhất.
   (chip, ô nhập) / `--bk-p3` (hover), `--bk-pop` (hộp nổi, nền đặc), `--bk-line` / `--bk-line-2`, chữ `--bk-tx` /
   `--bk-dim`, nhấn hổ phách `--bk-acc` (nền nút chính, thanh tiến độ) + `--bk-acc-tx` (chữ màu nhấn) + `--bk-on-acc`,
   `--bk-plank` (tấm ván kệ), `--bk-red`. Chữ giao diện Be Vietnam Pro (`--bk-font`), tên sách Spectral (`--bk-serif`).
-  `--am-*` (ActionMenu) map sang `--bk-*`.
+  `--am-*` (ActionMenu) và `--kb-*` của thanh audio / khung Drive Knowledge (`MediaPreview` trong popup review) map
+  sang `--bk-*`.
 - **Bìa** `BookCover`: ảnh 2:3 hoặc bìa chữ `.bk-cover--text.bk-tone-{0..10}` (màu suy từ tên sách). Cỡ xs / sm / md /
   lg / xl theo chỗ dùng (hàng nhập, kệ, khối Đang đọc, trang sách).
 - **Thư viện**: khối `.bk-hero` (bìa lớn + Đọc tiếp + 3 cuốn cũng đang đọc), kệ `ul.bk-shelf` lưới bìa, mỗi thẻ có tấm
   ván `::after` (tấm ván nối liền theo hàng nhờ tràn nửa `--bk-shelf-gap` hai bên); dạng Danh sách `.bk-rows`.
 - **Trang sách** (`.bk-detail`): máy tính hai cột bìa | thông tin; điện thoại bìa + tên cạnh nhau, phần còn lại dàn
-  dưới (`display: contents`). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu.
-  Giới thiệu và Ghi chép dùng `.bk-md` (Markdown, Spectral 16px/1.7; `p` giữ xuống dòng đơn; `blockquote` viền trái
-  `--bk-acc`). Ghi chép cuối trang: ô viết `.bk-compose` (+ `__bar` nút phải), danh sách `ul.bk-memos` thẻ `.bk-memo`
+  dưới (`display: contents`). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu; ở trang sách cả mục lục nằm trong khung bo góc `.bk-toc--box` (cao tối đa min(440px, 60vh), cuộn trong khung).
+  Thẻ review / giới thiệu `.bk-review` (dưới nút đọc, nền `--bk-p1`, viền `--bk-line`, bo 14px; nhãn `__label` màu
+  `--bk-acc-tx`, "Có audio" `__audio`): bài dài (> ~400 ký tự) `__teaser.is-clipped` cao 4 dòng, mờ dần bằng
+  `mask-image`, nút chữ `__more` "Xem thêm". Popup `.generic-modal.bk-review-pop` (GenericModal, rộng tối đa 680px):
+  tên sách + thanh audio `__audio` đứng yên, chữ `__body` cuộn; ≤ 640px thành tấm trượt từ đáy (backdrop
+  `:has(> .bk-review-pop)` canh đáy, bo trên 16px, cao tối đa 92dvh).
+  Review / giới thiệu và Ghi chép dùng `.bk-md` (Markdown, Spectral 16px/1.7; `p` giữ xuống dòng đơn; `blockquote` viền
+  trái `--bk-acc`). Ghi chép cuối trang: ô viết `.bk-compose` (+ `__bar` nút phải), danh sách `ul.bk-memos` thẻ `.bk-memo`
   (nền `--bk-p1`, viền `--bk-line`; đầu thẻ ngày + nút sửa / xoá `.bk-ibtn`). Không dùng `.bk-note` — tên đó là hộp chú
   thích của trình đọc.
 - **Trình đọc** `.bk-layer.bk-reader` (portal, `position: fixed`, z-index 1200 — trên thanh / tab đáy chung, dưới

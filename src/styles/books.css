@@ -31,6 +31,9 @@
   /* ActionMenu / SearchSelect dùng token của Tủ sách */
   --am-bg: var(--bk-pop); --am-line: var(--bk-line-2); --am-shadow: var(--bk-shadow);
   --am-tx: var(--bk-tx); --am-dim: var(--bk-dim); --am-hover: var(--bk-p3); --am-danger: var(--bk-red);
+  /* Thanh audio / khung Drive của Knowledge (MediaPreview trong popup review) dùng token của Tủ sách */
+  --kb-p1: var(--bk-p2); --kb-line: var(--bk-line); --kb-tx: var(--bk-tx); --kb-dim: var(--bk-dim); --kb-faint: var(--bk-dim);
+  --kb-accent: var(--bk-acc); --kb-on-accent: var(--bk-on-acc); --kb-glow: transparent;
 }
 
 [data-theme="light"] .bk-page,
@@ -333,9 +336,24 @@
 .bk-sec { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--bk-line); }
 .bk-sec__title { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 12px; font: 500 16px/1.3 var(--bk-font); }
 .bk-sec__title span { font-size: 12.5px; font-weight: 400; color: var(--bk-dim); }
-.bk-desc { max-width: 68ch; }
 
-/* Giới thiệu + Ghi chép: Markdown (BookMarkdown) */
+/* Thẻ review / giới thiệu dưới nút đọc (BookReview): dài thì 4 dòng đầu mờ dần, đọc hết trong popup */
+.bk-review { margin-top: 20px; padding: 12px 16px 14px; border: 1px solid var(--bk-line); border-radius: 14px; background: var(--bk-p1); }
+.bk-review__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.bk-review__label { margin: 0; font: 600 12.5px/1.4 var(--bk-font); letter-spacing: 0.04em; color: var(--bk-acc-tx); }
+.bk-review__audio { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--bk-dim); }
+.bk-review__teaser { font-size: 15px; }
+.bk-review__teaser.is-clipped {
+  max-height: 6.8em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+.bk-review__more {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 0; border: 0;
+  background: none; color: var(--bk-acc-tx); font: 500 13.5px var(--bk-font); cursor: pointer;
+}
+.bk-review__more:hover { text-decoration: underline; }
+
+/* Review / giới thiệu + Ghi chép: Markdown (BookMarkdown) */
 .bk-md { font: 16px/1.7 var(--bk-serif); overflow-wrap: anywhere; }
 .bk-md > :first-child { margin-top: 0; }
 .bk-md > :last-child { margin-bottom: 0; }
@@ -358,6 +376,7 @@
 .bk-link { display: grid; gap: 6px; max-width: 560px; }
 .bk-link label { font-size: 13px; color: var(--bk-dim); }
 .bk-link__row { display: flex; gap: 8px; }
+.bk-link + .bk-link { margin-top: 18px; }
 .bk-manage__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 @media (max-width: 640px) {
   /* Bìa nhỏ bên trái tên sách; thông tin, tiến độ, nút trải hết bề ngang bên dưới */
@@ -366,11 +385,11 @@
   .bk-detail__cover { grid-row: 1 / span 2; }
   .bk-detail__title { grid-column: 2; align-self: end; font-size: 22px; }
   .bk-detail__author { grid-column: 2; align-self: start; margin: 0; font-size: 14px; }
-  .bk-facts, .bk-detail__progress, .bk-actions { grid-column: 1 / -1; }
+  .bk-facts, .bk-detail__progress, .bk-actions, .bk-review { grid-column: 1 / -1; }
   .bk-facts { margin-top: 14px; }
   .bk-actions .bk-btn { flex: 1 1 auto; }
+  .bk-review { margin-top: 16px; }
   .bk-cover--xl .bk-cover__title { font-size: 13px; }
-  .bk-desc { font-size: 15.5px; }
 }
 
 /* Mục lục: trang sách + sheet của trình đọc */
@@ -389,12 +408,12 @@
 .bk-toc__item.is-current .bk-toc__meta { color: var(--bk-acc-tx); }
 .bk-toc__item.is-part { margin-top: 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bk-dim); }
 .bk-toc__item.is-sub { padding-left: 24px; }
-.bk-more {
-  display: inline-flex; align-items: center; gap: 4px;
-  margin-top: 6px; padding: 6px 10px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--bk-acc-tx); font: 500 13px var(--bk-font); cursor: pointer;
+/* Trang sách: cả mục lục nằm trong khung bo góc, cuộn trong khung (sách nhiều chương không kéo dài trang) */
+.bk-toc--box {
+  max-height: min(440px, 60vh); overflow-y: auto; padding: 6px;
+  border: 1px solid var(--bk-line); border-radius: 14px; background: var(--bk-p1);
+  scrollbar-width: thin; scrollbar-color: var(--bk-line-2) transparent;
 }
-.bk-more:hover { background: var(--bk-p3); }
 
 /* ── Hộp Thêm sách (GenericModal nằm trong .bk-page) ──────── */
 .generic-modal.bk-import { border: 1px solid var(--bk-line); background: var(--bk-pop); color: var(--bk-tx); }
@@ -415,6 +434,23 @@
 .bk-imp__row .bk-bar { margin-top: 6px; }
 .bk-imp__state { flex-shrink: 0; font-size: 12px; color: var(--bk-dim); }
 .bk-imp__row.is-done .bk-imp__state { color: var(--bk-acc-tx); }
+
+/* ── Popup đọc review (GenericModal): tên + thanh audio đứng yên, chữ cuộn; điện thoại = tấm trượt từ đáy ── */
+.generic-modal.bk-review-pop {
+  display: flex; flex-direction: column; max-width: 680px; overflow: hidden;
+  border: 1px solid var(--bk-line); background: var(--bk-pop); color: var(--bk-tx);
+}
+.bk-review-pop .generic-modal__header { gap: 12px; border-bottom-color: var(--bk-line); }
+.bk-review-pop .generic-modal__header > span { display: grid; gap: 2px; font: 500 18px/1.3 var(--bk-serif); }
+.bk-review-pop .generic-modal__header small { font: 600 12.5px/1.4 var(--bk-font); letter-spacing: 0.04em; color: var(--bk-acc-tx); }
+.bk-review-pop__audio { padding: 10px 16px; border-bottom: 1px solid var(--bk-line); }
+.bk-review-pop__audio > * { margin: 0; }
+.bk-review-pop__body { flex: 1 1 auto; min-height: 0; padding: 16px 20px 24px; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 640px) {
+  .generic-modal-backdrop:has(> .bk-review-pop) { align-items: flex-end; padding: 0; }
+  .generic-modal.bk-review-pop { max-height: 92dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
+  .bk-review-pop__body { padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); }
+}
 
 /* ================================================================
    TRÌNH ĐỌC

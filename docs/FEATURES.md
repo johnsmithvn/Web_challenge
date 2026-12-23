@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.46.0 · **Updated:** 2026-12-23
+**Version:** v6.47.0 · **Updated:** 2026-12-23
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -282,10 +282,15 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
 - **Thư viện:** khối **Đang đọc** (cuốn mở gần nhất, tiến độ, thời gian còn lại, **Đọc tiếp**, thêm 3 cuốn cũng đang
   đọc) và các kệ tự chia **Đang đọc dở / Chưa đọc / Đã đọc**. Xem dạng **Kệ** (bìa đứng trên tấm ván) hoặc **Danh sách**,
   xếp theo Đọc gần đây / Mới thêm / Tên, một ô tìm theo tên, tác giả, người dịch (không phân biệt dấu).
-- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; Giới thiệu
-  (Markdown: bài review / tóm tắt); **Mục lục** theo Phần → Chương, đánh dấu chương đã đọc / đang đọc, bấm để mở đúng
-  chương. Nút Đọc tiếp / Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc. Quản lý: link bản gốc (Google Drive), Đánh dấu đã
-  đọc, Xoá sách (hỏi xác nhận). Cuối trang: Ghi chép.
+- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; nút Đọc tiếp /
+  Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc; **Mục lục** (khung bo góc, cuộn trong khung) theo Phần → Chương, đánh dấu
+  chương đã đọc / đang đọc, bấm để mở đúng chương. Quản lý: link bản gốc (Google Drive), Review đầu trang (Nhập / Thay /
+  Xoá review từ file .md), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận). Cuối trang: Ghi chép.
+- **Review đầu trang sách:** thẻ dưới nút đọc hiện review đã nhập, chưa có thì hiện giới thiệu theo file sách
+  (Markdown). Bài dài chỉ hiện vài dòng đầu; **Xem thêm** mở popup đọc hết (điện thoại: tấm trượt từ đáy). Review có
+  audio thì thanh phát nằm trên cùng popup, vừa đọc vừa nghe. File review: bài .md kiểu Knowledge, dòng `audio:` trong
+  front matter là link nghe kèm (file mp3 trên Google Drive, chia sẻ "Bất kỳ ai có đường liên kết"); mục "Bài liên quan"
+  được bỏ khi nhập. "Thêm sách → Cập nhật" không ghi đè review.
 - **Ghi chép** (cuối trang sách): ô viết (Markdown) + các mục mới nhất trên cùng, mỗi mục có ngày, sửa / xoá (xoá = hỏi
   lại rồi xoá hẳn). Ghi chú chỉ hiện ở trang sách, Knowledge không thấy; xoá sách thì ghi chú vẫn giữ, chuyển sang
   Knowledge (Chưa xếp, tiêu đề "Ghi chép · <tên sách>"). Trích dẫn lưu trong trình đọc cũng hiện ở đây và vẫn là lời nhắc

@@ -11,9 +11,13 @@ Routing: `src/pages/BooksPage.jsx:BooksPage()` (L23) serves `/books`, `/books/:b
 
 Notes (Ghi chép): `src/components/books/BookNotes.jsx:BookNotes()` = `collections` rows with `book_id` via `useCollections({ bookId })` (`fetchItems` `.eq('book_id')`); every other Knowledge read (`fetchItems` without bookId, `fetchLinkOptions`, `fetchStats`) applies `KB_ROWS` (`book_id.is.null,type.eq.quote`) so book notes never show in /collect, while reader quotes stay Knowledge posts; note delete = confirm + `deleteForever` (no Knowledge trash), quote delete = `moveToTrash`; book delete → `book_id` SET NULL → notes surface in Knowledge Chưa xếp; refetch whenever the reader closes (`reading` false, L46) to pick up quotes saved while reading
 - Composer textarea is uncontrolled: `openWrap(el)` (L25) fills the đúc kết template only when empty (no setState in effects); reader end → `onWrapUp` → BooksPage `wrapFor` (L36) → `wrapUp` prop once the reader is closed → focus
-- Quotes are delete-only here (edit in Knowledge). `BookMarkdown` (L20) is shared with the Giới thiệu block in `BookDetail`
+- Quotes are delete-only here (edit in Knowledge). `BookMarkdown` (L20) is shared with `BookReview` (card + popup)
 - CSS names `.bk-md`, `.bk-compose`, `.bk-memos` / `.bk-memo` — `.bk-note` is the reader's footnote box, don't reuse
 - Import of a book already on the shelf (same `bookKey`) → `updateBook(id, bookUtils.js:bookUpdatePatch(meta))` (`BookImportModal` `run`, L62): metadata + cover only, chapters / progress / notes kept, empty `source_url` keeps the Drive link; shelf book with `chapter_count` 0 + file with chapters (`fills`) → `fillBook`
+
+Review card: `src/components/books/BookReview.jsx:BookReview()` (L15) under the read buttons, text = `book.review || book.description`; plain text > `CLIP_CHARS` (400) → 4-line `is-clipped` teaser + "Xem thêm" popup (`GenericModal` `.bk-review-pop`, Esc listener only while open); `review_audio` → `MediaPreview` on top of the popup (Drive → `/api/stream`; its `--kb-*` tokens are mapped to `--bk-*` on `.bk-page` / `.bk-layer`)
+- Import: `BookDetail` `importReview` (L64) → `src/utils/bookUtils.js:parseReview` (L144: front matter `audio:`, drops "## Bài liên quan" via `RELATED` L137, ≤ `BOOK_LIMITS.review`) → `updateBook(id, { review, review_audio })`; `removeReview` (L76) confirms then clears both
+- Columns `books.review` / `review_audio` (migration `20261223010000_book_review_v6_47_0.sql`) are in `LIST_COLUMNS`; `bookUpdatePatch` never carries them, so re-importing a book file keeps the review
 
 Reader: `src/components/books/BookReader.jsx:BookReader()` (L191)
 - `ChapterSource` (L68) renders react-markdown once, waits `img.decode()`, writes natural width/height, hands HTML to both views via `onHtml`

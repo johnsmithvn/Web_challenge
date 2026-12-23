@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   parseBook, splitChapters, countWords, bookKey, shelfOf, filterBooks, sortBooks,
   bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, chunkBySize,
-  bookQuote, lastStart, pageFromRatio, stepView, bookUpdatePatch,
+  bookQuote, lastStart, pageFromRatio, stepView, bookUpdatePatch, parseReview, BOOK_LIMITS,
 } from '../../utils/bookUtils.js';
 
 // countWords: bỏ hình data URL và ký hiệu Markdown
@@ -99,6 +99,32 @@ assert.equal(bookKey('Đắc Nhân Tâm', 'Dale'), bookKey('dac nhan tam', 'DALE
   assert.equal(patch.description, 'Mới');
   assert.equal(patch.cover, 'data:image/webp;base64,AAAA');
   assert.equal(bookUpdatePatch({ ...meta, source_url: 'https://drive.google.com/x' }).source_url, 'https://drive.google.com/x');
+  assert.equal('review' in patch, false); // cập nhật theo file sách không đụng review nhập ở trang sách
+}
+
+// parseReview: file kiểu bài Knowledge → review (bỏ mục Bài liên quan) + link audio; Markdown trơn cũng được
+{
+  const audio = 'https://drive.google.com/file/d/abc123/view?usp=drivesdk';
+  const file = [
+    '---', 'title: Bài review', 'topic: Tâm lý & Con người', 'tags: [tam-ly, doc-sach]', `audio: ${audio}`, 'notes: Ý chính', '---',
+    '- **Dùng khi:** muốn hiểu mình', '', '> **Tóm tắt:**', '> - Một', '', '---', '',
+    '## Câu chuyện', 'Đoạn kể.', '', '### Ý nhỏ', 'Chữ.', '', '## Câu hỏi suy ngẫm', '- Hỏi?', '',
+    '## Bài liên quan', '[[Bài A]]', '', '[[Bài B]]', '',
+  ].join('\r\n');
+  const r = parseReview(file);
+  assert.equal(r.review_audio, audio);
+  assert.ok(r.review.startsWith('- **Dùng khi:** muốn hiểu mình'));
+  assert.ok(r.review.endsWith('## Câu hỏi suy ngẫm\n- Hỏi?'));
+  assert.ok(!r.review.includes('[[') && !r.review.includes('\r') && !/^title:/m.test(r.review));
+
+  // Bài liên quan ở giữa: chỉ bỏ tới tên ## kế tiếp (### bên trong cũng bỏ); không phân biệt hoa thường
+  const mid = parseReview('Mở\n\n## BÀI LIÊN QUAN\n[[X]]\n### Phụ\n[[Y]]\n\n## Kết\nHết');
+  assert.deepEqual(mid, { review: 'Mở\n\n## Kết\nHết', review_audio: null });
+
+  assert.deepEqual(parseReview('Chỉ có chữ.'), { review: 'Chỉ có chữ.', review_audio: null });
+  assert.ok(parseReview('---\naudio: drive.google.com/x\n---\nChữ').error);
+  assert.ok(parseReview('---\ntitle: Rỗng\n---\n\n## Bài liên quan\n[[A]]').error);
+  assert.ok(parseReview('a'.repeat(BOOK_LIMITS.review + 1)).error);
 }
 
 // shelfOf: suy ra từ thời điểm
