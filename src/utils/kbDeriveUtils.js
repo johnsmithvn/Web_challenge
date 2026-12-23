@@ -5,7 +5,7 @@
  * content kind / source, neighbors, topic suggestion, resurfacing.
  * No Supabase, no React — testable with node:assert.
  */
-import { getMediaType, normalizeHttpUrl, getDriveStreamUrl, stripMediaTag } from './mediaUtils.js';
+import { getMediaType, normalizeHttpUrl } from './mediaUtils.js';
 
 const DAY_MS = 86400000;
 
@@ -680,37 +680,16 @@ export function itemMoods(item) {
   return MOODS.filter(m => names.has(m.tag));
 }
 
-/** What the app's audio player can play for a url: Drive → /api/stream proxy, direct audio file → itself, else null. */
-export function audioSrc(url) {
-  const media = getMediaType(url);
-  if (media === 'drive') return getDriveStreamUrl(url);
-  return media === 'audio' ? stripMediaTag(url) : null;
-}
+/** Lời nhắc có gì để nghe: link Drive hoặc file âm thanh trực tiếp (MediaPreview phát). */
+export const hasAudio = url => ['drive', 'audio'].includes(getMediaType(url));
 
 /** Câu hôm nay: one item, the same all day; null when there is none. */
 export const pickOfDay = (items, dateStr) => dayOrder(items, dateStr)[0] || null;
 
-/** Shuffled copy (Fisher–Yates); `rand` is injectable for tests. */
-export function shuffle(list, rand = Math.random) {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-/**
- * The id after `id` in `ids`, wrapping to the start; `ok` skips ids (e.g. no audio).
- * `id` not in the list → the first that fits. null when nothing but `id` fits.
- */
-export function nextInLoop(ids, id, ok = () => true) {
-  const start = ids.indexOf(id);
-  for (let step = 1; step <= ids.length; step += 1) {
-    const cand = ids[(start + step) % ids.length];
-    if (cand !== id && ok(cand)) return cand;
-  }
-  return null;
+/** The id after `id` in `ids`, wrapping to the start; `id` not in the list → the first. null when there is no other. */
+export function nextInLoop(ids, id) {
+  const next = ids[(ids.indexOf(id) + 1) % ids.length];
+  return next === undefined || next === id ? null : next;
 }
 
 /** "Mở gần đây": put `id` first, drop duplicates, keep at most `max`. */

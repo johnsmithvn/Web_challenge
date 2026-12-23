@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KIND_META, contentKind, itemPlainText, safeHostname, ageDays,
-  filterArticles, quickSortQueue, suggestTopic, pickResurface, pickOfDay, itemMoods, audioSrc,
+  filterArticles, quickSortQueue, suggestTopic, pickResurface, pickOfDay, itemMoods, hasAudio,
 } from '../../utils/kbDeriveUtils';
 import { toDateStr, formatDate } from '../../utils/dateUtils';
 import { useAuth } from '../../contexts/AuthContext';
@@ -144,8 +144,8 @@ export default function KBOverview({
             <span className="kb-ov-fire__title">{todayLine.title}</span>
           </button>
           <div className="kb-ov-fire__btns">
-            {audioSrc(todayLine.url) && (
-              <button type="button" className="kb-btn-soft" onClick={() => onOpenFire(todayLine.id, true)}>
+            {hasAudio(todayLine.url) && (
+              <button type="button" className="kb-btn-soft" onClick={() => onOpenFire(todayLine.id)}>
                 <AppIcon name="headphones" size={15} />
                 Nghe
               </button>

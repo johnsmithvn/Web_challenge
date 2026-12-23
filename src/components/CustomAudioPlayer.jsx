@@ -13,9 +13,8 @@ function formatTime(secs) {
 }
 
 /**
- * CustomAudioPlayer — thanh phát audio HTML5 của Knowledge (MediaPreview, Tiếp lửa).
- * Không có title thì chỉ hiện thời gian. Tiếp lửa đổi `src` trên cùng thẻ <audio> (không dựng lại) để
- * `autoPlay` phát tiếp câu sau; `onEnded` / `onPlayingChange` báo ra ngoài.
+ * CustomAudioPlayer — thanh phát audio HTML5 của Knowledge (MediaPreview).
+ * Không có title thì chỉ hiện thời gian.
  */
 const stringifyChildren = (children) => {
   if (!children) return '';
@@ -25,12 +24,8 @@ const stringifyChildren = (children) => {
   return '';
 };
 
-function CustomAudioPlayer({ src, title, autoPlay = false, onEnded, onPlayingChange }) {
+function CustomAudioPlayer({ src, title }) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const setPlaying = (value) => {
-    setIsPlaying(value);
-    onPlayingChange?.(value);
-  };
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(0.8);
@@ -93,16 +88,14 @@ function CustomAudioPlayer({ src, title, autoPlay = false, onEnded, onPlayingCha
         ref={audioRef}
         src={src}
         preload="metadata"
-        autoPlay={autoPlay}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={onEnded}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
-        // Đổi src trên cùng thẻ <audio> (Tiếp lửa chuyển câu): thời gian về 0, chưa phát
+        // Đổi src trên cùng thẻ <audio>: thời gian về 0, chưa phát
         onLoadStart={() => {
           setIsLoading(true);
-          setPlaying(false);
+          setIsPlaying(false);
           setCurrentTime(0);
           setDuration(0);
         }}
@@ -185,9 +178,6 @@ function CustomAudioPlayer({ src, title, autoPlay = false, onEnded, onPlayingCha
 const MemoizedCustomAudioPlayer = React.memo(CustomAudioPlayer, (prev, next) => {
   return (
     prev.src === next.src &&
-    prev.autoPlay === next.autoPlay &&
-    prev.onEnded === next.onEnded &&
-    prev.onPlayingChange === next.onPlayingChange &&
     stringifyChildren(prev.title) === stringifyChildren(next.title)
   );
 });

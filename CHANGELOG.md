@@ -1,6 +1,23 @@
 # CHANGELOG
 
+## v6.49.0 — 2026-12-23
+
+### Fixed
+- **Knowledge — Tiếp lửa bấm Phát không có tiếng:** server thiếu `DRIVE_FOLDER_ID` nên `/api/stream` trả 500, trình phát
+  không báo gì. Tiếp lửa giờ dùng `MediaPreview` như trang đọc: không stream được thì hiện khung Drive.
+
+### Removed
+- **Knowledge — Tiếp lửa:** bỏ **Nghe liền**, **Tự chuyển bài** và nhãn "Đang phát" (khung Drive không báo lúc hết bài).
+  **Nghe** ở Tổng quan mở lời nhắc, không tự phát.
+
 ## v6.48.0 — 2026-12-23
+
+### Added
+- **Tủ sách — Lật trang có bìa:** mở sách ở đầu cuốn (Bắt đầu đọc, Đọc từ đầu, Đọc lại, hoặc Đọc tiếp khi chưa qua
+  màn đầu) thì sách đang gập, chỉ thấy bìa trước ở giữa màn; lật thì bìa mở quanh gáy, sách trượt về giữa thành hai
+  trang. Lật qua màn cuối thì sách gập lại, hiện bìa sau; lật lùi từ trang đầu thì gập về bìa trước. Điện thoại (một
+  trang): bìa là trang đầu / cuối, lật như trang thường. Bìa trước là ảnh bìa (trọn ảnh, khoảng thừa là nền ảnh làm
+  mờ) hoặc bìa chữ; bìa sau chỉ còn nền. Đọc tiếp giữa chừng vẫn mở thẳng trang đang đọc; đứng ở bìa không lưu vị trí.
 
 ### Changed
 - **Tủ sách — Trang sách tràn viền, chia khối:** dải đầu trang (nút về, bìa, thông tin, nút đọc) trải hết bề ngang,

@@ -262,6 +262,7 @@ export function chunkBySize(chapters, maxChars) {
 /* ── Lật trang ────────────────────────────────────────────── */
 // Vị trí = { c: chương, p: trang đầu của màn đang mở }; per = 1 (điện thoại) | 2 (hai trang).
 // Mỗi chương bắt đầu ở trang trái; p = -1 nghĩa là "màn cuối của chương", chờ dàn trang xong mới biết.
+// c = -1 là bìa trước, c = total là bìa sau (p = 0): sách gập.
 
 export const lastStart = (pages, per) => Math.max(0, Math.floor((Math.max(1, pages) - 1) / per) * per);
 
@@ -271,15 +272,17 @@ export function pageFromRatio(ratio, pages, per) {
   return Math.min(lastStart(pages, per), p - (p % per));
 }
 
-/** Màn kế tiếp (dir 1) / trước đó (dir -1); null khi đã ở đầu / cuối sách. pagesOf(c) → số trang hoặc null. */
+/** Màn kế tiếp (dir 1) / trước đó (dir -1); null khi đã ở bìa. pagesOf(c) → số trang hoặc null. */
 export function stepView(pos, dir, pagesOf, per, total) {
-  const pages = pagesOf(pos.c);
   if (dir > 0) {
+    if (pos.c >= total) return null;
+    const pages = pos.c < 0 ? null : pagesOf(pos.c);
     if (pages != null && pos.p + per < pages) return { c: pos.c, p: pos.p + per };
-    return pos.c + 1 < total ? { c: pos.c + 1, p: 0 } : null;
+    return { c: pos.c + 1, p: 0 };
   }
-  if (pos.p - per >= 0) return { c: pos.c, p: pos.p - per };
-  if (pos.c <= 0) return null;
+  if (pos.c < 0) return null;
+  if (pos.c < total && pos.p - per >= 0) return { c: pos.c, p: pos.p - per };
+  if (pos.c === 0) return { c: -1, p: 0 };
   const prev = pagesOf(pos.c - 1);
   return { c: pos.c - 1, p: prev == null ? -1 : lastStart(prev, per) };
 }

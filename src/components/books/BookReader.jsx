@@ -199,9 +199,10 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
   const [toc, setToc] = useState(null);
   const [tocError, setTocError] = useState('');
   const [tocTry, setTocTry] = useState(0);
-  const [target, setTarget] = useState(() => (start?.chapter != null
-    ? { c: start.chapter, ratio: 0, key: 0 }
-    : { c: book.pos_chapter || 0, ratio: book.pos_ratio || 0, key: 0 }));
+  const [target, setTarget] = useState(() => {
+    const at = start?.chapter != null ? { c: start.chapter, ratio: 0 } : { c: book.pos_chapter || 0, ratio: book.pos_ratio || 0 };
+    return { ...at, key: 0, cover: !at.c && !at.ratio }; // mở ở đầu sách: Lật trang bắt đầu từ bìa trước
+  });
   useEffect(() => {
     if (!hasText) return undefined;
     let live = true;
@@ -473,7 +474,7 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
             <div className="bk-rmsg"><p>{tocError}</p><button type="button" className="bk-btn" onClick={() => setTocTry(n => n + 1)}>Thử lại</button></div>
           ) : !reading ? <div className="bk-rmsg"><p>Đang mở sách…</p></div>
             : prefs.mode === 'scroll' ? <BookScrollView key={`s${target.key}`} {...viewProps} />
-              : <BookFlipView key={`f${target.key}`} {...viewProps} bookTitle={book.title} reduceMotion={reduceMotion} />}
+              : <BookFlipView key={`f${target.key}`} {...viewProps} book={book} reduceMotion={reduceMotion} />}
       </main>
 
       {cur ? (

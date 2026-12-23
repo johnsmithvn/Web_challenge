@@ -158,7 +158,7 @@ chủ đề cho user đang có bài, gán chủ đề theo `type` cũ (`ai` → 
 | Khối | Hiện khi | Nội dung |
 |---|---|---|
 | **Lời chào** | Luôn | Ngày, "Chào buổi sáng/trưa/chiều/tối, <tên>", câu "Bầu trời của bạn có N ngôi sao và M đường nối…"; "Bắt đầu xếp", "Mở bầu trời ↗". Không có bầu trời nhỏ đóng khung (bỏ ở v6.34.0, đã có nút Mở bầu trời) |
-| **Một câu cho hôm nay** | Có lời nhắc | Dải nhấn vàng: một lời nhắc cố định cả ngày (`pickOfDay`), tâm trạng đầu tiên của nó; bấm câu → Tiếp lửa mở sẵn lời nhắc đó, **Nghe** (khi có audio) → mở và phát luôn, **Vào Tiếp lửa** → tường |
+| **Một câu cho hôm nay** | Có lời nhắc | Dải nhấn vàng: một lời nhắc cố định cả ngày (`pickOfDay`), tâm trạng đầu tiên của nó; bấm câu → Tiếp lửa mở sẵn lời nhắc đó, **Nghe** (khi có audio) → mở lời nhắc có sẵn trình phát, **Vào Tiếp lửa** → tường |
 | **Xếp nhanh** | Có bài chưa có chủ đề lưu trong 30 ngày (`quickSortQueue`) | Đếm `k / N` + vạch tiến độ; từng bài: loại · nguồn · tuổi, tiêu đề (bấm để mở), trích; "Để sau →". Bên phải lưới chủ đề có số phím `1`–`8`, gợi ý (`suggestTopic`), "+ Chủ đề mới" |
 | **Các chủ đề · n/8** | Luôn | Thẻ mỗi chủ đề (quầng màu chủ đề, 0 bài thì mờ): tên, số bài, định nghĩa, 2 bài mới nhất; "Quản lý" |
 | **Gặp lại hôm nay** | Có bài phù hợp | 3 bài cũ hơn 30 ngày không có link hoặc có ghi chú (`pickResurface`), cố định trong ngày |
@@ -295,22 +295,20 @@ kèm `book_id` nên cũng hiện ở mục Ghi chép của trang sách.
 - **Tâm trạng** = 4 thẻ cố định (`MOODS`): `bo-cuoc` Khi muốn bỏ cuộc · `tri-hoan` Khi lười & trì hoãn · `tu-ti` Khi tự ti ·
   `lac-loi` Khi lạc lối. Khớp tên thẻ như importer ghi (bỏ `#`, không phân biệt hoa thường; `itemMoods`). Thẻ khác vẫn giữ,
   chỉ không thành chip.
-- **Tường:** "Tiếp lửa" + **Nghe liền** · hàng chip Tất cả N / từng tâm trạng N (đếm trên mọi lời nhắc, không theo ô tìm;
+- **Tường:** "Tiếp lửa" · hàng chip Tất cả N / từng tâm trạng N (đếm trên mọi lời nhắc, không theo ô tìm;
   tâm trạng 0 lời nhắc ẩn, trừ chip đang chọn; không lời nhắc nào có tâm trạng thì không có hàng chip) · lưới thẻ mới trước:
-  câu chính tối đa 3 dòng, 2 dòng đầu thân bài, "Nghe" (có audio) / "Chỉ chữ" / "Đang phát", "N phút đọc" (`readTime`).
+  câu chính tối đa 3 dòng, 2 dòng đầu thân bài, "Nghe" (có audio, `hasAudio`) / "Chỉ chữ", "N phút đọc" (`readTime`).
   Lưới 3 → 2 → 1 cột theo bề rộng tường (container query). Ô tìm của cột trái lọc lời nhắc (`filterArticles`).
 - **Cột đọc** (bấm thẻ; 432px bên phải, tường tự bớt cột): tâm trạng · vị trí `k / N` · Sửa (trình soạn) · Xoá (Thùng rác,
-  có Hoàn tác) · Đóng (`Esc`) · câu chính · thanh audio (`CustomAudioPlayer`, không tiêu đề) · thân bài cuộn riêng
-  (Markdown hoặc Visual) · chân ghim: **Tự chuyển bài** (nút bật / tắt) + **Câu sau**.
-- **Phát:** audio là link Drive (qua `/api/stream`) hoặc file âm thanh trực tiếp (`audioSrc`). **Nghe liền** xáo các lời nhắc
-  có audio đang hiện trên tường (`shuffle`), phát câu đầu và bật Tự chuyển bài. Hết audio + Tự chuyển bài → câu kế có audio,
-  hết hàng quay lại đầu (`nextInLoop`). **Câu sau** đi theo hàng Nghe liền, hoặc thứ tự trên tường khi mở thẻ lẻ; đang bật
-  Tự chuyển bài thì câu mới tự phát. Đổi câu dùng lại cùng thẻ `<audio>` (đổi `src` + `autoPlay`). Đóng cột đọc / rời
-  trang là dừng. Podcast nổi toàn app đang tắt nên không có hai tiếng cùng lúc.
-- **Trạng thái** `fire = { id, play, mood }` ở `CollectPage`: Sửa / huỷ sửa về lại đúng lời nhắc + tâm trạng, không tự phát lại;
-  vào từ cột trái là tường mới. Hàng Nghe liền và Tự chuyển bài chỉ sống trong lần mở trang. Không lưu gì vào máy.
+  có Hoàn tác) · Đóng (`Esc`) · câu chính · audio (`MediaPreview`, không tiêu đề) · thân bài cuộn riêng
+  (Markdown hoặc Visual) · chân ghim: **Câu sau**.
+- **Phát:** cùng `MediaPreview` với trang đọc: link Drive → khung Drive khi server không stream được, trình phát của app khi
+  stream được; file âm thanh trực tiếp → trình phát của app. Không tự phát, không tự chuyển câu (khung Drive không báo lúc
+  hết bài). **Câu sau** theo thứ tự trên tường, hết thì quay lại đầu (`nextInLoop`). Đổi câu / đóng cột đọc / rời trang là dừng.
+- **Trạng thái** `fire = { id, mood }` ở `CollectPage`: Sửa / huỷ sửa về lại đúng lời nhắc + tâm trạng;
+  vào từ cột trái là tường mới. Không lưu gì vào máy.
 - **Điện thoại:** một cột, chip tâm trạng cao 44px cuộn ngang; bấm thẻ mở trang đọc che cả màn hình (trên cả hàng trên và
-  tab đáy), nút play 52px, không thanh âm lượng, hai nút chân cao 48px ghim đáy.
+  tab đáy), nút play 52px, không thanh âm lượng, nút Câu sau cao 48px ghim đáy.
 - **Lời nhắc chỉ ở đây và dải "Một câu cho hôm nay"** (Tổng quan): không vào Tổng quan / Danh sách / Gallery / Sơ đồ /
   Canvas, hàng thẻ, số "N bài", `[[ ]]` gợi ý. Vẫn vào Thùng rác như bài thường; tìm thấy khi nhập trùng tiêu đề.
 - Trống: "Chưa có lời nhắc nào" + Nhập .md / Viết bài mới.
@@ -390,7 +388,7 @@ wiki link (`parseWikiLinks`, `findBacklinks`, `getOutboundLinks`, `extractContex
 (nhóm theo tháng / chủ đề / không, giữ thứ tự danh sách),
 `normalizeVi`, `itemPlainText`, `ageDays`, `KIND_META`, `contentKind`, `sourceKey`, `guessTitle`,
 `quickSortQueue`, `findNeighbors`, `suggestTopic`, `pickResurface`, `pushRecent`, `readTime`, `markdownToPlainText`,
-Tiếp lửa (`MOODS`, `itemMoods`, `audioSrc`, `pickOfDay`, `shuffle`, `nextInLoop`),
+Tiếp lửa (`MOODS`, `itemMoods`, `hasAudio`, `pickOfDay`, `nextInLoop`),
 `extractHeadings`, `isTiptapBody`, `tiptapToPlainText`, `isThemeBreakingColor` + `migrateTiptapDoc` (gỡ màu chữ inline
 xám / đen / trắng / quá tối / quá sáng khi nạp bài Visual, đổi `audioBlock` → `mediaBlock`; `TiptapEditor` và
 `TiptapReadOnly` cùng gọi).
@@ -442,7 +440,7 @@ Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.tes
 - Lọc thời gian cho ô tìm (logic đã có trong `filterArticles`).
 - Trang tổng hợp tự viết; lấy tiêu đề / ảnh thật qua API.
 - Tiếp lửa: "Giữ lại", thời lượng audio trên thẻ, "Nghe 3 câu", trình phát chung toàn app (nghe tiếp khi rời trang),
-  nhớ chip tâm trạng / Tự chuyển bài.
+  nhớ chip tâm trạng.
 
 ## 14. Checklist test tay
 
@@ -467,9 +465,9 @@ Cần đăng nhập.
 - [ ] Trang đọc: `[[Tên bài]]` nằm trong danh sách (`- [[...]]`), blockquote hoặc đi kèm `**in đậm**` bấm nhảy bài được.
 - [ ] Podcast nổi phát bài có link âm thanh (mp3, Drive audio), không bốc bài video / bài không link.
 - [ ] Tiếp lửa: nhập vài `.md` `type: quote` có thẻ `bo-cuoc` / `tu-ti` + link Drive audio. Lời nhắc không còn ở Tổng quan / Danh sách / Gallery / Sơ đồ, "N bài" không đếm chúng; cột trái "Tiếp lửa · N" mở tường; chip tâm trạng lọc đúng, ô tìm lọc được.
-- [ ] Tiếp lửa: bấm thẻ → cột đọc, tường bớt cột; Phát; "Câu sau"; bật "Tự chuyển bài" → hết audio tự sang câu kế có audio; "Nghe liền" phát ngay và tự chuyển; Đóng / `Esc` dừng tiếng; `Esc` lần nữa về Tổng quan.
+- [ ] Tiếp lửa: bấm thẻ → cột đọc, tường bớt cột; audio Drive hiện khung Drive, bấm phát nghe được; "Câu sau" đổi đúng audio; Đóng / `Esc` dừng tiếng; `Esc` lần nữa về Tổng quan.
 - [ ] Tiếp lửa: Sửa → lưu (hoặc huỷ) về lại đúng lời nhắc; Xoá → Hoàn tác trả về; tắt Trích dẫn khi sửa → thành bài thường, mở trang đọc.
 - [ ] Tủ sách → Tiếp lửa: bôi đen một đoạn trong trình đọc (Lật trang, Cuộn dọc, điện thoại), bấm "Lưu trích dẫn" → Tiếp lửa có lời nhắc mới: câu chính là đoạn chọn trên một dòng, dưới là "— Tên sách · tác giả · chương".
-- [ ] Tổng quan: dải "Một câu cho hôm nay" cùng một câu cả ngày; Nghe → sang Tiếp lửa và phát; Vào Tiếp lửa → tường.
+- [ ] Tổng quan: dải "Một câu cho hôm nay" cùng một câu cả ngày; Nghe → sang Tiếp lửa mở đúng câu; Vào Tiếp lửa → tường.
 - [ ] Nhập lại file trùng có `audio: ten-file.mp3` với "Cập nhật bài trùng": nội dung đổi, link Drive audio đang có còn nguyên, chủ đề không mất, thẻ mới được thêm.
-- [ ] Điện thoại: Tiếp lửa trong viên chủ đề; trang đọc che cả màn hình, hai nút đáy bấm dễ; chế độ sáng đọc rõ.
+- [ ] Điện thoại: Tiếp lửa trong viên chủ đề; trang đọc che cả màn hình, nút Câu sau ở đáy bấm dễ; chế độ sáng đọc rõ.

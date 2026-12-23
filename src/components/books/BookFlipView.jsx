@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AppIcon from '../AppIcon';
+import BookCover from './BookCover';
 import { pageFromRatio, stepView } from '../../utils/bookUtils';
 
 /**
@@ -8,6 +9,7 @@ import { pageFromRatio, stepView } from '../../utils/bookUtils';
  * sang trái `--p` cột. Máy tính ngang: hai trang (trái / phải), điện thoại: một trang.
  * Lật = một tờ (leaf) xoay quanh gáy: mặt trước là trang đang đọc, mặt sau là trang kế.
  * Kéo / vuốt thì tờ đi theo tay; bấm mép, phím ←/→, cuộn chuột thì tờ tự lật.
+ * Có bìa: mở ở đầu sách thì sách đang gập (bìa trước); lật qua màn cuối thì gập lại (bìa sau).
  */
 const GAP = 48;        // khoảng giữa hai cột trong luồng chữ (không nhìn thấy, chỉ để không dính nhau)
 const TURN_MS = 620;
@@ -45,7 +47,16 @@ function Measure({ c, html, lang, layoutKey, onPages }) {
   return <div ref={ref} className="bk-text bk-flow" lang={lang} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-function Page({ side, html, page, head, num, lang, state, onRetry }) {
+function Page({ side, html, page, head, num, lang, state, onRetry, none, cover, book }) {
+  if (none) return <div className={`bk-pg bk-pg--${side} bk-pg--none`} />;
+  if (cover) { // ảnh bìa trên nền chính nó làm mờ; bìa sau ẩn ảnh / chữ (CSS), chỉ còn nền
+    return (
+      <div className={`bk-pg bk-pg--${side} bk-pg--cover${cover === 'back' ? ' is-back' : ''}`}>
+        {book.cover ? <img className="bk-pg__blur" src={book.cover} alt="" /> : null}
+        <BookCover book={book} size="page" />
+      </div>
+    );
+  }
   return (
     <div className={`bk-pg bk-pg--${side}`}>
       {head ? <div className="bk-pg__head">{head}</div> : null}
@@ -62,7 +73,7 @@ function Page({ side, html, page, head, num, lang, state, onRetry }) {
 }
 
 export default function BookFlipView({
-  toc, docs, ensure, retry, target, lang, fontPx, bookTitle, reduceMotion, active, onMove, onTapCenter, onContentClick,
+  toc, docs, ensure, retry, target, lang, fontPx, book, reduceMotion, active, onMove, onTapCenter, onContentClick,
 }) {
   const stageRef = useRef(null);
   const [size, setSize] = useState(null);
@@ -89,11 +100,12 @@ export default function BookFlipView({
   )), []);
 
   // Vị trí: chương + trang đầu màn. Đổi cỡ chữ / khổ màn thì tính lại trang từ tỉ lệ đã đọc.
-  const [view, setView] = useState({ c: target.c, p: null, ratio: target.ratio, key: '' });
+  // Bìa (c = -1 / toc.length) không phải chương: p luôn 0, không báo onMove.
+  const [view, setView] = useState({ c: target.cover ? -1 : target.c, p: null, ratio: target.ratio, key: '' });
   const curPages = pagesOf(view.c);
-  const p = view.p != null && view.key === layoutKey
-    ? view.p
-    : curPages != null ? pageFromRatio(view.ratio, curPages, per) : null;
+  const p = view.c < 0 || view.c >= toc.length ? 0
+    : view.p != null && view.key === layoutKey ? view.p
+      : curPages != null ? pageFromRatio(view.ratio, curPages, per) : null;
 
   const [flip, setFlip] = useState(null); // { id, dir, from, to, t, run, cancel, dur }
   const flipRef = useRef(null);
@@ -104,11 +116,11 @@ export default function BookFlipView({
   useEffect(() => { window.getSelection().removeAllRanges(); }, [flipId, view.c, p]);
 
   useEffect(() => {
-    ensure(view.c);
+    ensure(Math.min(Math.max(view.c, 0), toc.length - 1)); // ở bìa: tải sẵn chương sát bìa
     if (p == null || curPages == null) return;
     if (p + 2 * per >= curPages) ensure(view.c + 1);
     if (p < 2 * per) ensure(view.c - 1);
-  }, [ensure, view.c, p, curPages, per]);
+  }, [ensure, view.c, p, curPages, per, toc.length]);
 
   useEffect(() => {
     if (p == null || curPages == null) return;
@@ -244,17 +256,20 @@ export default function BookFlipView({
     for (let i = c - 1; i >= 0; i--) if (toc[i].level === 1) return toc[i].title;
     return '';
   };
-  // Trang ở vị trí (chương c, trang pg); ngoài sách / quá cuối chương là trang trắng.
+  // Trang ở vị trí (chương c, trang pg); quá cuối chương là trang trắng.
+  // Bìa trước nằm bên phải, bìa sau bên trái; nửa còn lại để trống (sách gập).
   const pageAt = (side, c, pg) => {
+    if (c < 0) return side === 'left' ? { side, none: true } : { side, cover: 'front', book };
+    if (c >= toc.length) return side === 'right' ? { side, none: true } : { side, cover: 'back', book };
     const doc = docs[c];
     const n = pagesOf(c);
-    if (c < 0 || c >= toc.length) return { side };
     if (doc?.error) return { side, state: 'error', onRetry: () => retry(c) };
     if (!doc?.html || n == null) return { side, state: 'loading' };
     if (pg < 0 || pg >= n) return { side };
-    return { side, html: doc.html, page: pg, lang, num: pg + 1, head: pg > 0 ? (side === 'left' ? bookTitle : toc[c].title) : partOf(c) };
+    return { side, html: doc.html, page: pg, lang, num: pg + 1, head: pg > 0 ? (side === 'left' ? book.title : toc[c].title) : partOf(c) };
   };
 
+  const timing = flip?.run ? `${flip.dur || TURN_MS}ms cubic-bezier(.3,.1,.25,1)` : '0ms';
   let base = null;
   let leaf = null;
   if (geo) {
@@ -282,7 +297,6 @@ export default function BookFlipView({
       }
       const angle = kind === 'fwd' ? -180 * t : kind === 'back' ? 180 * t : -180 * (1 - t);
       const lift = kind === 'single-back' ? 1 - t : t;
-      const timing = flip.run ? `${flip.dur || TURN_MS}ms cubic-bezier(.3,.1,.25,1)` : '0ms';
       const shade = (o, dirClass) => <i className={`bk-leaf__shade bk-leaf__shade--${dirClass}`} style={{ opacity: o, transition: `opacity ${timing}` }} />;
       leaf = (
         <div
@@ -311,6 +325,13 @@ export default function BookFlipView({
     '--bk-gap': `${GAP}px`, '--bk-fs': `${fontPx}px`,
   } : undefined;
   const sideButtons = geo && size.w - geo.pageW * per >= 120;
+  // Hai trang: sách gập lệch nửa trang về giữa màn, lật bìa thì trượt theo tờ; nửa trống không đổ bóng.
+  const coverAt = c => (c < 0 ? -1 : c >= toc.length ? 1 : 0);
+  const shift = flip ? coverAt(flip.from.c) + (coverAt(flip.to.c) - coverAt(flip.from.c)) * flip.t : coverAt(view.c);
+  const half = per === 2 && (coverAt(view.c) !== 0 || (!!flip && coverAt(flip.to.c) !== 0));
+  const bookStyle = per === 2
+    ? { transform: `translateX(${(shift * geo.pageW) / 2}px)`, transition: `transform ${timing}, box-shadow 300ms` }
+    : undefined;
 
   return (
     <div
@@ -325,7 +346,7 @@ export default function BookFlipView({
       onWheel={onWheel}
     >
       {geo && (
-        <div className="bk-book">
+        <div className={`bk-book${half ? ' is-half' : ''}`} style={bookStyle}>
           {base.map(pg => <Page key={pg.side} {...pg} />)}
           {per === 2 && <div className="bk-spine" aria-hidden="true" />}
           {leaf}

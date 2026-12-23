@@ -26,7 +26,8 @@ Reader: `src/components/books/BookReader.jsx:BookReader()` (L191)
 - `ensure` (L250) loads a chapter + guesses lang once; `onMove` (L293) debounced save + auto `finished_at`; `onContentClick` (L315) image zoom / footnotes
 - Quote → Knowledge: `readSelection` (L151) text + visible lines of the selection (spread: end point remapped into the left page's copy — both pages hold the whole chapter html); `selectionchange` effect (L354) debounced 180ms, never hides at once on collapse (phone tap on the button may clear the selection first); `saveQuote` (L430) → `useCollections().addItem` type `quote` + `book_id` with `bookUtils.js:bookQuote` (L221); `atEnd` (L418) swaps the bottom-bar status for "Hết sách · Viết đúc kết"
 
-Flip view: `src/components/books/BookFlipView.jsx` — `geometry` (L15) spread/single/phone; CSS multicol pages measured by `Measure` (L34); `commit` (L118) page-turn; `pageAt` (L248) loading / error / blank states
+Flip view: `src/components/books/BookFlipView.jsx` — `geometry` (L17) spread/single/phone; CSS multicol pages measured by `Measure` (L36); `commit` (L130) page-turn; `pageAt` (L261) loading / error / blank / cover states
+Covers: positions c = -1 (front) / c = toc.length (back), p = 0, in `src/utils/bookUtils.js:stepView()` (L276); BookReader sets `target.cover` when opening at ch0 ratio 0; `coverAt` / `half` / `bookStyle` in BookFlipView slide the closed book ±half a page
 - Selection: only `.bk-pg__body` is `user-select: text`; `onPointerDown` (L175) marks mouse-on-text (drag / edge click select, no leaf, no turn; `release` L207) + "had selection" (tap only dismisses); effect at L103 clears the selection when a flip starts / page changes
 Scroll view: `src/components/books/BookScrollView.jsx:BookScrollView()` (L8) one chapter at a time, ratio = scrollTop / scrollHeight
 

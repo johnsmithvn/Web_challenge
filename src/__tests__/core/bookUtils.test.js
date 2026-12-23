@@ -215,7 +215,7 @@ assert.equal(pageFromRatio(0.5, 10, 1), 5);
 assert.equal(pageFromRatio(1, 10, 2), 8, 'không vượt màn cuối');
 assert.equal(pageFromRatio(0.7, 10, 1), 7, 'không lệch vì sai số dấu phẩy động');
 
-// stepView: lật trong chương, qua chương, đầu / cuối sách, chương trước chưa dàn trang
+// stepView: lật trong chương, qua chương, bìa trước / bìa sau, chương trước chưa dàn trang
 {
   const counts = { 0: 3, 1: 4 };
   const pagesOf = c => counts[c] ?? null;
@@ -223,8 +223,13 @@ assert.equal(pageFromRatio(0.7, 10, 1), 7, 'không lệch vì sai số dấu ph�
   assert.deepEqual(stepView({ c: 0, p: 2 }, 1, pagesOf, 2, 3), { c: 1, p: 0 });
   assert.deepEqual(stepView({ c: 1, p: 0 }, -1, pagesOf, 2, 3), { c: 0, p: 2 });
   assert.deepEqual(stepView({ c: 2, p: 0 }, -1, pagesOf, 2, 3), { c: 1, p: 2 });
-  assert.deepEqual(stepView({ c: 0, p: 0 }, -1, pagesOf, 2, 3), null);
-  assert.deepEqual(stepView({ c: 2, p: 0 }, 1, () => 1, 1, 3), null);
+  assert.deepEqual(stepView({ c: 0, p: 0 }, -1, pagesOf, 2, 3), { c: -1, p: 0 }, 'trang đầu → bìa trước');
+  assert.deepEqual(stepView({ c: 2, p: 0 }, 1, () => 1, 1, 3), { c: 3, p: 0 }, 'màn cuối → bìa sau');
+  assert.deepEqual(stepView({ c: -1, p: 0 }, 1, pagesOf, 2, 3), { c: 0, p: 0 }, 'mở bìa trước');
+  assert.deepEqual(stepView({ c: -1, p: 0 }, -1, pagesOf, 2, 3), null);
+  assert.deepEqual(stepView({ c: 3, p: 0 }, 1, () => 5, 2, 3), null, 'bìa sau là hết sách, pagesOf trả gì cũng vậy');
+  assert.deepEqual(stepView({ c: 3, p: 0 }, -1, () => 5, 2, 3), { c: 2, p: 4 }, 'bìa sau → màn cuối chương cuối');
+  assert.deepEqual(stepView({ c: 3, p: 0 }, -1, pagesOf, 2, 3), { c: 2, p: -1 }, 'chương cuối chưa dàn trang');
   assert.deepEqual(stepView({ c: 3, p: 0 }, -1, pagesOf, 1, 4), { c: 2, p: -1 });
 }
 

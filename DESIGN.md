@@ -1468,11 +1468,11 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
   mục cột trái icon lửa `--kb-gold` (đặc khi đang mở). `.kb-fire` là lưới, `.is-reading` thêm cột đọc 432px;
   `.kb-content:has(> .kb-fire)` không cuộn — tường `.kb-fire__wall` (container, lề như Danh sách) và chữ cột đọc cuộn riêng.
   Lưới thẻ 3 cột, container ≤900px 2, ≤540px 1. Thẻ `.kb-fire-card` (nền `--kb-p1`): câu chính Spectral 18px tối đa 3 dòng,
-  trích 2 dòng, chân "Nghe" (màu nhấn) / "Chỉ chữ" / "Đang phát" + "N phút đọc"; thẻ đang mở `.is-open` viền nhấn + nền
+  trích 2 dòng, chân "Nghe" (màu nhấn) / "Chỉ chữ" + "N phút đọc"; thẻ đang mở `.is-open` viền nhấn + nền
   accent-soft. Cột đọc `.kb-fire__pane` nền `color-mix(--kb-bg 55%)`, hiện bằng `kb-in`, tiêu đề Spectral 24px; chân ghim:
-  Tự chuyển bài (`.kb-btn-ghost--active` + `aria-pressed`, không switch) · Câu sau (`.kb-btn-soft`). ≤768px: cột đọc thành
+  Câu sau (`.kb-btn-soft`) canh phải; audio là `MediaPreview`. ≤768px: cột đọc thành
   trang `position: fixed; inset: 0; z-index: 40` nền `--kb-pop` (`kb-up`, chừa safe-area) che cả hàng trên và tab đáy, nút
-  play 52px, ẩn âm lượng, hai nút chân `flex: 1` cao 48px; chip 44px cuộn ngang. Không đặt `transform` / `contain` /
+  play 52px, ẩn âm lượng, nút chân `flex: 1` cao 48px; chip 44px cuộn ngang. Không đặt `transform` / `contain` /
   `container-type` lên tổ tiên của cột đọc — `fixed` sẽ bám vào tổ tiên đó thay vì màn hình.
 - **Media trong bài** (`MediaPreview`, CSS cuối `tiptap.css`): thanh audio nền `--kb-p1` viền `--kb-line`, nút
   play `--kb-accent`, tiêu đề chỉ khi truyền vào (không có thì giờ chạy sát phải); `<video>` giữ tỉ lệ file (`max-width: 100%`, `max-height: 70vh`), YouTube 16:9, bo 12px.
@@ -1580,7 +1580,10 @@ là nguồn duy nhất.
     `.bk-rbar__wrap` "Hết sách · Viết đúc kết" (màu `--rd-acc`, vùng bấm cao hơn dòng chữ).
   - Lật trang: máy tính ngang (≥ 960px, rộng/cao ≥ 1,2) hai trang + gáy `.bk-spine`; điện thoại trang phủ kín màn.
     Tờ lật `.bk-leaf` hai mặt `backface-visibility: hidden`, xoay quanh gáy 620ms. **`.bk-page` không được tạo
-    stacking context** (GenericModal render bên trong trang).
+    stacking context** (GenericModal render bên trong trang). Bìa `.bk-pg--cover` (`BookCover size="page"`: ảnh
+    `contain` trên `img.bk-pg__blur` blur 22px; bìa sau `.is-back` ẩn ảnh / chữ, chỉ còn nền; gáy = `::after` bóng
+    trong 8px). Hai trang ở bìa: nửa kia `.bk-pg--none` (ẩn), `.bk-book` dịch ±nửa trang (transform inline, trượt
+    cùng nhịp tờ lật), `.bk-book.is-half` bỏ bóng sách, bìa tự đổ bóng 0 20px 50px.
   - Chữ sách `.bk-text`: Spectral, giãn dòng 1.7, canh đều, thụt đầu dòng 1.3em (đoạn đầu chương / sau tiêu đề /
     sau hình không thụt), chữ cái lớn đầu chương, `hr` = ⁂. Đầu chương `.bk-ch-head`: nhãn "Chương n" in hoa nhỏ +
     tên 2.1em giữa trang; trang Phần đẩy xuống 30%. Đề từ = `blockquote` ngay sau đầu chương, nghiêng, lệch phải 24%.

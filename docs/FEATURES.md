@@ -237,7 +237,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   (có gợi ý), đổi ở trang đọc, gán hàng loạt ở Danh sách, quản lý (kéo đổi thứ tự, đổi tên / màu, gộp / xoá) từ "Quản lý" ở cột trái.
 - **Loại** tự nhận từ link (Repo, Video, Bài FB, Âm thanh, Bài viết, Ghi chú, Trích dẫn); tiêu đề tự điền từ link khi trống.
 - **Tổng quan** (màn mở đầu): lời chào + "Mở bầu trời ↗", **Một câu cho hôm nay** (một lời nhắc của Tiếp lửa, cố định cả
-  ngày: bấm để mở, Nghe để phát luôn), Xếp nhanh bài mới chưa có chủ đề (phím `1`–`8`), thẻ các chủ đề, Gặp lại hôm nay, Gần đây.
+  ngày: bấm để mở, Nghe để mở kèm trình phát), Xếp nhanh bài mới chưa có chủ đề (phím `1`–`8`), thẻ các chủ đề, Gặp lại hôm nay, Gần đây.
 - **Danh sách / Gallery / Sơ đồ / Canvas**, lọc theo chủ đề ở cột trái. Danh sách: Bộ lọc (Có liên kết, Có nhiệm vụ, Có ghi chú, Thời gian lưu), thẻ (chỉ thẻ của
   Knowledge); nhóm theo Tháng / Chủ đề; sắp xếp; chọn nhiều (gán chủ đề, xoá). Mỗi bài có menu ⋯ (hoặc chuột phải):
   Sửa, Chuyển chủ đề, Gắn vào việc…, Tạo việc từ bài, Chép [[liên kết]], Xoá. Sơ đồ là "bầu trời": mỗi bài một ngôi sao,
@@ -255,7 +255,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 - **Tiếp lửa** (cột trái, mục Góc riêng; điện thoại: trong viên chủ đề): góc riêng cho lời nhắc ngắn truyền cảm hứng. Mỗi
   lời nhắc là một bài kiểu Trích dẫn (một file `.md`): tiêu đề là câu chính, thẻ tâm trạng `bo-cuoc` / `tri-hoan` / `tu-ti` /
   `lac-loi`, link audio nếu có. Tường thẻ lọc theo tâm trạng và ô tìm; bấm thẻ mở cột đọc (điện thoại: cả màn hình) có audio,
-  Sửa, Xoá, **Tự chuyển bài**, **Câu sau**; **Nghe liền** xáo các câu có audio rồi phát nối. Lời nhắc không lẫn vào thư viện
+  Sửa, Xoá, **Câu sau**; audio phát như trang đọc bài (link Drive: khung Drive). Lời nhắc không lẫn vào thư viện
   (Danh sách, Gallery, Sơ đồ, Canvas, số bài). Lời nhắc cũng lưu được từ trình đọc Tủ sách (bôi đen → **Lưu trích dẫn**, §4b).
 - **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề: ghi đè nội dung; link và chủ đề chỉ đổi khi file có ghi; thêm thẻ mới, giữ thẻ cũ), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
 
@@ -302,6 +302,8 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
     hoặc tự lật khi bấm mép trang, phím ← → / Space / PageUp / PageDown, cuộn chuột. Chuột trên chữ là để bôi đen (kéo,
     nhấp đúp, nhấp ba) nên không lật; lật bằng chuột thì kéo / nhấp ở lề hoặc ngoài trang. Dòng đầu trang, số trang, mỗi
     chương bắt đầu trang mới với nhãn "Chương n", tên lớn ở giữa, đề từ in nghiêng lệch phải, chữ cái lớn đầu đoạn.
+    Có bìa: mở ở đầu sách thì sách đang gập (bìa trước giữa màn), lật thì bìa mở và sách trượt về giữa; lật qua màn
+    cuối thì gập lại, hiện bìa sau. Đọc tiếp giữa chừng mở thẳng trang đang đọc.
   - **Cuộn dọc:** mỗi lần một chương như đọc trên web, cuối chương có Chương trước / Chương sau.
   - Nền Tự động (theo giao diện app) / Giấy / Sepia / Đêm, 8 cỡ chữ. Chạm giữa trang ẩn / hiện thanh trên dưới; thanh
     dưới kéo được để nhảy tới bất kỳ đâu trong cuốn. Hình bấm để xem to, số chú thích bấm để đọc chú thích.

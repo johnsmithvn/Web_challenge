@@ -46,8 +46,8 @@ const UNSORTED_HEADING = { kind: 'none', name: 'Chưa xếp', description: 'Bài
 const ALL_HEADING = { kind: 'all', name: 'Tất cả bài' };
 // Menu "Bộ lọc" của Danh sách: time '' | '7' | '30' | '90' | 'old' (như filterArticles)
 const NO_LIST_FILTERS = { linked: false, tasks: false, notes: false, time: '' };
-// Tiếp lửa: lời nhắc mở ở cột đọc, có phát ngay không (Nghe ở Tổng quan, Nghe liền, tự chuyển bài), tâm trạng đang lọc
-const NO_FIRE = { id: null, play: false, mood: '' };
+// Tiếp lửa: lời nhắc mở ở cột đọc, tâm trạng đang lọc
+const NO_FIRE = { id: null, mood: '' };
 
 // Toast / hộp xác nhận thùng rác: tên bài khi một bài, "N bài" khi nhiều
 const countLabel = list => (list.length === 1 ? `"${list[0].title}"` : `${list.length} bài`);
@@ -84,9 +84,9 @@ export default function CollectPage() {
     setTaskForNew(null);
     if (v === 'fire') setFire(NO_FIRE); // vào từ cột trái: tường mới, chưa mở lời nhắc nào
   }, []);
-  // Tổng quan → Tiếp lửa mở sẵn một lời nhắc (Nghe: phát luôn)
-  const openFire = useCallback((id, play = false) => {
-    setFire({ ...NO_FIRE, id, play });
+  // Tổng quan → Tiếp lửa mở sẵn một lời nhắc
+  const openFire = useCallback((id) => {
+    setFire({ ...NO_FIRE, id });
     setView('fire');
   }, []);
   // Only the id is kept; the bài itself always comes from live data (see selectedArticle below),
@@ -508,7 +508,7 @@ export default function CollectPage() {
       // Lời nhắc (Trích dẫn) về lại Tiếp lửa, mở đúng lời nhắc đó; bài thường mở trang đọc
       setTaskForNew(null);
       if (draft.type === 'quote') {
-        setFire(f => ({ ...f, id: savedId, play: false }));
+        setFire(f => ({ ...f, id: savedId }));
         setSelectedId(null);
         setView('fire');
       } else {
@@ -564,7 +564,7 @@ export default function CollectPage() {
           return;
         }
         if (view === 'fire') {
-          if (fireOpen) patchFire({ id: null, play: false });
+          if (fireOpen) patchFire({ id: null });
           else changeView('overview');
           return;
         }
@@ -734,8 +734,8 @@ export default function CollectPage() {
             search={search}
             fire={fire}
             onFire={patchFire}
-            onEdit={r => { patchFire({ play: false }); openEditor(r); }}
-            onDelete={r => { patchFire({ id: null, play: false }); trashArticles([r.id]); }}
+            onEdit={openEditor}
+            onDelete={r => { patchFire({ id: null }); trashArticles([r.id]); }}
             onOpenImport={() => setImportOpen(true)}
             onNew={() => openEditor(null)}
           />

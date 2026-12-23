@@ -45,20 +45,20 @@
 
 # Design System (`DESIGN.md` Lazy-Section Map)
 
-Only load `DESIGN.md` for UI/CSS/component/layout/theme/UX tasks — and read **only the relevant section(s)** instead of the whole `1,918`-line file:
+Only load `DESIGN.md` for UI/CSS/component/layout/theme/UX tasks — and read **only the relevant section(s)** instead of the whole `1,921`-line file:
 
 | Section | Lines in `DESIGN.md` |
 |---|---|
 | YAML Tokens (Colors, Typography, Shapes, Spacing, Components) | `L1–421` |
 | Overview, Colors, Typography, Layout, Elevation, Shapes (prose) | `L422–673` |
 | Shared Components (`btn`, `card`, `modal`, `auth`, `input`, `sk-*`, `dp-*`, `action-menu`, `infotip`, `navbar`) | `L674–911` |
-| Tasks, Landing, Task Detail Modal, Calendar & Aurora workspace | `L912–1095` & `L1652–1747` |
+| Tasks, Landing, Task Detail Modal, Calendar & Aurora workspace | `L912–1095` & `L1655–1750` |
 | Account Vault (`.acc-*`) | `L1096–1404` |
 | Knowledge / Cực quang (`.kb-*`) | `L1405–1487` |
 | Chốn / Đèn lồng (`.chon-*`) | `L1488–1542` |
-| Tủ sách / Giấy & gỗ (`.bk-*`) | `L1543–1595` |
-| Body / Ngân hà (`.body-*`) | `L1596–1640` |
-| Do's and Don'ts (Layout/Motion/SearchSelect rules) | `L1748–1918` |
+| Tủ sách / Giấy & gỗ (`.bk-*`) | `L1543–1598` |
+| Body / Ngân hà (`.body-*`) | `L1599–1643` |
+| Do's and Don'ts (Layout/Motion/SearchSelect rules) | `L1751–1921` |
 
 Update `DESIGN.md` when design tokens or module contracts change.
 

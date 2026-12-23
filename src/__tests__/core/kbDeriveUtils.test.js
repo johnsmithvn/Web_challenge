@@ -25,9 +25,8 @@ import {
   pickResurface,
   MOODS,
   itemMoods,
-  audioSrc,
+  hasAudio,
   pickOfDay,
-  shuffle,
   nextInLoop,
   pushRecent,
   quickSortQueue,
@@ -388,12 +387,12 @@ const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
   assert.deepEqual(itemMoods({ id: 'c' }), []);
   assert.equal(MOODS.length, 4);
 
-  // Audio phát được trong app: Drive qua proxy, file audio trực tiếp; link khác / trống thì không
-  assert.equal(audioSrc('https://drive.google.com/file/d/abc123/view'), '/api/stream?id=abc123');
-  assert.equal(audioSrc('https://cdn.example.com/a.mp3#audio'), 'https://cdn.example.com/a.mp3');
-  assert.equal(audioSrc('https://example.com/post'), null);
-  assert.equal(audioSrc(''), null);
-  assert.equal(audioSrc(null), null);
+  // Có gì để nghe: Drive, file audio trực tiếp; link khác / trống thì không
+  assert.equal(hasAudio('https://drive.google.com/file/d/abc123/view'), true);
+  assert.equal(hasAudio('https://cdn.example.com/a.mp3#audio'), true);
+  assert.equal(hasAudio('https://example.com/post'), false);
+  assert.equal(hasAudio(''), false);
+  assert.equal(hasAudio(null), false);
 
   // Câu hôm nay: cố định cả ngày, không phụ thuộc thứ tự danh sách; trống → null
   const list = ['a', 'b', 'c', 'd', 'e'].map(id => r(id));
@@ -402,18 +401,12 @@ const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
   assert.equal(pickOfDay([...list].reverse(), '2026-12-22'), today);
   assert.equal(pickOfDay([], '2026-12-22'), null);
 
-  // Xáo: đủ phần tử, không đụng mảng gốc
+  // Câu sau: vòng lại đầu; không còn câu nào khác thì null
   const ids = ['a', 'b', 'c', 'd'];
-  assert.deepEqual(shuffle(ids, () => 0), ['b', 'c', 'd', 'a']);
-  assert.deepEqual([...shuffle(ids)].sort(), ids);
-  assert.deepEqual(ids, ['a', 'b', 'c', 'd']);
-
-  // Câu sau: vòng lại đầu, bỏ qua id không hợp; không còn câu nào khác thì null
   assert.equal(nextInLoop(ids, 'b'), 'c');
   assert.equal(nextInLoop(ids, 'd'), 'a');
   assert.equal(nextInLoop(ids, 'zz'), 'a', 'câu đang mở không trong danh sách → câu đầu');
-  assert.equal(nextInLoop(ids, 'a', id => id === 'c'), 'c');
-  assert.equal(nextInLoop(ids, 'c', id => id === 'c'), null);
+  assert.equal(nextInLoop(['a'], 'a'), null);
   assert.equal(nextInLoop([], 'a'), null);
   console.log('Tiếp lửa helpers: OK');
 }

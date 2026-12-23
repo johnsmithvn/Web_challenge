@@ -153,7 +153,7 @@ BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/re
   │    có audio, Mục lục theo Phần → Chương, Quản lý: link bản gốc, nhập review .md, đã đọc, xoá)
   ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; cuốn đã có → cập nhật thông tin, cuốn 0 chương → nạp nội dung)
   └─ BookReader (portal ra <body>): ChapterSource ẩn dựng html một lần / chương
-       ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột
+       ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột, bìa trước / sau
        ├─ BookScrollView "Cuộn dọc": mỗi lần một chương
        └─ Bản gốc: iframe Google Drive preview (sách scan, 0 chương)
         ↓

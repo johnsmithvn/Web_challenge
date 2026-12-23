@@ -613,6 +613,26 @@ body.in-book-reader { overflow: hidden; }
 .bk-turn:hover { opacity: 1; background: color-mix(in srgb, var(--rd-ink) 6%, transparent); }
 .bk-turn--prev { left: 12px; }
 .bk-turn--next { right: 12px; }
+/* Bìa: mở ở đầu sách thì sách gập, chỉ thấy bìa trước; lật qua màn cuối thì gập lại, hiện bìa sau.
+   Hai trang: nửa trống ẩn, .bk-book lệch nửa trang về giữa màn (transform inline), bóng đi theo bìa. */
+.bk-book.is-half { box-shadow: none; }
+.bk-pg--none { visibility: hidden; }
+.bk-pg--cover { background: var(--bk-line); }
+.bk-stage.is-spread .bk-pg--cover { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28); }
+.bk-pg--cover::after { /* gáy */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 8px 0 12px -8px rgba(0, 0, 0, 0.45);
+}
+.bk-pg--cover.is-back::after { box-shadow: inset -8px 0 12px -8px rgba(0, 0, 0, 0.45); }
+.bk-pg__blur {
+  position: absolute; inset: -8%; width: 116%; height: 116%;
+  object-fit: cover; filter: blur(22px) brightness(0.8);
+}
+.bk-cover--page { position: relative; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+img.bk-cover--page { object-fit: contain; background: none; } /* trọn ảnh bìa, khoảng thừa là nền mờ */
+.bk-cover--page .bk-cover__title { -webkit-line-clamp: 7; font-size: calc(var(--bk-pw) * 0.075); }
+.bk-cover--page .bk-cover__author { font-size: calc(var(--bk-pw) * 0.04); }
+.bk-pg--cover.is-back :is(img.bk-cover, .bk-cover > span) { visibility: hidden; }
 
 /* ── Cuộn dọc ──────────────────────────────────────────────── */
 .bk-scroll {
