@@ -1,5 +1,52 @@
 # CHANGELOG
 
+## v6.46.0 — 2026-12-23
+
+### Added
+- **Công cụ tách sách (`scripts/books/extract.js`) — đọc chữ sách scan (OCR):** sách không có lớp chữ, chữ OCR hỏng
+  hoặc bảng mã TCVN3 / VNI không còn chỉ có bìa: vẽ từng trang ×3 rồi Tesseract đọc chữ tiếng Việt (devDependencies
+  `tesseract.js` + `@tesseract.js-data/vie`, dữ liệu nằm trong `node_modules`, không tải gì từ mạng; tối đa 8 luồng).
+  Mỗi dòng OCR thành một mẩu chữ đi tiếp đường cũ của lớp chữ OCR ẩn (chuẩn cỡ chữ, bỏ đầu / chân trang, ghép đoạn,
+  chia chương); bỏ dòng độ tin < 50, bỏ "|" do bóng gáy / viền khung và dấu lẻ (":", ".", "¡"…) ở đầu / cuối dòng,
+  chấm đầu dòng đọc sai thành "•". Trang ngang (ảnh chụp hai trang sách mở) cắt ảnh đôi ở giữa rồi mới đọc (đọc cả tờ
+  thì Tesseract nối dòng qua gáy). Tên chương
+  độ tin < 80 (chữ trang trí) chỉ giữ nhãn "Chương n" nếu đọc ra, không thì thành "Phần n", và không ghép dòng thân bài
+  kế tiếp vào tên. Hình / bảng trong trang scan bị bỏ, chữ có thể sai dấu lác đác; sách có tiêu đề mục cùng cỡ chữ thân
+  bài chỉ chia được theo phần lớn.
+- **Tủ sách — Thêm sách nạp nội dung cho cuốn chỉ có bìa (`useBooks.fillBook`):** file của cuốn đã có trong tủ mà
+  cuốn đó đang 0 chương (sách scan tách trước bản này) thì gửi chương lên, cập nhật số chương / số chữ cùng thông tin,
+  bìa; nhãn dòng "Nạp nội dung", có thanh tiến độ. Lỗi giữa chừng thì xoá các chương vừa gửi, cuốn giữ như cũ. Chỗ
+  đang đọc, ghi chép không đổi.
+
+### Changed
+- **Công cụ tách sách — trang mục lục in sẵn:** ngoài luật cũ (≥ 60% dòng kết thúc bằng số trang), trang có ≥ 3 dòng
+  chấm dẫn + số trang chiếm ≥ 30% số dòng cũng bị bỏ (mục lục hai dòng / mục: tên chương + dòng mô tả).
+
+### Fixed
+- **`books-meta.json` — Kế Toán Vỉa Hè:** tác giả là Darrell Mullis, Judith Orloff (The Accounting Game), Trần Thanh
+  Phong dịch, không phải Mike Piper (dữ liệu người dùng, ngoài repo). Tên tác giả nằm trong khoá nhận cuốn trùng, nên
+  cuốn cũ trong tủ (tác giả cũ) không khớp file mới: xoá cuốn cũ rồi thêm lại.
+
+## v6.45.0 — 2026-12-23
+
+### Added
+- **Tủ sách — mục Ghi chép cuối trang sách (`BookNotes.jsx`):** viết nhiều ghi chú theo thời gian (Markdown, mới nhất
+  trên cùng, có ngày; sửa / xoá, xoá = hỏi lại rồi xoá hẳn). Trích dẫn lưu lúc đọc cũng hiện ở đây (xoá = bỏ vào Thùng
+  rác của Knowledge). Cùng bảng `collections` (cột `book_id`), nhưng ghi chú chỉ thuộc trang sách: `/collect` không tải,
+  không đếm, không cho gắn task (`useCollections.js:KB_ROWS`); trích dẫn vẫn là bài Knowledge (Tiếp lửa). Xoá sách thì
+  ghi chú về Knowledge (Chưa xếp). **Viết đúc kết** điền sẵn khung (Một câu tóm cả
+  cuốn / Ý chính / Điều mình áp dụng / Câu đáng nhớ); đọc tới hết sách, thanh dưới trình đọc hiện **Hết sách · Viết đúc
+  kết**: đóng sách rồi mở khung ở trang sách.
+- **Tủ sách — Thêm sách cập nhật cuốn đã có:** file của cuốn đã có trong tủ được chọn sẵn để cập nhật tên, tác giả, giới
+  thiệu, bìa (`bookUtils.js:bookUpdatePatch`); nội dung, chỗ đang đọc, ghi chép giữ nguyên, file không có link bản gốc
+  thì giữ link đang gắn. Chỉ file trùng một file khác trong cùng lượt mới bị bỏ chọn sẵn.
+- **Database (`supabase/migrations/20261223000000_book_notes_v6_45_0.sql`):** cột `collections.book_id`, FK hai cột
+  `(book_id, user_id) → books`, xoá sách thì bài chỉ mất liên kết. Chạy trước khi deploy bản này: chưa có cột thì cả
+  trang Knowledge, số đếm Trang chủ, Ghi chép và lưu trích dẫn đều lỗi (mọi truy vấn Knowledge lọc theo `book_id`).
+
+### Changed
+- **Tủ sách — Giới thiệu hiện Markdown** (đoạn, in đậm, danh sách, trích dẫn) để chứa bài review (≤ 4000 ký tự như cũ).
+
 ## v6.44.1 — 2026-12-23
 
 ### Changed

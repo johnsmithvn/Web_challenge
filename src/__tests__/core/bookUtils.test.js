@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   parseBook, splitChapters, countWords, bookKey, shelfOf, filterBooks, sortBooks,
   bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, chunkBySize,
-  bookQuote, lastStart, pageFromRatio, stepView,
+  bookQuote, lastStart, pageFromRatio, stepView, bookUpdatePatch,
 } from '../../utils/bookUtils.js';
 
 // countWords: bỏ hình data URL và ký hiệu Markdown
@@ -90,6 +90,16 @@ assert.match(parseBook('---\ntitle: ""\n---\n# A', '').error, /Thiếu tên/);
 
 // bookKey bỏ dấu, không phân biệt hoa thường
 assert.equal(bookKey('Đắc Nhân Tâm', 'Dale'), bookKey('dac nhan tam', 'DALE'));
+
+// bookUpdatePatch: cập nhật thông tin + bìa theo file; file không có link bản gốc thì không xoá link đang gắn
+{
+  const { meta } = parseBook('---\ntitle: Sách\ndescription: Mới\ncover: data:image/webp;base64,AAAA\n---\n# Một\nchữ');
+  const patch = bookUpdatePatch(meta);
+  assert.equal('source_url' in patch, false);
+  assert.equal(patch.description, 'Mới');
+  assert.equal(patch.cover, 'data:image/webp;base64,AAAA');
+  assert.equal(bookUpdatePatch({ ...meta, source_url: 'https://drive.google.com/x' }).source_url, 'https://drive.google.com/x');
+}
 
 // shelfOf: suy ra từ thời điểm
 assert.equal(shelfOf({ finished_at: '2026-12-01', last_read_at: '2026-12-01' }), 'done');

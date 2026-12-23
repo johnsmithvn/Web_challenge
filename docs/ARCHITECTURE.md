@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Life Hub
 
-**Version:** v6.43.0 · **Updated:** 2026-12-23
+**Version:** v6.46.0 · **Updated:** 2026-12-23
 
 ## Tổng quan
 
@@ -58,7 +58,7 @@ không bị stale khi thêm/xóa component.
 | `/tasks` | `TasksPage` | Lazy | `useUserTasks`, `useActivityLog` | List guest in-memory; sync/lịch sử hoàn thành cần login |
 | `/focus` | `FocusPage` | Lazy | `useFocusTimer`, `useXpStore` | Guest in-memory hoặc Supabase khi login |
 | `/collect` | `CollectPage` | Lazy | `useCollections`, `useCollectionTopics`, `useCollectionNotes`, `useSnippets`, `useTags` | Auth-only |
-| `/books`, `/books/:bookId`, `/books/:bookId/read` | `BooksPage` | Lazy | `useBooks`, `useBookPrefs` | Auth-only; `/books?continue=1` = lối tắt PWA "Đọc tiếp" (mở cuốn đọc gần nhất) |
+| `/books`, `/books/:bookId`, `/books/:bookId/read` | `BooksPage` | Lazy | `useBooks`, `useBookPrefs`, `useCollections` (Ghi chép `{ bookId }`, Lưu trích dẫn) | Auth-only; `/books?continue=1` = lối tắt PWA "Đọc tiếp" (mở cuốn đọc gần nhất) |
 | `/finance`, `/finance/:screen` | `FinancePage` | Lazy | `useFinance` | Auth-only |
 | `/body`, `/body/:screen` | `BodyPage` | Lazy | `useWorkouts`, `useBiometrics`, `useNutrition`, `useExerciseVideo` | Guest in-memory hoặc Supabase khi login |
 | `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | `ChonPage` | Lazy | `usePlaces`, `useTrips` | Auth-only; `/chon?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
@@ -131,8 +131,8 @@ useCollections / useCollectionTopics / useCollectionNotes / useSnippets / useTag
 ```
 
 - `collections` là bài Knowledge (Inbox cũ đã chuyển sang Tasks). `topic_id` → `collection_topics` (tối đa 8,
-  FK hai cột giữ cùng chủ). `collection_tags` và `task_collections` giữ tag/link M:N. `collection_notes` là
-  ghi chú cá nhân của bài.
+  FK hai cột giữ cùng chủ); `book_id` → `books` (ghi chép / trích dẫn của Tủ sách, FK hai cột, xoá sách = SET NULL).
+  `collection_tags` và `task_collections` giữ tag/link M:N. `collection_notes` là ghi chú cá nhân của bài.
 - Loại bài (Repo, Video, Bài FB…) suy ra từ URL ở client, không lưu.
 - Wiki-links cú pháp `[[Tên trang]]` được phân tích tự động bằng `parseWikiLinks` và `slugifyVi` để dựng mạng lưới liên kết 2 chiều và Backlinks client-side mà không cần cột dữ liệu phụ trợ trên server.
 - Chi tiết: [`MODULE_KNOWLEDGE.md`](MODULE_KNOWLEDGE.md).
@@ -150,7 +150,7 @@ useCollections / useCollectionTopics / useCollectionNotes / useSnippets / useTag
 BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/read trình đọc)
   ├─ BookLibrary (khối Đang đọc, kệ Đang đọc dở / Chưa đọc / Đã đọc, xem Kệ hoặc Danh sách, tìm, xếp)
   ├─ BookDetail (thông tin, Giới thiệu, Mục lục theo Phần → Chương, link bản gốc, đã đọc, xoá)
-  ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; bỏ chọn sẵn cuốn đã có)
+  ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; cuốn đã có → cập nhật thông tin, cuốn 0 chương → nạp nội dung)
   └─ BookReader (portal ra <body>): ChapterSource ẩn dựng html một lần / chương
        ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột
        ├─ BookScrollView "Cuộn dọc": mỗi lần một chương
@@ -159,10 +159,12 @@ BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/re
 bookUtils (pure: parseBook, splitChapters, shelfOf, bookProgress, locateProgress, stepView…)
         ↓
 useBooks → books (danh sách, không kèm nội dung) / book_chapters (mục lục và từng chương tải khi đọc)
+BookNotes → useCollections({ bookId }) → collections có book_id (mục Ghi chép cuối trang sách; /collect bỏ book_id + note: KB_ROWS)
 ```
 
 - Nội dung sách do `scripts/books/extract.js` (`npm run book:extract`, chạy trên máy bằng devDependencies `pdfjs-dist`
-  + `@napi-rs/canvas`, không ship) tách từ PDF thành một file `.md` / cuốn, kiểm lại bằng `parseBook` của app;
+  + `@napi-rs/canvas`, sách scan đọc chữ bằng `tesseract.js` + `@tesseract.js-data/vie`, không ship) tách từ PDF thành
+  một file `.md` / cuốn, kiểm lại bằng `parseBook` của app;
   định dạng ghi ở đầu `src/utils/bookUtils.js`. Không dùng Supabase Storage: hình là data URL trong chương, bìa là
   data URL trong `books.cover`; trình đọc đổi data URL sang blob URL trước khi dựng html.
 - Kệ suy ra, không có cột trạng thái: `finished_at` → Đã đọc, `last_read_at` → Đang đọc, còn lại Chưa đọc.

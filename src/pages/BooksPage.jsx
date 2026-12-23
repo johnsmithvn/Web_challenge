@@ -8,6 +8,7 @@ import { useBookPrefs } from '../hooks/useBookPrefs';
 import AppIcon from '../components/AppIcon';
 import BookLibrary from '../components/books/BookLibrary';
 import BookDetail from '../components/books/BookDetail';
+import BookNotes from '../components/books/BookNotes';
 import BookImportModal from '../components/books/BookImportModal';
 import BookReader from '../components/books/BookReader';
 import { shelfOf, sortBooks } from '../utils/bookUtils';
@@ -27,10 +28,13 @@ export default function BooksPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { confirm, ConfirmModal } = useConfirm();
-  const { books, isLoading, loadToc, loadChapter, addBook, updateBook, deleteBook } = useBooks();
+  const { books, isLoading, loadToc, loadChapter, addBook, updateBook, fillBook, deleteBook } = useBooks();
   const [prefs, setPrefs] = useBookPrefs();
   const [query, setQuery] = useState('');
   const [importOpen, setImportOpen] = useState(false);
+  // "Viết đúc kết" ở cuối sách: nhớ cuốn nào, đóng trình đọc xong mới mở khung ở mục Ghi chép.
+  const [wrapFor, setWrapFor] = useState(null);
+  const clearWrap = useCallback(() => setWrapFor(null), []);
 
   // Mục lục nhớ theo sách: trang sách và trình đọc dùng chung, không tải lại.
   const tocCache = useRef(new Map());
@@ -66,7 +70,7 @@ export default function BooksPage() {
   const handleDelete = async (b) => {
     const ok = await confirm({
       title: `Xoá “${b.title}”?`,
-      message: 'Xoá hẳn cuốn sách và toàn bộ nội dung khỏi Tủ sách, không hoàn tác được. Muốn đọc lại phải thêm file sách lần nữa.',
+      message: 'Xoá hẳn cuốn sách và toàn bộ nội dung khỏi Tủ sách, không hoàn tác được. Muốn đọc lại phải thêm file sách lần nữa. Ghi chép của cuốn này vẫn giữ, chuyển sang Knowledge (Chưa xếp).',
       confirmLabel: 'Xoá sách',
       danger: true,
     });
@@ -106,7 +110,9 @@ export default function BooksPage() {
           onRead={start => openReader(bookId, start)}
           onUpdate={updateBook}
           onDelete={handleDelete}
-        />
+        >
+          {book ? <BookNotes book={book} reading={reading} wrapUp={!reading && wrapFor === book.id} onWrapUpDone={clearWrap} /> : null}
+        </BookDetail>
       ) : (
         <BookLibrary
           books={books}
@@ -131,9 +137,10 @@ export default function BooksPage() {
           loadChapter={loadChapter}
           onSave={saveProgress}
           onClose={closeReader}
+          onWrapUp={() => { setWrapFor(book.id); closeReader(); }}
         />
       )}
-      {importOpen && <BookImportModal books={books} addBook={addBook} onClose={() => setImportOpen(false)} />}
+      {importOpen && <BookImportModal books={books} addBook={addBook} updateBook={updateBook} fillBook={fillBook} onClose={() => setImportOpen(false)} />}
       {ConfirmModal}
     </div>
   );

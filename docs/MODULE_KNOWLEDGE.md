@@ -1,6 +1,6 @@
 # Module Knowledge (Kiến Thức)
 
-> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-12-23 (v6.44.0 — lời nhắc lưu từ Tủ sách).
+> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-12-23 (v6.45.0 — bài gắn sách `book_id`: trích dẫn của Tủ sách hiện ở Knowledge, ghi chép thì không).
 > Lịch sử thay đổi nằm ở `CHANGELOG.md`; bản tóm tắt cho người dùng ở `docs/FEATURES.md` §5.
 
 ## Mục lục
@@ -104,6 +104,7 @@ Bộ khởi đầu (nguồn duy nhất: hàm SQL `seed_starter_collection_topics
 |---|---|
 | `type` | `CHECK IN ('inbox','note','quote','learn','idea','ai','entertainment','podcast')`, `DEFAULT 'inbox'`. App ghi `note` / `quote`; bài cũ mang `podcast/learn/idea/ai/entertainment` được coi là Bài viết (lưu lại thì thành `note`). `inbox` không còn dùng (Inbox đã gộp vào Tasks) |
 | `topic_id` | Chủ đề; NULL = Chưa xếp. FK `(user_id, topic_id) → collection_topics (user_id, id) ON DELETE SET NULL (topic_id)` — bài và chủ đề luôn cùng chủ, xoá chủ đề thì bài về Chưa xếp |
+| `book_id` | Cuốn trong Tủ sách mà bài viết cho (v6.45.0); NULL = không thuộc sách nào. FK `(book_id, user_id) → books (id, user_id) ON DELETE SET NULL (book_id)`. Ghi từ mục Ghi chép ở trang sách (`type note`, tiêu đề "Ghi chép · <tên sách>") và Lưu trích dẫn trong trình đọc; `/collect` không sửa cột này. Ghi chép (`book_id` + `note`) chỉ thuộc trang sách: mọi truy vấn Knowledge lọc bỏ (`useCollections.js:KB_ROWS`: danh sách, Thùng rác, số đếm Trang chủ, bộ chọn bài của task); trích dẫn từ sách vẫn là bài Knowledge. Xoá sách → `book_id` NULL → ghi chép hiện ở Chưa xếp |
 | `title` | Bắt buộc. Với trích dẫn (lời nhắc): câu chính, hiện to trên thẻ Tiếp lửa |
 | `url` | Link nguồn; hậu tố `#audio` / `#video` ép cách hiển thị |
 | `body`, `body_text`, `word_count`, `content_format` | Markdown thô **hoặc** JSON Tiptap; `body_text` là chữ trơn cho trích đoạn và tìm kiếm |
@@ -288,7 +289,8 @@ riêng `snippets`, không chủ đề, không thẻ, không `[[ ]]`.
 Góc riêng cho **lời nhắc**: câu ngắn truyền cảm hứng, không đáng thành bài. Lời nhắc = bài kiểu Trích dẫn (`type = 'quote'`),
 **mỗi lời nhắc một bài / một file `.md`** (`title` = câu chính, `type: quote`, `tags` tâm trạng, `audio` link Drive nếu có).
 Không đổi database. Trình đọc Tủ sách cũng tạo lời nhắc (bôi đen → Lưu trích dẫn, FEATURES §4b): `title` = đoạn chọn,
-thân bài = nguồn `— *Tên sách* · tác giả · chương`, chưa thẻ / chủ đề / audio (`bookUtils.js:bookQuote`, ghi qua `useCollections.addItem`).
+thân bài = nguồn `— *Tên sách* · tác giả · chương`, chưa thẻ / chủ đề / audio (`bookUtils.js:bookQuote`, ghi qua `useCollections.addItem`),
+kèm `book_id` nên cũng hiện ở mục Ghi chép của trang sách.
 
 - **Tâm trạng** = 4 thẻ cố định (`MOODS`): `bo-cuoc` Khi muốn bỏ cuộc · `tri-hoan` Khi lười & trì hoãn · `tu-ti` Khi tự ti ·
   `lac-loi` Khi lạc lối. Khớp tên thẻ như importer ghi (bỏ `#`, không phân biệt hoa thường; `itemMoods`). Thẻ khác vẫn giữ,

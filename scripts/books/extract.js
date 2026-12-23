@@ -9,19 +9,22 @@
  * - <thư mục ra>/books-meta.json (nếu có) đè thông tin tự đoán, theo tên file PDF:
  *     { "<tên file>.pdf": { "title", "author", "translator", "publisher", "description", "source_url", "cover", "skip": true } }
  *   "cover": file ảnh bìa (jpg / png / webp, đường dẫn tính từ thư mục ra), cho PDF không có trang bìa.
- * - Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI → file chỉ có bìa; gắn link Google Drive ở
- *   trang sách để đọc bản gốc. Font bảng mã ghép AVn… đổi sang Unicode; lớp chữ OCR ẩn còn tốt thì dùng.
+ * - Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI → vẽ từng trang rồi đọc chữ bằng Tesseract
+ *   (tesseract.js + dữ liệu tiếng Việt trong node_modules, không tải gì từ mạng); mất hình / bảng trong trang.
+ *   Font bảng mã ghép AVn… đổi sang Unicode; lớp chữ OCR ẩn còn tốt thì dùng.
  *
  * Cách làm: đọc chữ + vị trí + font từng trang (pdfjs) → bỏ dòng đầu / chân trang, số trang, watermark lặp lại → ghép
  * dòng thành đoạn → chia chương theo mục lục PDF (hoặc theo tiêu đề "Chương n" / cỡ chữ lớn) → đề từ, thơ, chú thích
  * cuối trang, hình (ảnh nhúng nén webp; bảng / sơ đồ vẽ bằng nét thì chụp lại vùng đó) → Markdown.
  */
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { createScheduler, createWorker, OEM } from 'tesseract.js';
 import { parseBook } from '../../src/utils/bookUtils.js';
 import { normalizeVi } from '../../src/utils/kbDeriveUtils.js';
 
@@ -33,6 +36,10 @@ const IMG = { maxW: 900, maxH: 1300, q: 75 };        // ảnh nhúng
 const FIG = { scale: 2, maxW: 1100, q: 88 };          // bảng / sơ đồ vẽ bằng nét: chụp vùng
 const COVER = { w: 480, q: 72, maxChars: 200000 };    // app nhận bìa ≤ 300 000 ký tự
 const CHAPTER_MAX = 4800000;                          // app nhận chương ≤ 5 000 000 ký tự
+const OCR = {                                         // sách scan: vẽ trang ×3 → Tesseract; bỏ dòng độ tin < 50, tên chương < 80 → "Phần n"
+  scale: 3, conf: 50, titleConf: 80, workers: Math.max(1, Math.min(8, os.cpus().length - 2)),
+  lang: fileURLToPath(new URL('../../node_modules/@tesseract.js-data/vie/4.0.0_best_int', import.meta.url)),
+};
 const PAINT = new Set([OPS.stroke, OPS.closeStroke, OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke,
   OPS.closeFillStroke, OPS.closeEOFillStroke]);
 
@@ -226,7 +233,24 @@ function finishLine(g) {
   for (const r of runs) r.text = r.text.normalize('NFC');
   const text = runs.filter(r => !r.sup).map(r => r.text).join('').replace(/\s+/g, ' ').trim();
   if (!text) return null;
-  return { y, size, x0: spans[0].x, x1: end, runs, text, b: nb / (n || 1), i: ni / (n || 1) };
+  return { y, size, x0: spans[0].x, x1: end, runs, text, b: nb / (n || 1), i: ni / (n || 1), conf: Math.min(...spans.map(s => s.conf ?? 100)) };
+}
+
+/** Mẩu chữ → dòng. Chữ OCR (lớp ẩn / Tesseract): cỡ, chân chữ lệch theo từng từ → cỡ thân bài chung của trang, gom dòng rộng hơn. */
+function linesOf(spans, ocr) {
+  if (ocr && spans.length) {
+    const body = quantile(spans.map(s => s.size), 0.5);
+    for (const s of spans) if (s.size < body * 1.6) s.size = body;
+  }
+  // Chữ cái lớn đầu chương (drop cap) đứng riêng: gắn lại vào dòng đầu đoạn
+  const med = modeOf(spans.map(s => [s.size, s.str.length]), 0.5) || 10;
+  const drops = spans.filter(s => /^[“"'‘]?\p{L}$/u.test(s.str.trim()) && s.size >= med * 2.2);
+  const lines = groupLines(spans.filter(s => !drops.includes(s)), ocr ? 0.55 : 0.42);
+  for (const d of drops) {
+    const host = lines.find(l => l.y >= d.y - d.size * 1.25 && l.y <= d.y + med && l.x0 > d.x);
+    if (host) { host.runs.unshift({ text: d.str.trim(), b: false, i: false, sup: false }); host.text = d.str.trim() + host.text; host.x0 = Math.min(host.x0, d.x); }
+  }
+  return lines;
 }
 
 function groupLines(spans, tol = 0.42) {
@@ -282,7 +306,7 @@ async function readPage(doc, n, ctx) {
   const W = vp.width, H = vp.height;
   const ops = await page.getOperatorList();
   const tc = await page.getTextContent();
-  let spans = [];
+  const spans = [];
   for (const it of tc.items) {
     const str = cleanStr(it.str || '');
     if (!str.trim()) continue;
@@ -293,19 +317,7 @@ async function readPage(doc, n, ctx) {
     const f = fontOf(page, it.fontName, ctx.fonts);
     spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i });
   }
-  if (ctx.ocrText && spans.length) { // lớp chữ OCR ẩn: cỡ / chân chữ lệch theo từng từ → cỡ thân bài chung của trang
-    const body = quantile(spans.map(s => s.size), 0.5);
-    for (const s of spans) if (s.size < body * 1.6) s.size = body;
-  }
-  // Chữ cái lớn đầu chương (drop cap) đứng riêng: gắn lại vào dòng đầu đoạn
-  const med = modeOf(spans.map(s => [s.size, s.str.length]), 0.5) || 10;
-  const drops = spans.filter(s => /^[“"'‘]?\p{L}$/u.test(s.str.trim()) && s.size >= med * 2.2);
-  spans = spans.filter(s => !drops.includes(s));
-  const lines = groupLines(spans, ctx.ocrText ? 0.55 : 0.42);
-  for (const d of drops) {
-    const host = lines.find(l => l.y >= d.y - d.size * 1.25 && l.y <= d.y + med && l.x0 > d.x);
-    if (host) { host.runs.unshift({ text: d.str.trim(), b: false, i: false, sup: false }); host.text = d.str.trim() + host.text; host.x0 = Math.min(host.x0, d.x); }
-  }
+  const lines = linesOf(spans, ctx.ocrText);
 
   const raws = [], paths = [];
   let ctm = [1, 0, 0, 1, 0, 0];
@@ -347,6 +359,59 @@ async function readPage(doc, n, ctx) {
   const drop = new Set(figures.flatMap(f => [...f.lines]));
   page.cleanup();
   return { n, W, H, vp, lines: lines.filter(l => !drop.has(l)), images, figures, chars, bigImage };
+}
+
+/* ── Sách scan: đọc ảnh trang (Tesseract) ─────────────────── */
+let scheduler = null; // tạo khi gặp cuốn đầu tiên cần đọc ảnh, đóng ở cuối main
+async function ocrScheduler() {
+  if (!scheduler) {
+    scheduler = createScheduler();
+    const add = async () => scheduler.addWorker(await createWorker('vie', OEM.LSTM_ONLY, { langPath: OCR.lang, cacheMethod: 'none' }));
+    await Promise.all(Array.from({ length: OCR.workers }, add));
+  }
+  return scheduler;
+}
+
+/** Vẽ từng trang rồi đọc chữ, nhiều trang song song; mỗi dòng Tesseract thành một mẩu chữ như lớp chữ PDF.
+ *  Trang ngang = hai trang sách chụp chung → cắt ảnh đôi ở giữa rồi mới đọc (đọc cả tờ thì Tesseract nối dòng qua gáy). */
+async function ocrPages(doc) {
+  const sched = await ocrScheduler();
+  const out = [];
+  const one = async n => {
+    const page = await doc.getPage(n);
+    const vp = page.getViewport({ scale: 1 });
+    const full = await renderPage(page, OCR.scale);
+    page.cleanup();
+    const two = vp.width > vp.height * 1.1, pw = two ? Math.floor(full.width / 2) : full.width;
+    const parts = two ? [0, pw].map(x0 => {
+      const c = createCanvas(pw, full.height);
+      c.getContext('2d').drawImage(full, x0, 0, pw, full.height, 0, 0, pw, full.height);
+      return c;
+    }) : [full];
+    out[n - 1] = await Promise.all(parts.map(async c => {
+      const { data } = await sched.addJob('recognize', await c.encode('png'), {}, { blocks: true, text: false });
+      const spans = [];
+      for (const l of (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines))) {
+        const str = cleanStr(l.text).normalize('NFC')
+          .replace(/\s+[|¦]+(?=\s)|^\s*[|¦]+|[|¦]+\s*$/g, '') // bóng gáy sách, viền khung đọc thành "|"
+          .replace(/^\s*[°*+»„]\s+/, '• ')                    // chấm đầu dòng đọc sai
+          .replace(/^\s*[.:;,¡'`^~]{1,2}\s+|\s+[.:;,¡'`^~]{1,2}\s*$/g, '') // vệt gáy / mép trang thành dấu lẻ đầu, cuối dòng
+          .trim();
+        if (l.confidence < OCR.conf || !/[\p{L}\p{N}]/u.test(str)) continue;
+        spans.push({
+          x: l.bbox.x0 / OCR.scale, w: (l.bbox.x1 - l.bbox.x0) / OCR.scale, str, b: false, i: false, conf: l.confidence,
+          y: (l.baseline ? (l.baseline.y0 + l.baseline.y1) / 2 : l.bbox.y1) / OCR.scale,
+          size: (l.rowAttributes?.rowHeight || l.bbox.y1 - l.bbox.y0) / OCR.scale,
+        });
+      }
+      return { n, vp, W: pw / OCR.scale, H: vp.height, lines: linesOf(spans, true), images: [], figures: [] };
+    }));
+  };
+  const batch = OCR.workers * 2;
+  for (let n = 1; n <= doc.numPages; n += batch) {
+    await Promise.all(Array.from({ length: Math.min(batch, doc.numPages - n + 1) }, (_, k) => one(n + k)));
+  }
+  return out.flat();
 }
 
 /* ── Phân tích cả cuốn ────────────────────────────────────── */
@@ -393,7 +458,8 @@ function stripRunning(pages, M, titles, names, ocr) {
   for (const p of pages) {
     const ls = p.lines.filter(l => l.text.length > 2);
     const tocLines = ls.filter(l => /(\.{3,}|…{2,}|\s)\s*\d{1,4}$/u.test(l.text) && !/^\d{1,4}$/.test(l.text)).length;
-    if (ls.length >= 6 && tocLines / ls.length >= 0.6) { dropped += p.lines.length; p.lines = []; brk = false; continue; }
+    const leaders = ls.filter(l => /(\.{3,}|…{2,})\s*\d{1,4}\)?$/u.test(l.text)).length; // mục lục hai dòng / mục: tên chương + dòng mô tả có chấm dẫn
+    if (ls.length >= 6 && (tocLines / ls.length >= 0.6 || (leaders >= 3 && leaders / ls.length >= 0.3))) { dropped += p.lines.length; p.lines = []; brk = false; continue; }
     // mục lục dạng link (vnthuquan): từ 4 dòng liền nhau chỉ có "Chương n"
     for (let i = 0; i < p.lines.length; i++) {
       let j = i;
@@ -469,7 +535,7 @@ async function destPos(doc, dest, pages) {
     const d = typeof dest === 'string' ? await doc.getDestination(dest) : dest;
     if (!Array.isArray(d) || !d.length) return null;
     const idx = typeof d[0] === 'number' ? d[0] : await doc.getPageIndex(d[0]);
-    const p = pages[idx];
+    const p = pages.find(q => q.n === idx + 1); // sách scan chụp 2 trang / ảnh: một trang PDF thành hai trang
     if (!p) return null;
     const kind = d[1]?.name;
     const top = kind === 'XYZ' ? d[3] : kind === 'FitH' || kind === 'FitBH' ? d[2] : kind === 'FitR' ? d[5] : null;
@@ -775,15 +841,16 @@ async function chapterMd(ch, M, ctx) {
   // bỏ dòng tiêu đề lặp lại tên chương ở đầu chương / sau tiêu đề nhỏ (app tự in tên chương)
   const els = [];
   let toks = new Set(tokens(ch.title)), budget = 5;
+  const label = !ch.renamed && LABEL_ONLY.test(ch.title); // tên đặt lại (OCR đọc sai) thì dòng sau là thân bài, không ghép
   for (let i = 0; i < ch.els.length; i++) {
     const e = ch.els[i], next = ch.els[i + 1];
     if (e.t === 'sub') { els.push(e); toks = new Set(tokens(e.title)); budget = 3; continue; }
     // dòng đứng riêng ngay sau nhãn "Chương 1" = tên chương
-    const alone = e.t === 'line' && LABEL_ONLY.test(ch.title) && e.text.length <= 120 && !/[.!?…,;]$/u.test(e.text)
+    const alone = e.t === 'line' && label && e.text.length <= 120 && !/[.!?…,;]$/u.test(e.text)
       && (!next || next.t !== 'line' || next.page !== e.page || next.y - e.y > M.S * 1.4);
     if (budget > 0 && e.t === 'line' && (headingish(e, M) || (els.length === 0 && (isCaps(e.text) || alone)))) {
       if (echoes(e, toks)) { budget--; continue; }
-      if (LABEL_ONLY.test(ch.title) && els.length === 0 && e.text.length <= 120) { ch.title = `${ch.title.replace(/[.:]$/, '')}: ${tidyTitle(e.text)}`; budget = 0; continue; }
+      if (label && els.length === 0 && e.text.length <= 120) { ch.title = `${ch.title.replace(/[.:]$/, '')}: ${tidyTitle(e.text)}`; budget = 0; continue; }
     }
     budget = 0;
     els.push(e);
@@ -920,25 +987,22 @@ async function extractBook(file, over) {
     const ocr = scanLike / sample.length >= 0.6;
     const tokensAll = sampleText.split(/\s+/).filter(t => t.length > 1);
     const junk = tokensAll.filter(t => /[_{}\\|�~^]|\p{L}[(),;:]\p{L}/u.test(t)).length / Math.max(1, tokensAll.length);
-    // chữ OCR hỏng → đọc bản gốc tốt hơn; ảnh trang + lớp chữ OCR ẩn còn tốt → dùng lớp chữ (ctx.ocrText)
+    // ảnh trang + lớp chữ OCR ẩn còn tốt → dùng lớp chữ (ctx.ocrText); không có chữ / chữ hỏng → đọc ảnh trang (reason)
     ctx.ocrText = ocr && hidden >= scanLike * 0.5;
     const garbled = (viRatio(meta.title) > 0.05 && viRatio(sampleText) < 0.01) || (ocr && junk > 0.03);
     const reason = chars / sample.length < 150 ? 'sách scan (không có lớp chữ)' : legacy ? 'bảng mã cũ (TCVN3 / VNI)' : garbled ? 'chữ OCR hỏng' : null;
 
     const coverPage = [1, 2].find(n => n <= doc.numPages && (ctx.light.get(n)?.bigImage ?? 0) >= 0.45) ?? (reason ? 1 : null);
     const cover = () => over.cover ? coverFile(over.cover) : coverPage ? coverOf(doc, coverPage) : null;
-    if (reason) {
-      meta.cover = await cover();
-      return { md: frontMatter(meta), reason, pages: doc.numPages };
-    }
 
-    const pages = [];
-    for (let n = 1; n <= doc.numPages; n++) pages.push(await readPage(doc, n, ctx));
+    let pages = [];
+    if (reason) { ctx.ocrText = true; pages = await ocrPages(doc); }
+    else for (let n = 1; n <= doc.numPages; n++) pages.push(await readPage(doc, n, ctx));
     const credits = sniffCredits(pages);
     if (!meta.translator && credits.translator) meta.translator = credits.translator;
     if (!meta.publisher && credits.publisher) meta.publisher = credits.publisher;
     meta.cover = await cover();
-    if (coverPage) pages[coverPage - 1].skip = true;
+    for (const p of pages) if (p.n === coverPage) p.skip = true;
 
     const M = measure(pages);
     let marks = await outlineMarks(doc, pages);
@@ -965,7 +1029,7 @@ async function extractBook(file, over) {
       if (e.t === 'mark' && e.kind === 'chapter') {
         const base = e.title.replace(/\s*\(\s*(tt|tiếp|tiếp theo|cont\.?|continued)\s*\)\s*$/iu, '').replace(/\s+\d{1,4}$/, '');
         if (base !== e.title && normalizeVi(base) === normalizeVi(cur.title)) continue; // "Tên chương (tt)" / "Tên chương 181" (tiêu đề chạy): phần tiếp của chương trước
-        chapters.push(cur); cur = { level: e.level, title: e.title, els: [], part: e.part }; continue;
+        chapters.push(cur); cur = { level: e.level, title: e.title, els: [], part: e.part, conf: Math.min(100, ...[...(e.lines || [])].map(l => l.conf)) }; continue;
       }
       cur.els.push(e.t === 'mark' ? { t: 'sub', title: e.title } : e);
     }
@@ -988,11 +1052,14 @@ async function extractBook(file, over) {
       return isPart || words(ch) >= 25 || ch.els.some(e => e.t === 'img' || e.t === 'fig');
     });
     if (kept.length && kept[0].front && kept.length === 1) kept[0].title = meta.title;
+    if (reason) kept.filter(ch => !ch.front).forEach((ch, k) => { // tên in chữ trang trí, OCR đọc sai: giữ nhãn "Chương 2" nếu đọc ra, không thì "Phần n"
+      if (ch.conf < OCR.titleConf) Object.assign(ch, { title: /^(chương|phần)\s+\d{1,3}\b/iu.exec(ch.title)?.[0] ?? `Phần ${k + 1}`, renamed: true });
+    });
 
     let md = frontMatter(meta);
     for (const ch of kept) md += '\n' + await chapterMd(ch, M, ctx);
     return {
-      md, pages: doc.numPages, chapters: kept.length, dropped,
+      md, ocr: reason, pages: doc.numPages, chapters: kept.length, dropped,
       images: flow.filter(e => e.t === 'img').length, figures: flow.filter(e => e.t === 'fig').length, notes: ctx.stats.notes,
     };
   } finally {
@@ -1059,37 +1126,35 @@ async function main() {
     throw new Error(`Không đọc được ${metaPath}: ${e.message}`);
   });
   const only = opt.only && normalizeVi(opt.only);
-  const coverOnly = [], failed = [];
+  const failed = [];
   let i = 0;
-  for (const file of files) {
-    const name = path.basename(file);
-    i++;
-    if (only && !normalizeVi(name).includes(only)) continue;
-    const over = { ...(metaMap[name] || metaMap[name.normalize('NFC')]) };
-    if (over.cover) over.cover = path.resolve(out, over.cover);
-    if (over.skip) { console.log(`[${i}/${files.length}] ${name} — bỏ qua (books-meta.json)`); continue; }
-    const t0 = Date.now();
-    try {
-      const r = await extractBook(file, over);
-      const target = path.join(out, path.basename(name, path.extname(name)) + '.md');
-      const check = parseBook(r.md, path.basename(target));
-      if (check.error) throw new Error('parseBook: ' + check.error);
-      await fs.writeFile(target, r.md, 'utf8');
-      const sec = Math.round((Date.now() - t0) / 1000);
-      const mb = (Buffer.byteLength(r.md) / 1048576).toFixed(1);
-      if (r.reason) {
-        coverOnly.push(`${check.meta.title} — ${r.reason}`);
-        console.log(`[${i}/${files.length}] ${check.meta.title} — CHỈ BÌA: ${r.reason} · ${r.pages} trang · ${sec}s`);
-      } else {
-        console.log(`[${i}/${files.length}] ${check.meta.title} — ${r.pages} trang · ${check.chapters.length} mục · ${check.word_count.toLocaleString('vi')} chữ · ${r.images} hình · ${r.figures} bảng/sơ đồ · ${r.notes} chú thích · ${mb} MB · ${sec}s`);
+  try {
+    for (const file of files) {
+      const name = path.basename(file);
+      i++;
+      if (only && !normalizeVi(name).includes(only)) continue;
+      const over = { ...(metaMap[name] || metaMap[name.normalize('NFC')]) };
+      if (over.cover) over.cover = path.resolve(out, over.cover);
+      if (over.skip) { console.log(`[${i}/${files.length}] ${name} — bỏ qua (books-meta.json)`); continue; }
+      const t0 = Date.now();
+      try {
+        const r = await extractBook(file, over);
+        const target = path.join(out, path.basename(name, path.extname(name)) + '.md');
+        const check = parseBook(r.md, path.basename(target));
+        if (check.error) throw new Error('parseBook: ' + check.error);
+        await fs.writeFile(target, r.md, 'utf8');
+        const sec = Math.round((Date.now() - t0) / 1000);
+        const mb = (Buffer.byteLength(r.md) / 1048576).toFixed(1);
+        console.log(`[${i}/${files.length}] ${check.meta.title} — ${r.ocr ? `đọc ảnh (${r.ocr}) · ` : ''}${r.pages} trang · ${check.chapters.length} mục · ${check.word_count.toLocaleString('vi')} chữ · ${r.images} hình · ${r.figures} bảng/sơ đồ · ${r.notes} chú thích · ${mb} MB · ${sec}s`);
+      } catch (e) {
+        failed.push(`${name}: ${e.message}`);
+        console.log(`[${i}/${files.length}] ${name} — LỖI: ${e.message}`);
       }
-    } catch (e) {
-      failed.push(`${name}: ${e.message}`);
-      console.log(`[${i}/${files.length}] ${name} — LỖI: ${e.message}`);
     }
+  } finally {
+    await scheduler?.terminate(); // luồng đọc ảnh còn sống thì Node không thoát
   }
   console.log(`\nXong. File .md ở: ${out}`);
-  if (coverOnly.length) console.log(`\nChỉ có bìa (gắn link Google Drive ở trang sách để đọc bản gốc):\n- ${coverOnly.join('\n- ')}`);
   if (failed.length) { console.log(`\nLỗi:\n- ${failed.join('\n- ')}`); process.exitCode = 1; }
 }
 

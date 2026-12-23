@@ -3,22 +3,26 @@ import GenericModal from '../GenericModal';
 import AppIcon from '../AppIcon';
 import BookCover from './BookCover';
 import { useToast } from '../../contexts/ToastContext';
-import { parseBook, bookKey } from '../../utils/bookUtils';
+import { parseBook, bookKey, bookUpdatePatch } from '../../utils/bookUtils';
 
 /**
  * BookImportModal — thêm sách từ file .md (mỗi file một cuốn, định dạng ở đầu bookUtils.js).
- * Đọc + kiểm từng file trên máy, đánh dấu cuốn đã có trong tủ (bỏ chọn sẵn), rồi lưu lần lượt.
+ * Đọc + kiểm từng file trên máy rồi lưu lần lượt. Cuốn đã có trong tủ → cập nhật thông tin + bìa
+ * (bookUpdatePatch), cuốn đang chỉ có bìa (0 chương) thì nạp thêm chương (fillBook); file trùng một file khác
+ * trong lượt này → bỏ chọn sẵn.
  */
 const fmtSize = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const actionLabel = (adds, ups) => (!ups ? `Thêm ${adds} cuốn` : !adds ? `Cập nhật ${ups} cuốn` : `Thêm ${adds}, cập nhật ${ups} cuốn`);
+const fills = it => !!it.existing && !it.existing.chapter_count && it.chapters.length > 0;
 
-export default function BookImportModal({ books, addBook, onClose }) {
+export default function BookImportModal({ books, addBook, updateBook, fillBook, onClose }) {
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const inputRef = useRef(null);
-  const owned = useMemo(() => new Set(books.map(b => bookKey(b.title, b.author))), [books]);
+  const owned = useMemo(() => new Map(books.map(b => [bookKey(b.title, b.author), b])), [books]);
 
   const close = () => { if (!busy) onClose(); };
   useEffect(() => {
@@ -43,27 +47,32 @@ export default function BookImportModal({ books, addBook, onClose }) {
         if (ids.has(id)) continue;
         ids.add(id);
         const key = r.error ? null : bookKey(r.meta.title, r.meta.author);
-        const dup = key ? owned.has(key) || keys.has(key) : false;
+        const dup = !!key && keys.has(key);
+        const existing = key && !dup ? owned.get(key) || null : null;
         if (key) keys.add(key);
-        next.push({ id, name: f.name, size: f.size, ...r, dup, checked: !r.error && !dup, status: 'ready', progress: 0, message: '' });
+        next.push({ id, name: f.name, size: f.size, ...r, dup, existing, checked: !r.error && !dup, status: 'ready', progress: 0, message: '' });
       }
       return next;
     });
   };
 
   const chosen = items.filter(it => it.checked && it.status !== 'done');
+  const updates = chosen.filter(it => it.existing).length;
 
   const run = async () => {
     setBusy(true);
-    let added = 0;
+    const done = { adds: 0, ups: 0 };
     for (const it of chosen) {
       patch(it.id, { status: 'adding', progress: 0, message: '' });
-      const res = await addBook(it, (sent, total) => patch(it.id, { progress: total ? sent / total : 1 }));
+      const onProgress = (sent, total) => patch(it.id, { progress: total ? sent / total : 1 });
+      const res = !it.existing ? await addBook(it, onProgress)
+        : fills(it) ? await fillBook(it.existing.id, it, onProgress)
+          : await updateBook(it.existing.id, bookUpdatePatch(it.meta));
       if (res.error) patch(it.id, { status: 'failed', message: res.error });
-      else { added += 1; patch(it.id, { status: 'done', checked: false }); }
+      else { done[it.existing ? 'ups' : 'adds'] += 1; patch(it.id, { status: 'done', checked: false }); }
     }
     setBusy(false);
-    if (added) showToast(`Đã thêm ${added} cuốn vào Tủ sách.`);
+    if (done.adds || done.ups) showToast(`Đã ${actionLabel(done.adds, done.ups).toLowerCase()}.`);
   };
 
   return (
@@ -109,19 +118,24 @@ export default function BookImportModal({ books, addBook, onClose }) {
                   {it.error ? <div className="bk-err">{it.name}: {it.error}</div> : (
                     <div className="bk-imp__meta">
                       {[it.meta.author, `${it.chapters.length} mục`, fmtSize(it.size)].filter(Boolean).join(' · ')}
-                      {it.dup && it.status !== 'done' && <span className="bk-tag">Đã có trong tủ</span>}
+                      {it.existing && it.status !== 'done' && <span className="bk-tag">{fills(it) ? 'Nạp nội dung' : 'Đã có trong tủ'}</span>}
+                      {it.dup && <span className="bk-tag">Trùng file khác</span>}
                       {it.warnings.map(w => <span key={w} className="bk-tag bk-tag--soft">{w}</span>)}
                     </div>
                   )}
-                  {it.status === 'adding' && <div className="bk-bar" aria-hidden="true"><i style={{ width: `${Math.round(it.progress * 100)}%` }} /></div>}
+                  {it.status === 'adding' && (!it.existing || fills(it)) && <div className="bk-bar" aria-hidden="true"><i style={{ width: `${Math.round(it.progress * 100)}%` }} /></div>}
                   {it.status === 'failed' && <div className="bk-err">{it.message}</div>}
                 </div>
                 <span className="bk-imp__state">
-                  {it.status === 'done' ? <><AppIcon name="checkCircle" size={18} /><span className="sr-only">Đã thêm</span></> : it.status === 'adding' ? 'Đang thêm…' : null}
+                  {it.status === 'done' ? <><AppIcon name="checkCircle" size={18} /><span className="sr-only">{it.existing ? 'Đã cập nhật' : 'Đã thêm'}</span></>
+                    : it.status === 'adding' ? (it.existing ? 'Đang cập nhật…' : 'Đang thêm…') : null}
                 </span>
               </li>
             ))}
           </ul>
+        )}
+        {items.some(it => it.existing) && (
+          <p className="bk-hint">Cuốn đã có trong tủ chỉ cập nhật tên, tác giả, giới thiệu và bìa (cuốn đang chỉ có bìa thì nạp thêm nội dung). Chỗ đang đọc và ghi chép giữ nguyên.</p>
         )}
         {skipped > 0 && <p className="bk-hint">Đã bỏ qua {skipped} file không phải <code>.md</code>.</p>}
       </GenericModal.Body>
@@ -130,7 +144,7 @@ export default function BookImportModal({ books, addBook, onClose }) {
         <button type="button" className="bk-btn" disabled={busy} onClick={close}>{items.some(it => it.status === 'done') ? 'Xong' : 'Đóng'}</button>
         {items.length > 0 && (
           <button type="button" className="bk-btn bk-btn--primary" disabled={busy || !chosen.length} onClick={run}>
-            {busy ? 'Đang thêm…' : `Thêm ${chosen.length} cuốn`}
+            {busy ? 'Đang lưu…' : actionLabel(chosen.length - updates, updates)}
           </button>
         )}
       </GenericModal.Footer>

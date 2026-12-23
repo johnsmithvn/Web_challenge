@@ -1557,13 +1557,18 @@ là nguồn duy nhất.
   ván `::after` (tấm ván nối liền theo hàng nhờ tràn nửa `--bk-shelf-gap` hai bên); dạng Danh sách `.bk-rows`.
 - **Trang sách** (`.bk-detail`): máy tính hai cột bìa | thông tin; điện thoại bìa + tên cạnh nhau, phần còn lại dàn
   dưới (`display: contents`). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu.
+  Giới thiệu và Ghi chép dùng `.bk-md` (Markdown, Spectral 16px/1.7; `p` giữ xuống dòng đơn; `blockquote` viền trái
+  `--bk-acc`). Ghi chép cuối trang: ô viết `.bk-compose` (+ `__bar` nút phải), danh sách `ul.bk-memos` thẻ `.bk-memo`
+  (nền `--bk-p1`, viền `--bk-line`; đầu thẻ ngày + nút sửa / xoá `.bk-ibtn`). Không dùng `.bk-note` — tên đó là hộp chú
+  thích của trình đọc.
 - **Trình đọc** `.bk-layer.bk-reader` (portal, `position: fixed`, z-index 1200 — trên thanh / tab đáy chung, dưới
   Confirm 9000 và Toast 9500; `body.in-book-reader` khoá cuộn trang). Bảng màu giấy riêng theo `[data-rd]`:
   `paper` / `sepia` / `night` đặt `--rd-paper` / `--rd-ink` / `--rd-mut` / `--rd-line` / `--rd-desk` (mặt bàn quanh
   trang) / `--rd-acc` / `--rd-bar`, rồi đè lại `--bk-*` để nút, sheet dùng chung màu giấy. "Tự động" = paper khi
   app sáng, night khi app tối.
   - Thanh trên / dưới `.bk-rbar` nổi trên trang, ẩn khi đang đọc (chạm giữa trang để hiện); cao `--bk-rbar-h`
-    53px (57px khi chạm), tính `env(safe-area-inset-*)`.
+    53px (57px khi chạm), tính `env(safe-area-inset-*)`. Hết sách: nhãn phải thanh dưới thành nút chữ
+    `.bk-rbar__wrap` "Hết sách · Viết đúc kết" (màu `--rd-acc`, vùng bấm cao hơn dòng chữ).
   - Lật trang: máy tính ngang (≥ 960px, rộng/cao ≥ 1,2) hai trang + gáy `.bk-spine`; điện thoại trang phủ kín màn.
     Tờ lật `.bk-leaf` hai mặt `backface-visibility: hidden`, xoay quanh gáy 620ms. **`.bk-page` không được tạo
     stacking context** (GenericModal render bên trong trang).

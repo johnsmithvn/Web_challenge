@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppIcon from '../AppIcon';
 import BookCover from './BookCover';
+import { BookMarkdown } from './BookNotes';
 import { useToast } from '../../contexts/ToastContext';
 import { shelfOf, isPartAt, formatMinutes, minutesFor } from '../../utils/bookUtils';
 import { formatDate } from '../../utils/dateUtils';
@@ -8,11 +9,12 @@ import { normalizeHttpUrl } from '../../utils/mediaUtils';
 
 /**
  * BookDetail — trang một cuốn (/books/:bookId), kiểu trang sách của thư viện online:
- * bìa + thông tin, nút đọc, giới thiệu, mục lục theo Phần → Chương, quản lý (link bản gốc, đã đọc, xoá).
+ * bìa + thông tin, nút đọc, giới thiệu (Markdown), mục lục theo Phần → Chương, quản lý (link bản gốc,
+ * đã đọc, xoá); `children` ở cuối trang (BooksPage đặt mục Ghi chép — BookNotes).
  */
 const TOC_PREVIEW = 14;
 
-export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onDelete }) {
+export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onDelete, children }) {
   const { showToast } = useToast();
   const [toc, setToc] = useState(null);
   const [tocError, setTocError] = useState('');
@@ -114,7 +116,7 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
       {book.description && (
         <section className="bk-sec">
           <h2 className="bk-sec__title">Giới thiệu</h2>
-          <p className="bk-desc">{book.description}</p>
+          <div className="bk-desc bk-md"><BookMarkdown>{book.description}</BookMarkdown></div>
         </section>
       )}
 
@@ -164,6 +166,8 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
           <button type="button" className="bk-btn bk-btn--danger" onClick={() => onDelete(book)}><AppIcon name="trash" size={16} /> Xoá sách</button>
         </div>
       </section>
+
+      {children}
     </div>
   );
 }

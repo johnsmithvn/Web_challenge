@@ -8,14 +8,22 @@ import { logger } from '../utils/logger';
  *
  * type: note | quote (older rows may still hold podcast / learn / idea / ai / entertainment — read as note).
  * topic_id: chủ đề, see useCollectionTopics. NULL = Chưa xếp.
+ * book_id: cuốn trong Tủ sách mà bài viết cho (ghi chép, trích dẫn). NULL = không thuộc cuốn nào.
  * status: unread | read | archived (DB values; the Knowledge UI saves read). archived = Thùng rác:
  * `items` never holds them, they live in `trash` until restored or deleted for good.
  *
  * Fetched items carry: _tags, _linkedTaskIds, _linkedTaskCount, _notes ({content}[]), _noteCount.
+ * `{ bookId }`: fetchItems chỉ tải bài của cuốn đó (mục Ghi chép ở trang sách); không có thì chỉ bài Knowledge (KB_ROWS).
  *
- * Used by: CollectPage, HomeDashboard (fetchStats), TaskDetailDrawer (fetchLinkOptions).
+ * Used by: CollectPage, HomeDashboard (fetchStats), TaskDetailDrawer (fetchLinkOptions),
+ * BookReader (addItem trích dẫn), BookNotes ({ bookId }).
  */
-export function useCollections() {
+
+// Bài Knowledge = không thuộc sách, hoặc trích dẫn lưu lúc đọc (Tiếp lửa). Ghi chép viết ở trang sách (book_id + note)
+// chỉ thuộc trang sách: Knowledge không tải, không đếm, không cho gắn task. Xoá sách → book_id NULL → về Knowledge.
+const KB_ROWS = 'book_id.is.null,type.eq.quote';
+
+export function useCollections({ bookId } = {}) {
   const { user, isAuthenticated } = useAuth();
   const enabled = isSupabaseEnabled && isAuthenticated && !!user;
 
@@ -31,10 +39,12 @@ export function useCollections() {
     if (!enabled) return;
     setIsLoading(true);
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('collections')
       .select('*, collection_tags(tags(id, name, color)), task_collections(task_id), collection_notes(content)')
-      .eq('user_id', user.id)
+      .eq('user_id', user.id);
+    query = bookId ? query.eq('book_id', bookId) : query.or(KB_ROWS);
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(500);
     if (error) {
@@ -58,7 +68,7 @@ export function useCollections() {
         .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)));
     }
     setIsLoading(false);
-  }, [enabled, user]);
+  }, [enabled, user, bookId]);
 
   // ── Add item ────────────────────────────────────────────────
   const addItem = useCallback(async (item) => {
@@ -76,6 +86,7 @@ export function useCollections() {
       content_format: item.content_format || 'markdown',
       source:         item.source  || null,
       status:         item.status  || 'unread',
+      ...(item.book_id ? { book_id: item.book_id } : {}),
     };
 
     try {
@@ -176,10 +187,11 @@ export function useCollections() {
   const moveToTrash = useCallback(list => setTrashed(list, true), [setTrashed]);
   const restoreFromTrash = useCallback(list => setTrashed(list, false), [setTrashed]);
 
-  // Xoá vĩnh viễn (chỉ từ thùng rác) — ghi chú, thẻ, liên kết task đi theo FK cascade
+  // Xoá vĩnh viễn (từ thùng rác, hoặc ghi chép ở trang sách) — ghi chú, thẻ, liên kết task đi theo FK cascade
   const deleteForever = useCallback(async (ids) => {
     if (!enabled || ids.length === 0) return false;
     const idSet = new Set(ids);
+    setItems(prev => prev.filter(i => !idSet.has(i.id)));
     setTrash(prev => prev.filter(i => !idSet.has(i.id)));
 
     const { error } = await supabase
@@ -214,6 +226,7 @@ export function useCollections() {
       .from('collections')
       .select('id, title, type, url, topic_id, word_count, updated_at')
       .eq('user_id', user.id)
+      .or(KB_ROWS)
       .neq('status', 'archived')
       .order('updated_at', { ascending: false })
       .limit(500);
@@ -232,9 +245,9 @@ export function useCollections() {
     try {
       const [all, recent] = await Promise.all([
         supabase.from('collections').select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id).neq('status', 'archived'),
+          .eq('user_id', user.id).or(KB_ROWS).neq('status', 'archived'),
         supabase.from('collections').select('created_at')
-          .eq('user_id', user.id).neq('status', 'archived')
+          .eq('user_id', user.id).or(KB_ROWS).neq('status', 'archived')
           .gte('created_at', `${sinceDate}T00:00:00`).limit(1000),
       ]);
       if (all.error || recent.error) throw all.error || recent.error;

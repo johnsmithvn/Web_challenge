@@ -188,7 +188,7 @@ function readSelection() {
 const MODES = [['flip', 'Lật trang'], ['scroll', 'Cuộn dọc']];
 const THEMES = [['auto', 'Tự động'], ['paper', 'Giấy'], ['sepia', 'Sepia'], ['night', 'Đêm']];
 
-export default function BookReader({ book, start, prefs, setPrefs, getToc, loadChapter, onSave, onClose }) {
+export default function BookReader({ book, start, prefs, setPrefs, getToc, loadChapter, onSave, onClose, onWrapUp }) {
   const { theme: appTheme, reduceMotion } = useTheme();
   const { showToast } = useToast();
   const { addItem } = useCollections();
@@ -415,24 +415,24 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
     setScrub(null);
     jump(scrubAt.chapter, scrubAt.ratio);
   };
+  const atEnd = !!cur && pos.c === toc.length - 1 && pos.seen >= 0.999; // hết sách: thanh dưới hiện "Viết đúc kết"
   let status = '';
   if (cur) {
     const a = (pos.page ?? 0) + 1;
     const b = pos.pages ? Math.min(pos.page + pos.per, pos.pages) : a;
     const where = pos.pages ? `Trang ${a}${b > a ? `–${b}` : ''} / ${pos.pages}` : `${Math.round(pos.seen * 100)}% chương`;
     const left = minutesFor(cur.word_count * (1 - pos.seen));
-    const rest = pos.c === toc.length - 1 && pos.seen >= 0.999 ? 'hết sách'
-      : left < 1 ? 'sắp hết chương' : `còn khoảng ${formatMinutes(left)} hết chương`;
-    status = `${where} · ${rest}`;
+    status = `${where} · ${left < 1 ? 'sắp hết chương' : `còn khoảng ${formatMinutes(left)} hết chương`}`;
   }
 
-  // Lưu thành lời nhắc ở Knowledge → Tiếp lửa (bài Trích dẫn), cùng đường tạo bài với /collect.
+  // Lưu thành lời nhắc ở Knowledge → Tiếp lửa (bài Trích dẫn), cùng đường tạo bài với /collect;
+  // book_id: hiện cả ở mục Ghi chép của trang sách.
   const saveQuote = async () => {
     const { title, body } = bookQuote(quote.text, book, cur?.title);
     const bodyText = markdownToPlainText(body);
     setSavingQuote(true);
     const saved = await addItem({
-      type: 'quote', title, body, body_text: bodyText, word_count: bodyText.split(' ').length, status: 'read',
+      type: 'quote', book_id: book.id, title, body, body_text: bodyText, word_count: bodyText.split(' ').length, status: 'read',
     });
     setSavingQuote(false);
     if (!saved) { showToast('Chưa lưu được trích dẫn. Thử lại.', { icon: 'warning' }); return; }
@@ -493,7 +493,9 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
           />
           <div className="bk-rbar__label">
             <span className="bk-rbar__chap">{scrubAt ? toc[scrubAt.chapter].title || 'Mở đầu' : cur.title || 'Mở đầu'}</span>
-            <span>{scrubAt ? `${Math.round(scrub / 10)}%` : status}</span>
+            {atEnd && !scrubAt ? (
+              <button type="button" className="bk-rbar__wrap" onClick={onWrapUp}><AppIcon name="pencil" size={14} /> Hết sách · Viết đúc kết</button>
+            ) : <span>{scrubAt ? `${Math.round(scrub / 10)}%` : status}</span>}
           </div>
         </footer>
       ) : null}

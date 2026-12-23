@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.44.0 · **Updated:** 2026-12-23
+**Version:** v6.46.0 · **Updated:** 2026-12-23
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -265,23 +265,32 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 ## 4b. Tủ sách (`/books`)
 
 **Files:** `src/pages/BooksPage.jsx`, `src/components/books/*`, `src/hooks/useBooks.js`, `src/hooks/useBookPrefs.js`,
-`src/utils/bookUtils.js`, `src/styles/books.css`
+`src/hooks/useCollections.js` (Ghi chép, Lưu trích dẫn), `src/utils/bookUtils.js`, `src/styles/books.css`
 
 Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dưới Knowledge; điện thoại nằm trong menu **Thêm**.
 
 - **Thêm sách:** chọn / kéo thả nhiều file `.md`, mỗi file một cuốn (định dạng ghi ở đầu `bookUtils.js`: front matter
   tên, tác giả, người dịch, NXB, giới thiệu, bìa data URL, link bản gốc; `#` / `##` = mục lục, đề từ, thơ, hình kèm chú
-  thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có được bỏ chọn sẵn. File do công cụ tách
+  thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có thì **cập nhật** tên, tác giả, giới
+  thiệu, bìa (nội dung, chỗ đang đọc, ghi chép, link bản gốc giữ nguyên); cuốn đó đang chỉ có bìa thì **nạp thêm nội
+  dung** (nhãn "Nạp nội dung"); file trùng một file khác trong cùng lượt được bỏ chọn sẵn. File do công cụ tách
   sách trên máy tạo từ PDF: `npm run book:extract -- "<thư mục PDF>"` ghi ra `<thư mục>/da-tach/`, sửa tên / tác giả /
   bỏ qua cuốn trùng / gắn ảnh bìa (`"cover": "<file ảnh>"`, cho PDF không có trang bìa) trong `da-tach/books-meta.json`. Font bảng mã ghép AVn… được đổi sang Unicode; sách scan có lớp chữ
-  OCR còn tốt thì dùng lớp chữ đó. Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI chỉ có bìa,
-  đọc bằng link Google Drive.
+  OCR còn tốt thì dùng lớp chữ đó. Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI: công cụ vẽ
+  từng trang rồi đọc chữ tiếng Việt (OCR chạy trên máy); ảnh chụp hai trang sách mở được tách đôi. Bản OCR mất hình /
+  bảng trong trang, chữ có thể sai dấu lác đác; tên chương in chữ trang trí đọc không rõ thành "Chương n" / "Phần n".
 - **Thư viện:** khối **Đang đọc** (cuốn mở gần nhất, tiến độ, thời gian còn lại, **Đọc tiếp**, thêm 3 cuốn cũng đang
   đọc) và các kệ tự chia **Đang đọc dở / Chưa đọc / Đã đọc**. Xem dạng **Kệ** (bìa đứng trên tấm ván) hoặc **Danh sách**,
   xếp theo Đọc gần đây / Mới thêm / Tên, một ô tìm theo tên, tác giả, người dịch (không phân biệt dấu).
-- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; Giới thiệu;
-  **Mục lục** theo Phần → Chương, đánh dấu chương đã đọc / đang đọc, bấm để mở đúng chương. Nút Đọc tiếp / Bắt đầu
-  đọc / Đọc lại, Đọc từ đầu, Bản gốc. Quản lý: link bản gốc (Google Drive), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận).
+- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; Giới thiệu
+  (Markdown: bài review / tóm tắt); **Mục lục** theo Phần → Chương, đánh dấu chương đã đọc / đang đọc, bấm để mở đúng
+  chương. Nút Đọc tiếp / Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc. Quản lý: link bản gốc (Google Drive), Đánh dấu đã
+  đọc, Xoá sách (hỏi xác nhận). Cuối trang: Ghi chép.
+- **Ghi chép** (cuối trang sách): ô viết (Markdown) + các mục mới nhất trên cùng, mỗi mục có ngày, sửa / xoá (xoá = hỏi
+  lại rồi xoá hẳn). Ghi chú chỉ hiện ở trang sách, Knowledge không thấy; xoá sách thì ghi chú vẫn giữ, chuyển sang
+  Knowledge (Chưa xếp, tiêu đề "Ghi chép · <tên sách>"). Trích dẫn lưu trong trình đọc cũng hiện ở đây và vẫn là lời nhắc
+  ở Knowledge → Tiếp lửa (ở đây chỉ xoá = bỏ vào Thùng rác của Knowledge, sửa ở Knowledge). **Viết đúc kết** điền khung Một
+  câu tóm cả cuốn / Ý chính / Điều mình áp dụng / Câu đáng nhớ khi ô đang trống; sách đã đọc xong thì ô viết gợi ý đúc kết.
 - **Trình đọc** (`/books/:bookId/read`, toàn màn): hai kiểu đọc đổi trong **Cài đặt đọc**:
   - **Lật trang:** máy tính ngang mở hai trang, điện thoại một trang; tờ giấy lật quanh gáy theo tay khi vuốt / kéo,
     hoặc tự lật khi bấm mép trang, phím ← → / Space / PageUp / PageDown, cuộn chuột. Chuột trên chữ là để bôi đen (kéo,
@@ -290,15 +299,18 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
   - **Cuộn dọc:** mỗi lần một chương như đọc trên web, cuối chương có Chương trước / Chương sau.
   - Nền Tự động (theo giao diện app) / Giấy / Sepia / Đêm, 8 cỡ chữ. Chạm giữa trang ẩn / hiện thanh trên dưới; thanh
     dưới kéo được để nhảy tới bất kỳ đâu trong cuốn. Hình bấm để xem to, số chú thích bấm để đọc chú thích.
-  - Tự nhớ chỗ đang đọc (đổi kiểu đọc hay cỡ chữ vẫn giữ chỗ); đọc tới trang cuối cuốn tự chuyển sang kệ Đã đọc.
+  - Tự nhớ chỗ đang đọc (đổi kiểu đọc hay cỡ chữ vẫn giữ chỗ); đọc tới trang cuối cuốn tự chuyển sang kệ Đã đọc, thanh
+    dưới hiện **Hết sách · Viết đúc kết** (đóng sách, mở khung đúc kết ở mục Ghi chép).
   - **Lưu trích dẫn** (cả hai kiểu đọc): bôi đen một đoạn (chuột kéo trên chữ; điện thoại nhấn giữ rồi kéo hai đầu chọn,
     qua gáy hai trang cũng được) → nút **Lưu trích dẫn** hiện dưới đoạn chọn → thành lời nhắc ở Knowledge → **Tiếp
     lửa**: câu chính là đoạn đã chọn (gộp một dòng, bỏ số chú thích, hình), thân bài ghi nguồn "— *Tên sách* · tác giả ·
-    chương". Đang có đoạn chọn thì chạm vào trang chỉ bỏ chọn; lật trang hoặc `Esc` cũng bỏ chọn.
-  - **Bản gốc:** sách có link Google Drive mở file gốc ngay trong trình đọc (sách scan chỉ có cách này).
+    chương". Đang có đoạn chọn thì chạm vào trang chỉ bỏ chọn; lật trang hoặc `Esc` cũng bỏ chọn. Trích dẫn cũng hiện ở
+    mục Ghi chép của trang sách.
+  - **Bản gốc:** sách có link Google Drive mở file gốc ngay trong trình đọc (sách scan: xem hình, bảng mà bản OCR bỏ).
 - Nhấn giữ icon app đã cài → **Đọc tiếp** mở thẳng cuốn đọc gần nhất (`/books?continue=1`).
 
-**Data:** `books`, `book_chapters` (mục lục và từng chương chỉ tải khi đọc); Lưu trích dẫn ghi `collections` (`type = 'quote'`).
+**Data:** `books`, `book_chapters` (mục lục và từng chương chỉ tải khi đọc); Ghi chép và Lưu trích dẫn ghi `collections`
+(`type` note / quote, `book_id` = cuốn sách).
 **Local:** `vl_books` (kiểu xem, cách xếp, kiểu đọc, nền, cỡ chữ).
 
 ## 5. Tags và Cài đặt (`/settings`)

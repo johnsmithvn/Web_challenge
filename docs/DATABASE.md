@@ -1,6 +1,6 @@
 # DATABASE.md — Life Hub
 
-**Target:** Supabase PostgreSQL · **Version:** v6.43.0 · **Updated:** 2026-12-23
+**Target:** Supabase PostgreSQL · **Version:** v6.45.0 · **Updated:** 2026-12-23
 
 Runbook cài đặt duy nhất nằm trong [`README.md`](../README.md). File này mô tả trạng thái schema cuối,
 không thay thế SQL thật.
@@ -34,7 +34,7 @@ auth.users
 ├─ places ── place_sources ··→ collections        (··→ = tham chiếu chéo module, SET NULL)
 │     │  └─ place_visits ··→ finance_transactions
 │     └─ ··→ user_tasks (plan_task_id)
-├─ books ── book_chapters
+├─ books ── book_chapters         (collections.book_id ··→ books)
 └─ body_*
    ├─ body_custom_exercises
    ├─ body_routines ── body_routine_items
@@ -58,7 +58,7 @@ auth.users
 | `focus_sessions` | Lịch sử Pomodoro | own-row RLS |
 | `xp_logs` | Event XP | amount giới hạn; app có thể xóa event khi bỏ hoàn thành Task |
 | `user_tasks` | Task cá nhân | priority, recurrence JSON, recurrence parent, completion/timestamps. Thời gian (v6.21.0) = 2 mốc tuỳ chọn: Hạn `due_date` (NULL = task không ngày) + `due_time` (NULL = không giờ) và Bắt đầu `start_date` + `start_time`; CHECK có giờ thì phải có ngày, Bắt đầu không sau Hạn. `started_at` = lúc bắt đầu làm thật (app ghi khi sang Doing lần đầu). `end_time` (v6.17.0) đã xoá ở v6.21.0. `parent_task_id` (v6.19.0) ≠ NULL = **subtask** — chỉ hiện bên trong task cha, app loại khỏi mọi danh sách/lịch; FK composite `(parent_task_id, user_id) → (id, user_id)` (cần UNIQUE `user_tasks_id_user_key`) ép cùng chủ, `ON DELETE CASCADE` (v6.20.0); CHECK không tự trỏ; 1 cấp do app quản lý. `sort_order` (v6.20.0) = thứ tự kéo thả subtask, NULL xếp sau theo `created_at`. `subtasks` JSONB (v6.18.0) **không còn dùng** từ v6.20.0 (checklist cũ) — giữ cột, chưa xoá |
-| `collections` | Bài Knowledge (Inbox cũ đã chuyển sang Tasks) | type/status được CHECK (app chỉ ghi `type` note/quote, `status` read); `topic_id` (v6.32.0) FK hai cột `(user_id, topic_id) → collection_topics (user_id, id) ON DELETE SET NULL (topic_id)`; updated-at trigger |
+| `collections` | Bài Knowledge (Inbox cũ đã chuyển sang Tasks) | type/status được CHECK (app chỉ ghi `type` note/quote, `status` read); `topic_id` (v6.32.0) FK hai cột `(user_id, topic_id) → collection_topics (user_id, id) ON DELETE SET NULL (topic_id)`; `book_id` (v6.45.0, ghi chép / trích dẫn của Tủ sách; ghi chép = `book_id` + `note` chỉ hiện ở trang sách, Knowledge lọc bỏ ở `useCollections.js:KB_ROWS`) FK hai cột `(book_id, user_id) → books (id, user_id) ON DELETE SET NULL (book_id)`, partial index; updated-at trigger |
 | `snippets` | Sổ lệnh Knowledge (v6.36.0): lệnh / code theo việc cần làm | own-row RLS 4 policy; grant chỉ `authenticated`; `group_name`, `tool` là chữ tự do (không bảng nhóm); `copy_count` xếp mục Hay dùng; CHECK độ dài từng cột |
 | `collection_topics` | Chủ đề Knowledge (v6.32.0) | own-row RLS; tên duy nhất theo user (không phân biệt hoa thường); trigger tối đa 8 chủ đề/user; `UNIQUE (user_id, id)` làm đích FK |
 | `task_collections` | Task ↔ Knowledge M:N | FK hai phía, cascade, RLS hai phía |
@@ -249,7 +249,7 @@ không tạo channel/subscription. UI đồng bộ bằng fetch và optimistic s
 
 ### Local
 
-`supabase db reset --local` replay toàn bộ 41 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261222000000_books_v6_43_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
+`supabase db reset --local` replay toàn bộ 42 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261223000000_book_notes_v6_45_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
 
 Từ v5.0.0–v6.15.0 (18 file đầu):
 
@@ -309,6 +309,8 @@ Snapshot đã tồn tại là bất biến. Schema change mới phải dùng mig
     kỳ thẻ đang mở (nút "Trả sớm dư nợ"). Chỉ thay thân hàm, idempotent.
 30. `supabase/migrations/20261202000000_finance_work_category_v6_41_0.sql` — thêm nhóm chi `work` (Công việc)
 31. `supabase/migrations/20261222000000_books_v6_43_0.sql` — Tủ sách (`books`, `book_chapters`)
+32. `supabase/migrations/20261223000000_book_notes_v6_45_0.sql` — `collections.book_id` (mục Ghi chép ở trang sách,
+    trích dẫn từ trình đọc). Chạy sau bước 31.
 
 Dọn dẹp bảng cũ (tùy chọn):
 - `data/drop_incubator_tables.sql` (gỡ bỏ các bảng `intention_*` của phân hệ Ươm mầm đã ngưng phát triển).

@@ -129,6 +129,10 @@ export function parseBook(raw = '', fileName = '') {
 /** Khoá so trùng: tên + tác giả, bỏ dấu. */
 export const bookKey = (title = '', author = '') => `${normalizeVi(title).trim()}|${normalizeVi(author).trim()}`;
 
+/** Thêm lại file của cuốn đã có = sửa thông tin + bìa theo file (chương, chỗ đang đọc, ghi chép giữ nguyên).
+ *  File không có link bản gốc thì giữ link đang gắn ở trang sách. */
+export const bookUpdatePatch = ({ source_url, ...info }) => (source_url ? { ...info, source_url } : info);
+
 /* ── Kệ, tìm, xếp ─────────────────────────────────────────── */
 /** 'done' (Đã đọc) | 'reading' (Đang đọc) | 'unread' (Chưa đọc) — suy ra, không có cột trạng thái. */
 export const shelfOf = book => (book.finished_at ? 'done' : book.last_read_at ? 'reading' : 'unread');
