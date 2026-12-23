@@ -21,6 +21,7 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
   const [link, setLink] = useState(book?.source_url || '');
   const [linkError, setLinkError] = useState('');
   const [reviewError, setReviewError] = useState('');
+  const [reviewDrag, setReviewDrag] = useState(false);
   const reviewFile = useRef(null);
 
   const bookId = book?.id;
@@ -61,16 +62,20 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
     else { setLink(url || ''); showToast(url ? 'Đã lưu link bản gốc.' : 'Đã bỏ link bản gốc.'); }
   };
 
-  const importReview = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // chọn lại đúng file đó (đã sửa) vẫn nhập được
+  const handleReviewFile = async (file) => {
     if (!file) return;
+    if (!/\.(md|markdown)$/i.test(file.name)) { setReviewError('Chỉ nhận file .md hoặc .markdown.'); return; }
     const r = parseReview(await file.text());
     setReviewError(r.error || '');
     if (r.error) return;
     const { error } = await onUpdate(book.id, r);
     if (error) setReviewError(error);
     else showToast(r.review_audio ? 'Đã lưu review kèm audio.' : 'Đã lưu review.');
+  };
+  const importReview = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // chọn lại đúng file đó (đã sửa) vẫn nhập được
+    handleReviewFile(file);
   };
 
   const removeReview = async () => {
@@ -175,8 +180,13 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
             </div>
             {linkError ? <p className="bk-err">{linkError}</p> : <p className="bk-hint">Sách scan hoặc muốn xem trang gốc: tải PDF lên Google Drive rồi dán link vào đây.</p>}
           </form>
-          <div className="bk-link">
-            <label htmlFor="bk-review-file">Review đầu trang (file .md)</label>
+          <div
+            className={`bk-link${reviewDrag ? ' is-drag' : ''}`}
+            onDragOver={e => { e.preventDefault(); setReviewDrag(true); }}
+            onDragLeave={() => setReviewDrag(false)}
+            onDrop={e => { e.preventDefault(); setReviewDrag(false); handleReviewFile(e.dataTransfer?.files?.[0]); }}
+          >
+            <label htmlFor="bk-review-file">Review đầu trang (file .md) — kéo thả hoặc bấm nút</label>
             <div className="bk-link__row">
               <button type="button" className="bk-btn" onClick={() => reviewFile.current?.click()}>
                 <AppIcon name="upload" size={16} /> {book.review ? 'Thay review' : 'Nhập review'}

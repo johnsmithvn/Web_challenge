@@ -48,6 +48,8 @@ const LABEL_ONLY = /^(chương|chapter|phần|part|quyển|tập|hồi|book)\s+(
 const PART_RE = /^(phần|part|quyển|book)\b/iu;
 const FRONT_RE = /^(lời (nói đầu|giới thiệu|tựa|mở đầu|cảm ơn|tác giả|bạt|kết|người dịch|dẫn)|giới thiệu|mở đầu|tựa|kết luận|phần kết|phụ lục|đề tặng|về tác giả|tiểu tự|preface|foreword|introduction|prologue|epilogue|afterword|acknowledg|appendix|conclusion)/iu;
 const SKIP_TITLE = /^(thông tin (ebook|sách)|mục lục|table of contents|contents)$/iu;
+// tên mục trên trang thông tin sách ("Tác giả: …"), so sau normalizeVi; hội thoại "Anh: …" / "Tôi: …" không tính
+const INFO_KEY = /^(ten (sach|ebook|goc|truyen)|nguyen tac|tac gia|(nguoi |bien )?dich( gia| thuat)?|hieu dinh|bien tap|trinh bay|(ve )?bia|minh hoa|chiu trach nhiem.*|(nha |nam |ngay )?xuat ban|nxb|(cong ty |nha |nam |ngay )?phat hanh|tai ban.*|the loai|hinh thuc|so trang|kho( sach)?|kich thuoc|trong luong.*|gia( bia)?|isbn|nguon( truyen)?|sua (chinh ta|ban in)|soat loi|chup pic|danh may|.*e-?book.*|website|e-?mail|fanpage|dia chi|dt|dien thoai|fax|https?|author|translator|publisher)$/;
 const JUNK_TITLE = /^(img|dsc|scan|binder|page|untitled)[\W_]*\d*|_\d+$|\.(pdf|jpe?g|png|tiff?)$|^\d{6,}|_compress/iu;
 const PAGE_NO = /^[\s\-–—|•·.[\]()]*(?:trang|page|tr\.)?\s*(\d{1,4}|[ivxlcdm]{1,7})(\s*(\/|of|trên)\s*\d{1,4})?[\s\-–—|•·.[\]()]*$/iu;
 const CREDIT = /(^(dịch giả|người dịch|biên dịch)\s*:|e-?book|ghé thăm|mời (các )?bạn|chào mừng (các )?bạn|tải (sách|ebook|miễn phí)|download|sưu tầm|nguồn truyện|tạo ebook|thư viện (sách|ebook|online))/iu;
@@ -311,11 +313,11 @@ async function readPage(doc, n, ctx) {
     const str = cleanStr(it.str || '');
     if (!str.trim()) continue;
     const m = mul(vp.transform, it.transform);
-    const size = Math.hypot(m[2], m[3]);
-    if (size < 2 || m[0] <= 0 || Math.abs(m[1]) > 0.15 * m[0] || Math.abs(m[2]) > 0.15 * Math.abs(m[3])) continue; // chữ xoay, lật
+    const size = Math.abs(m[3]);
+    if (size < 2 || m[0] <= 0 || Math.abs(m[1]) > 0.15 * m[0]) continue; // chữ xoay, lật (chỉ xô ngang = chữ nghiêng giả: giữ)
     if (m[4] > W || m[5] < 0 || m[5] > H + size) continue;
     const f = fontOf(page, it.fontName, ctx.fonts);
-    spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i });
+    spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i || Math.abs(m[2]) > 0.1 * size });
   }
   const lines = linesOf(spans, ctx.ocrText);
 
@@ -486,7 +488,8 @@ function stripRunning(pages, M, titles, names, ocr) {
 function footnotes(p, M, ctx) {
   let k = p.lines.length;
   while (k > 0 && p.lines[k - 1].size <= M.B * 0.88 && p.lines[k - 1].size >= M.B * 0.45) k--;
-  if (k === p.lines.length || k === 0 || p.lines[k].y - p.lines[k - 1].y < M.S * 1.1) return;
+  // khối chữ nhỏ dài hơn phần trên: trang "Chú thích" cuối sách / cuối chương, không phải chú thích chân trang
+  if (k === p.lines.length || p.lines.length - k > k || p.lines[k].y - p.lines[k - 1].y < M.S * 1.1) return;
   const markOf = l => {
     if (l.runs[0]?.sup) return l.runs[0].text.replace(/[^\d*†‡]/g, '');
     const m = l.text.match(/^(?:\((\d{1,3})\)|\[(\d{1,3})\]|(\d{1,3})(?=[\s.)]|\p{Lu})|([*†‡]{1,3}))/u);
@@ -548,7 +551,10 @@ async function outlineMarks(doc, pages) {
   let items = (await doc.getOutline().catch(() => null)) || [];
   while (items.length === 1 && items[0].items?.length) items = items[0].items; // một gốc (tên sách, "Mục lục") → các con
   const flat = [];
-  const walk = (list, depth) => { for (const o of list) { flat.push({ o, depth }); if (depth < 3 && o.items?.length) walk(o.items, depth + 1); } };
+  const walk = (list, depth) => { for (const o of list) {
+    if (/^\s*\[\d{1,3}\]\s*$/.test(o.title || '')) continue; // dấu chú thích "[8]" cũng có mục trong mục lục PDF
+    flat.push({ o, depth }); if (depth < 3 && o.items?.length) walk(o.items, depth + 1);
+  } };
   walk(items, 1);
   if (flat.length < 3 || flat.filter(f => JUNK_TITLE.test(f.o.title || '')).length > flat.length * 0.4) return null;
   for (const f of flat) Object.assign(f, await destPos(doc, f.o.dest, pages) || { page: null });
@@ -874,9 +880,11 @@ async function chapterMd(ch, M, ctx) {
 /** Trang "thông tin ebook" (Tên sách: …, Tác giả: …, Giá bìa: …): không phải nội dung; phần Giới thiệu trên đó = lời giới thiệu sách. */
 function infoPage(ch, M) {
   const lines = ch.els.filter(e => e.t === 'line');
-  const kv = lines.filter(l => l.text.length < 120 && /^[\p{L}\p{N} ()/.'-]{2,40}\s*:\s*\S/u.test(l.text));
-  if (kv.length < 4 || kv.length < lines.length * 0.25) return null;
   const at = lines.findIndex(l => /^giới thiệu( sách| nội dung)?\s*:?\s*$/iu.test(l.text));
+  const head = at >= 0 ? lines.slice(0, at) : lines; // lời giới thiệu sách phía sau không tính vào tỉ lệ
+  const kv = head.filter(l => l.text.length < 120 && /^[\p{L}\p{N} ()/.'-]{2,40}\s*:\s*\S/u.test(l.text)
+    && INFO_KEY.test(normalizeVi(l.text.split(':')[0]).trim().replace(/\s+/g, ' ')));
+  if (kv.length < 4 || kv.length < head.length * 0.25) return null;
   let desc = '';
   if (at >= 0) lines.slice(at + 1).forEach((l, i, arr) => { desc += (i && newPara(arr[i - 1], l, M) ? '\n\n' : i ? ' ' : '') + l.text; });
   return { description: desc.length > 1500 ? desc.slice(0, desc.lastIndexOf('.', 1500) + 1 || 1500) : desc };
@@ -1039,7 +1047,24 @@ async function extractBook(file, over) {
       const x = chapters[i], y = chapters[i + 1];
       if (!x.part && !x.front && y.part && words(x) < 25) { [x.els, y.els] = [y.els, x.els]; x.level = 2; [chapters[i], chapters[i + 1]] = [y, x]; }
     }
+    // "Mục lục" trong mục lục PDF mà lời giới thiệu / lời tựa ngay sau không có mục riêng: tách ở dòng tên mục đứng đầu trang, không thì mất theo
+    for (let i = 0; i < chapters.length; i++) {
+      const ch = chapters[i];
+      if (!SKIP_TITLE.test(ch.title) && !ch.split) continue;
+      const j = ch.els.findIndex((e, k) => k > 0 && (e.t === 'sub' ? FRONT_RE.test(e.title)
+        : e.t === 'line' && ch.els[k - 1].page !== e.page && e.text.length <= 40 && FRONT_RE.test(e.text) && headingish(e, M)));
+      if (j < 0) continue;
+      const e = ch.els[j];
+      chapters.splice(i + 1, 0, { level: ch.level, title: e.t === 'sub' ? e.title : tidyTitle(e.text), els: ch.els.slice(j + 1), split: true });
+      ch.els = ch.els.slice(0, j);
+    }
+    // mục lục in sẵn không có số trang (ebook): các dòng chỉ lặp lại tên mục của chính cuốn sách
+    const tk = t => normalizeVi(t).replace(/^[\s\d.:)-]+/, '').replace(/[^a-z0-9]+/g, '');
+    const names = [...new Set(chapters.flatMap(c => [c.title, ...c.els.filter(e => e.t === 'sub').map(e => e.title)]).map(tk))].filter(k => k.length >= 6);
+    const tocLine = l => { const k = tk(l.text); return k.length >= 4 && names.some(n => k.includes(n) || n.includes(k)); };
     for (const ch of chapters.slice(0, 4)) {
+      const ls = ch.els.filter(e => e.t === 'line');
+      if (ls.length >= 4 && ls.filter(tocLine).length >= ls.length * 0.6) { ch.info = true; continue; }
       const inf = infoPage(ch, M);
       if (!inf) continue;
       ch.info = true;

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.49.1 — 2026-12-23
+
+### Changed
+- **Tủ sách — Nhập review hỗ trợ kéo thả:** khối "Review đầu trang (file .md)" trong Quản lý giờ nhận file kéo thả
+  (ngoài bấm nút như trước), viền nét đứt sáng lên khi kéo file vào. Dùng chung `bookUtils.parseReview`, không đổi
+  luật kiểm file hay database.
+
 ## v6.49.0 — 2026-12-23
 
 ### Fixed
