@@ -689,7 +689,7 @@ function buildBlocks(els, M) {
     if (e.t !== 'line') { flush(); blocks.push(e); continue; }
     const t = e.text.trim();
     if (SCENE.test(t)) { flush(); blocks.push({ t: 'scene' }); continue; }
-    if (e.size >= M.B * 1.18) {
+    if (e.size >= M.B * 1.18 && /\p{L}/u.test(t)) { // dòng không có chữ (dấu chú thích "[6]" in to) không phải tiêu đề
       const last = cur?.lines[cur.lines.length - 1];
       if (cur?.t === 'heading' && last.page === e.page && e.y - last.y <= e.size * 1.9 && Math.abs(e.size - last.size) <= e.size * 0.15) { cur.lines.push(e); continue; }
       flush(); cur = { t: 'heading', lines: [e] }; continue;
@@ -703,7 +703,7 @@ function buildBlocks(els, M) {
   for (const b of blocks) {
     if (b.t !== 'para' || b.lines.length > 2) continue;
     const text = b.lines.map(l => l.text).join(' ');
-    if (b.lines.every(l => l.b >= 0.9) && text.length <= 120 && !/[.,;]$/.test(text)) b.t = 'heading';
+    if (b.lines.every(l => l.b >= 0.9) && text.length <= 120 && !/[.,;]$/.test(text) && /\p{L}/u.test(text)) b.t = 'heading';
   }
   return blocks;
 }
@@ -1060,8 +1060,14 @@ async function extractBook(file, over) {
     }
     // mục lục in sẵn không có số trang (ebook): các dòng chỉ lặp lại tên mục của chính cuốn sách
     const tk = t => normalizeVi(t).replace(/^[\s\d.:)-]+/, '').replace(/[^a-z0-9]+/g, '');
-    const names = [...new Set(chapters.flatMap(c => [c.title, ...c.els.filter(e => e.t === 'sub').map(e => e.title)]).map(tk))].filter(k => k.length >= 6);
-    const tocLine = l => { const k = tk(l.text); return k.length >= 4 && names.some(n => k.includes(n) || n.includes(k)); };
+    const names = [...new Set(chapters.flatMap(c => [c.title, ...c.els.filter(e => e.t === 'sub').map(e => e.title)]).map(tk))]
+      .filter(k => k.length >= 4).sort((x, y) => y.length - x.length);
+    const tocLine = l => { // dòng chỉ gồm tên mục (vài tên một dòng), hoặc là khúc của một tên mục dài xuống dòng
+      const k = tk(l.text);
+      if (k.length < 4) return false;
+      if (names.some(n => n.includes(k))) return true;
+      return names.reduce((r, n) => r.split(n).join(''), k).replace(/\d+/g, '').length <= k.length * 0.2;
+    };
     for (const ch of chapters.slice(0, 4)) {
       const ls = ch.els.filter(e => e.t === 'line');
       if (ls.length >= 4 && ls.filter(tocLine).length >= ls.length * 0.6) { ch.info = true; continue; }

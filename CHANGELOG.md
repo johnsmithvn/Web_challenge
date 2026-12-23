@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## v6.49.2 — 2026-12-23
+
+### Fixed
+- **Tủ sách — công cụ tách sách bỏ sót chữ** (`npm run book:extract`, chạy trên máy; sách đã tách phải nhập lại):
+  - Chữ nghiêng "giả" (PDF xô lệch chữ thường thay cho font nghiêng) bị coi là chữ xoay nên bị bỏ: giờ giữ và in
+    nghiêng. Đời ngắn đừng ngủ dài lấy lại các danh sách, đoạn trích; Trí tuệ Do Thái hết mất chữ có dấu trong đoạn
+    nghiêng (hết chữ vỡ kiểu "t ắc"); Vô cùng tàn nhẫn, vô cùng yêu thương lấy lại các đoạn trích.
+  - Hội thoại "Anh: …" / "Tôi: …" ở đầu sách bị tưởng là trang thông tin sách ("Tác giả: …") và bỏ cả mục
+    (Thiên tài bên trái, kẻ điên bên phải mất mục "Vấn đề nhân vật"): trang thông tin giờ chỉ tính tên mục thật
+    (Tác giả, Người dịch, Nhà xuất bản…), tỉ lệ tính trên phần trước "Giới thiệu". Mục lục in sẵn không có số trang
+    (các dòng chỉ lặp tên mục của sách) bỏ bằng quy tắc riêng.
+  - Trang "Chú thích" cuối sách bị coi là chú thích chân trang rồi mất (Nếu biết trăm năm là hữu hạn): giờ giữ.
+  - Lời giới thiệu, lời tựa nằm dưới "Mục lục" trong mục lục PDF bị bỏ cùng mục lục (Nuôi con không phải là cuộc
+    chiến): giờ tách thành mục riêng.
+  - Dấu chú thích "[8]" (có mục trong mục lục PDF, hoặc in to cuối bài) không còn thành tiêu đề.
+
 ## v6.49.1 — 2026-12-23
 
 ### Changed
