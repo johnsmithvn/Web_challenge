@@ -115,7 +115,7 @@ export default function BookFlipView({
     const n = pagesOf(to.c);
     if (to.p === -1 || n == null) setView({ c: to.c, p: null, ratio: to.p === -1 ? 1 : 0, key: layoutKey });
     else setView({ c: to.c, p: to.p, ratio: to.p / n, key: layoutKey });
-  }, [pagesOf, layoutKey]);
+  }, [pagesOf, layoutKey, setView]);
 
   const settle = useCallback(() => {
     const f = flipRef.current;
@@ -228,6 +228,12 @@ export default function BookFlipView({
     if (Math.abs(w.acc) >= 50) { turn(w.acc > 0 ? 1 : -1); w.acc = 0; w.until = now + 420; }
   };
 
+  // Trang mở chương nằm trong một Phần: dòng đầu trang in tên Phần (như sách in).
+  const partOf = (c) => {
+    if (toc[c]?.level !== 2) return '';
+    for (let i = c - 1; i >= 0; i--) if (toc[i].level === 1) return toc[i].title;
+    return '';
+  };
   // Trang ở vị trí (chương c, trang pg); ngoài sách / quá cuối chương là trang trắng.
   const pageAt = (side, c, pg) => {
     const doc = docs[c];
@@ -236,7 +242,7 @@ export default function BookFlipView({
     if (doc?.error) return { side, state: 'error', onRetry: () => retry(c) };
     if (!doc?.html || n == null) return { side, state: 'loading' };
     if (pg < 0 || pg >= n) return { side };
-    return { side, html: doc.html, page: pg, lang, num: pg + 1, head: pg > 0 ? (side === 'left' ? bookTitle : toc[c].title) : '' };
+    return { side, html: doc.html, page: pg, lang, num: pg + 1, head: pg > 0 ? (side === 'left' ? bookTitle : toc[c].title) : partOf(c) };
   };
 
   let base = null;

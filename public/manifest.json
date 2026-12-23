@@ -37,6 +37,11 @@
       "name": "Ghi khoản chi",
       "url": "/finance/add",
       "icons": [{ "src": "/pwa-192x192.png", "type": "image/png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Đọc tiếp",
+      "url": "/books?continue=1",
+      "icons": [{ "src": "/pwa-192x192.png", "type": "image/png", "sizes": "192x192" }]
     }
   ],
   "share_target": {

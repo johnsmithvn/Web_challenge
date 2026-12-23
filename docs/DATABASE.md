@@ -1,19 +1,20 @@
 # DATABASE.md — Life Hub
 
-**Target:** Supabase PostgreSQL · **Version:** v6.41.0 · **Updated:** 2026-12-02
+**Target:** Supabase PostgreSQL · **Version:** v6.43.0 · **Updated:** 2026-12-23
 
 Runbook cài đặt duy nhất nằm trong [`README.md`](../README.md). File này mô tả trạng thái schema cuối,
 không thay thế SQL thật.
 
 ## Trạng thái schema cuối
 
-Sau khi chạy đủ baseline và các migration domain, database có **42 bảng public đang hoạt động** *(chưa tính 2 bảng legacy `intentions`, `intention_logs` chỉ còn nếu chưa chạy `data/drop_incubator_tables.sql`)*:
+Sau khi chạy đủ baseline và các migration domain, database có **44 bảng public đang hoạt động** *(chưa tính 2 bảng legacy `intentions`, `intention_logs` chỉ còn nếu chưa chạy `data/drop_incubator_tables.sql`)*:
 
 - 12 bảng core
 - 10 bảng Finance (9 bảng chính + junction tag `finance_transaction_tags`; `finance_income_rules` & `finance_budgets` đã drop ở v6.22.0)
 - 2 bảng Vault
 - 12 bảng Body (Thể hình & Sức khỏe)
 - 6 bảng Chốn (3 ở v6.38.0, 3 Chuyến đi ở v6.39.0)
+- 2 bảng Tủ sách (v6.43.0)
 
 `data/schema_v4.24.0.sql` tự nó chỉ là baseline đã hợp nhất tới v5.0. Nó không phải snapshot độc lập
 của toàn bộ v6.2.
@@ -33,6 +34,7 @@ auth.users
 ├─ places ── place_sources ··→ collections        (··→ = tham chiếu chéo module, SET NULL)
 │     │  └─ place_visits ··→ finance_transactions
 │     └─ ··→ user_tasks (plan_task_id)
+├─ books ── book_chapters
 └─ body_*
    ├─ body_custom_exercises
    ├─ body_routines ── body_routine_items
@@ -161,6 +163,16 @@ khi lưu (link, tác giả hoặc lời trích).
 
 Không thêm cột nào vào `user_tasks`, `collections`, `finance_transactions`: liên kết nằm hết ở bảng Chốn.
 
+### Tủ sách — 2 bảng (v6.43.0)
+
+Own-row RLS 4 policy / bảng, `REVOKE ALL FROM anon, public`, grant chỉ `authenticated`. Không dùng Supabase
+Storage: bìa và hình trong sách là data URL ngay trong cột chữ (công cụ `scripts/books/` nén sẵn).
+
+| Table | Vai trò | Ràng buộc đáng chú ý |
+|---|---|---|
+| `books` | Một cuốn: tên, tác giả, người dịch, NXB, giới thiệu, bìa, link bản gốc, số mục / số chữ, chỗ đang đọc | `cover` NULL hoặc `data:image/(webp\|jpeg\|png);base64,` ≤ 300 000 ký tự; `source_url` http(s) ≤ 2000; `pos_ratio` / `progress` 0–1; `UNIQUE (id, user_id)` làm đích FK hai cột. **Không có cột trạng thái**: Đã đọc = `finished_at`, Đang đọc = `last_read_at`, còn lại Chưa đọc |
+| `book_chapters` | Nội dung từng mục (Markdown), theo thứ tự | `UNIQUE (book_id, idx)`; `level` 1 \| 2 (cấp 2 = chương trong một Phần); `body` ≤ 5 000 000 ký tự; FK `(book_id, user_id) → books (id, user_id) ON DELETE CASCADE` |
+
 ## View
 
 `tagged_items` hợp nhất ba junction plaintext:
@@ -237,7 +249,7 @@ không tạo channel/subscription. UI đồng bộ bằng fetch và optimistic s
 
 ### Local
 
-`supabase db reset --local` replay toàn bộ 41 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261202000000_finance_work_category_v6_41_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
+`supabase db reset --local` replay toàn bộ 41 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261222000000_books_v6_43_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
 
 Từ v5.0.0–v6.15.0 (18 file đầu):
 
@@ -296,6 +308,7 @@ Snapshot đã tồn tại là bất biến. Schema change mới phải dùng mig
 29. `supabase/migrations/20261125000000_finance_card_prepay_v6_40_0.sql` — cho `finance_pay_card_statement` trả trước
     kỳ thẻ đang mở (nút "Trả sớm dư nợ"). Chỉ thay thân hàm, idempotent.
 30. `supabase/migrations/20261202000000_finance_work_category_v6_41_0.sql` — thêm nhóm chi `work` (Công việc)
+31. `supabase/migrations/20261222000000_books_v6_43_0.sql` — Tủ sách (`books`, `book_chapters`)
 
 Dọn dẹp bảng cũ (tùy chọn):
 - `data/drop_incubator_tables.sql` (gỡ bỏ các bảng `intention_*` của phân hệ Ươm mầm đã ngưng phát triển).

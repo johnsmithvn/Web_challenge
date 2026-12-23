@@ -17,6 +17,7 @@ import '../styles/auth.css';
 const PRIMARY_NAV = [
   { to: '/tasks',     icon: 'pushPin', label: 'Nhiệm Vụ' },
   { to: '/collect',   icon: 'book', label: 'Knowledge' },
+  { to: '/books',     icon: 'books', label: 'Tủ sách' },
   { to: '/chon',      icon: 'lantern', label: 'Chốn' },
   { to: '/finance',   icon: 'wallet', label: 'Finance' },
   { to: '/body',      icon: 'barbell', label: 'Body' },
@@ -24,8 +25,8 @@ const PRIMARY_NAV = [
 ];
 
 // Bottom tabs giữ 5 workflow thường dùng để vùng chạm không bị co quá nhỏ.
-// Chốn nằm ở menu Thêm trên điện thoại.
-const MOBILE_PRIMARY_NAV = PRIMARY_NAV.filter(link => link.to !== '/accounts' && link.to !== '/chon');
+// Tủ sách và Chốn nằm ở menu Thêm trên điện thoại.
+const MOBILE_PRIMARY_NAV = PRIMARY_NAV.filter(link => !['/accounts', '/books', '/chon'].includes(link.to));
 
 const FINANCE_NAV = [
   { to: '/finance/overview', icon: 'chartDonut', label: 'Tổng quan' },
@@ -42,6 +43,7 @@ const SECONDARY_NAV = [
 ];
 
 const MOBILE_MORE_NAV = [
+  { to: '/books', icon: 'books', label: 'Tủ sách' },
   { to: '/chon', icon: 'lantern', label: 'Chốn' },
   { to: '/accounts', icon: 'lock', label: 'Tài Khoản' },
   ...SECONDARY_NAV,

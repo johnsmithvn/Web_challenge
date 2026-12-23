@@ -20,7 +20,7 @@
  *   >
  *   > — Người nói                  đoạn riêng, mở đầu bằng "—"
  *   ```poem … ```                 thơ, giữ nguyên xuống dòng
- *   ![Chú thích](data:image/webp;base64,… "800x600")   hình, kèm kích thước rộng x cao
+ *   ![Chú thích](data:image/webp;base64,…)   hình (chữ trong ngoặc vuông = chú thích dưới hình)
  *   Câu có chú thích[^1].  …  [^1]: Nội dung chú thích (một dòng)
  *   ***                           ngắt cảnh
  * Không có chương nào: sách chỉ có bìa / bản gốc, thêm link bản gốc sau để mở bằng Google Drive.

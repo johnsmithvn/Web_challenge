@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Life Hub
 
-**Version:** v6.42.0 · **Updated:** 2026-12-22
+**Version:** v6.43.0 · **Updated:** 2026-12-23
 
 ## Tổng quan
 
@@ -25,8 +25,8 @@ ThemeProvider
 src/
 ├─ App.jsx             route, shell, provider wiring
 ├─ assets/             tài nguyên đi qua Vite build
-├─ pages/              một page theo route (Landing, Tasks, Focus, Collect, Finance, Body, Chon, Accounts, Settings, FxLab)
-├─ components/         UI dùng lại; components/finance (màn Finance), components/kb (màn Knowledge), components/body (Body), components/chon (Chốn), components/dashboard (Trang chủ)
+├─ pages/              một page theo route (Landing, Tasks, Focus, Collect, Books, Finance, Body, Chon, Accounts, Settings, FxLab)
+├─ components/         UI dùng lại; components/finance (màn Finance), components/kb (màn Knowledge), components/books (Tủ sách), components/body (Body), components/chon (Chốn), components/dashboard (Trang chủ)
 ├─ hooks/              state + Supabase/domain actions
 ├─ contexts/           Auth, Theme, Toast
 ├─ utils/              logic thuần: kbDeriveUtils, calendarTimeUtils, lunarUtils, financeLogic, vaultCrypto
@@ -58,6 +58,7 @@ không bị stale khi thêm/xóa component.
 | `/tasks` | `TasksPage` | Lazy | `useUserTasks`, `useActivityLog` | List guest in-memory; sync/lịch sử hoàn thành cần login |
 | `/focus` | `FocusPage` | Lazy | `useFocusTimer`, `useXpStore` | Guest in-memory hoặc Supabase khi login |
 | `/collect` | `CollectPage` | Lazy | `useCollections`, `useCollectionTopics`, `useCollectionNotes`, `useSnippets`, `useTags` | Auth-only |
+| `/books`, `/books/:bookId`, `/books/:bookId/read` | `BooksPage` | Lazy | `useBooks`, `useBookPrefs` | Auth-only; `/books?continue=1` = lối tắt PWA "Đọc tiếp" (mở cuốn đọc gần nhất) |
 | `/finance`, `/finance/:screen` | `FinancePage` | Lazy | `useFinance` | Auth-only |
 | `/body`, `/body/:screen` | `BodyPage` | Lazy | `useWorkouts`, `useBiometrics`, `useNutrition`, `useExerciseVideo` | Guest in-memory hoặc Supabase khi login |
 | `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | `ChonPage` | Lazy | `usePlaces`, `useTrips` | Auth-only; `/chon?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
@@ -79,6 +80,7 @@ Không có một “dual-mode” áp dụng cho mọi hook.
 | Task list | State in-memory, mất khi reload | `user_tasks` + quan hệ/log/XP trên Supabase |
 | Focus + XP | State in-memory | `focus_sessions`, `xp_logs` |
 | Knowledge / Tags | Không cho thao tác dữ liệu | Supabase |
+| Tủ sách | Không cho thao tác dữ liệu | `books`, `book_chapters` trên Supabase |
 | Finance | Không cho thao tác dữ liệu | Supabase |
 | Body | State in-memory, mất khi reload | `body_*` trên Supabase |
 | Chốn | Không cho thao tác dữ liệu | `places`, `place_visits`, `trips`… trên Supabase |
@@ -141,6 +143,31 @@ useCollections / useCollectionTopics / useCollectionNotes / useSnippets / useTag
   `useWorkouts`, `useBiometrics`, `useCollections().fetchStats` (đếm + `created_at`, không kéo nội dung/tag).
   Không gọi `useAccounts`: Vault chưa mở khóa thì không có số liệu để hiện. Mọi phép tính nằm ở
   `utils/dashboardMetrics.js` (thuần, có test).
+
+### Tủ sách
+
+```text
+BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/read trình đọc)
+  ├─ BookLibrary (khối Đang đọc, kệ Đang đọc dở / Chưa đọc / Đã đọc, xem Kệ hoặc Danh sách, tìm, xếp)
+  ├─ BookDetail (thông tin, Giới thiệu, Mục lục theo Phần → Chương, link bản gốc, đã đọc, xoá)
+  ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; bỏ chọn sẵn cuốn đã có)
+  └─ BookReader (portal ra <body>): ChapterSource ẩn dựng html một lần / chương
+       ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột
+       ├─ BookScrollView "Cuộn dọc": mỗi lần một chương
+       └─ Bản gốc: iframe Google Drive preview (sách scan, 0 chương)
+        ↓
+bookUtils (pure: parseBook, splitChapters, shelfOf, bookProgress, locateProgress, stepView…)
+        ↓
+useBooks → books (danh sách, không kèm nội dung) / book_chapters (mục lục và từng chương tải khi đọc)
+```
+
+- Nội dung sách do `scripts/books/extract.js` (`npm run book:extract`, chạy trên máy bằng devDependencies `pdfjs-dist`
+  + `@napi-rs/canvas`, không ship) tách từ PDF thành một file `.md` / cuốn, kiểm lại bằng `parseBook` của app;
+  định dạng ghi ở đầu `src/utils/bookUtils.js`. Không dùng Supabase Storage: hình là data URL trong chương, bìa là
+  data URL trong `books.cover`; trình đọc đổi data URL sang blob URL trước khi dựng html.
+- Kệ suy ra, không có cột trạng thái: `finished_at` → Đã đọc, `last_read_at` → Đang đọc, còn lại Chưa đọc.
+- Vị trí đọc = `pos_chapter` + `pos_ratio` (phần chương đã qua), lưu gom 1,5 giây và khi đóng / rời ứng dụng;
+  hai kiểu đọc dùng chung nên đổi kiểu không mất chỗ.
 
 ### Chốn
 
@@ -225,6 +252,7 @@ instance; đây không phải quota phân tán toàn hệ thống.
 | `kb_canvas_nodes`, `kb_canvas_edges` | vị trí node / cạnh của Canvas Knowledge |
 | `vl_kb_recent` | id 10 bài Knowledge mở gần nhất (khối "Mở gần đây") |
 | `vl_kb_snippet_closed` | tên các nhóm đang thu gọn ở Sổ lệnh Knowledge |
+| `vl_books` | tuỳ chọn Tủ sách `{view, sort, mode, theme, size}`: kiểu xem kệ / danh sách, cách xếp, kiểu đọc lật trang / cuộn, nền giấy, cỡ chữ (`useBookPrefs`) |
 | `lh_usd_rate`, `lh_auto_k` | preference nhập/đổi tiền |
 | `lh_finance_saving_as_expense` | preference báo cáo Finance |
 | `lh_fin_hidden_seed_shortcuts` | shortcut mẫu đã ẩn ở màn Nhập nhanh |

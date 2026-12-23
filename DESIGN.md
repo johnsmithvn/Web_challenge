@@ -1540,6 +1540,42 @@ Nocturne, Dashboard, Knowledge).
   (`:root[data-reduce-motion]`) tắt mọi animation / transition trong `.chon-page`; Leaflet tạo với `zoomAnimation`
   / `fadeAnimation` tắt khi bật cài đặt.
 
+### Tủ sách (Giấy & gỗ) — `.bk-*` (`books.css`)
+
+Thư viện sách + trình đọc như sách in; hành vi ở [`docs/FEATURES.md`](docs/FEATURES.md) §4b. Contract scoped trên
+`.bk-page` (trang) và `.bk-layer` (lớp nổi portal) — hệ token scoped thứ sáu. Giá trị token: đầu `src/styles/books.css`
+là nguồn duy nhất.
+
+- **Token** (tối = mặc định "gỗ đêm", sáng = `[data-theme="light"]` giấy ngà): `--bk-bg`, `--bk-p1` (thẻ) / `--bk-p2`
+  (chip, ô nhập) / `--bk-p3` (hover), `--bk-pop` (hộp nổi, nền đặc), `--bk-line` / `--bk-line-2`, chữ `--bk-tx` /
+  `--bk-dim`, nhấn hổ phách `--bk-acc` (nền nút chính, thanh tiến độ) + `--bk-acc-tx` (chữ màu nhấn) + `--bk-on-acc`,
+  `--bk-plank` (tấm ván kệ), `--bk-red`. Chữ giao diện Be Vietnam Pro (`--bk-font`), tên sách Spectral (`--bk-serif`).
+  `--am-*` (ActionMenu) map sang `--bk-*`.
+- **Bìa** `BookCover`: ảnh 2:3 hoặc bìa chữ `.bk-cover--text.bk-tone-{0..10}` (màu suy từ tên sách). Cỡ xs / sm / md /
+  lg / xl theo chỗ dùng (hàng nhập, kệ, khối Đang đọc, trang sách).
+- **Thư viện**: khối `.bk-hero` (bìa lớn + Đọc tiếp + 3 cuốn cũng đang đọc), kệ `ul.bk-shelf` lưới bìa, mỗi thẻ có tấm
+  ván `::after` (tấm ván nối liền theo hàng nhờ tràn nửa `--bk-shelf-gap` hai bên); dạng Danh sách `.bk-rows`.
+- **Trang sách** (`.bk-detail`): máy tính hai cột bìa | thông tin; điện thoại bìa + tên cạnh nhau, phần còn lại dàn
+  dưới (`display: contents`). Mục lục `.bk-toc`: Phần in hoa, chương cấp 2 thụt vào, đang đọc / đã đọc có dấu.
+- **Trình đọc** `.bk-layer.bk-reader` (portal, `position: fixed`, z-index 1200 — trên thanh / tab đáy chung, dưới
+  Confirm 9000 và Toast 9500; `body.in-book-reader` khoá cuộn trang). Bảng màu giấy riêng theo `[data-rd]`:
+  `paper` / `sepia` / `night` đặt `--rd-paper` / `--rd-ink` / `--rd-mut` / `--rd-line` / `--rd-desk` (mặt bàn quanh
+  trang) / `--rd-acc` / `--rd-bar`, rồi đè lại `--bk-*` để nút, sheet dùng chung màu giấy. "Tự động" = paper khi
+  app sáng, night khi app tối.
+  - Thanh trên / dưới `.bk-rbar` nổi trên trang, ẩn khi đang đọc (chạm giữa trang để hiện); cao `--bk-rbar-h`
+    53px (57px khi chạm), tính `env(safe-area-inset-*)`.
+  - Lật trang: máy tính ngang (≥ 960px, rộng/cao ≥ 1,2) hai trang + gáy `.bk-spine`; điện thoại trang phủ kín màn.
+    Tờ lật `.bk-leaf` hai mặt `backface-visibility: hidden`, xoay quanh gáy 620ms. **`.bk-page` không được tạo
+    stacking context** (GenericModal render bên trong trang).
+  - Chữ sách `.bk-text`: Spectral, giãn dòng 1.7, canh đều, thụt đầu dòng 1.3em (đoạn đầu chương / sau tiêu đề /
+    sau hình không thụt), chữ cái lớn đầu chương, `hr` = ⁂. Đầu chương `.bk-ch-head`: nhãn "Chương n" in hoa nhỏ +
+    tên 2.1em giữa trang; trang Phần đẩy xuống 30%. Đề từ = `blockquote` ngay sau đầu chương, nghiêng, lệch phải 24%.
+  - Hình `.bk-fig` không vượt chiều cao trang (`object-fit: contain`) + chú thích `.bk-cap`; thơ `.bk-poem`; chú
+    thích cuối trang ẩn nút quay lại, bấm số mở hộp `.bk-note`; xem hình to `.bk-zoom`.
+  - Cài đặt đọc / Mục lục: sheet `.bk-sheet` — điện thoại bottom sheet, ≥ 769px ngăn phải.
+- **Chuyển động**: lật trang, ẩn hiện thanh, sheet. Giảm chuyển động (`:root[data-reduce-motion]`, đọc qua
+  `useTheme().reduceMotion`) đổi trang tức thì và tắt transition; không dùng `prefers-reduced-motion`.
+
 ### Body (Ngân hà) — `.body-*` (`body.css`)
 
 Giá trị token (sáng / tối): đầu `src/styles/body.css` là nguồn duy nhất; mockup `design/body-ngan-ha/`.
@@ -1699,8 +1735,8 @@ Bật Giảm chuyển động (Cài đặt) thì tắt mọi chuyển động n�
 - **Do** use `src/styles/global.css` as the default source for colour, radius,
   spacing and shadow tokens. The only domain-scoped token systems are Vault
   Ops console in `accounts.css`, Finance Nocturne (`--n-*`) in `finance.css`, the home dashboard
-  palette (`--dash-*`) in `dashboard.css`, and the module palettes Knowledge (`--kb-*`), Body (`--body-*`)
-  and Chốn (`--chon-*`, `chon.css`).
+  palette (`--dash-*`) in `dashboard.css`, and the module palettes Knowledge (`--kb-*`), Body (`--body-*`),
+  Chốn (`--chon-*`, `chon.css`) and Tủ sách (`--bk-*` + reader paper `--rd-*`, `books.css`).
 - **Home dashboard palette (`dashboard.css`):** the redesigned home page follows its own design file,
   so `.dash-workspace` declares a scoped `--dash-*` palette (paper light by default, override under
   `[data-theme="dark"] .dash-workspace`) — the third scoped system next to Vault (Ops console) and Finance

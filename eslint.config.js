@@ -37,9 +37,9 @@ export default defineConfig([
       'react-refresh/only-export-components': 'warn',
     },
   },
-  // Vercel serverless functions run in Node — expose Node globals (process, Buffer, ...)
+  // Vercel serverless functions + local tools (scripts/) run in Node — expose Node globals (process, Buffer, ...)
   {
-    files: ['api/**/*.js'],
+    files: ['api/**/*.js', 'scripts/**/*.js'],
     languageOptions: {
       globals: globals.node,
       sourceType: 'module',

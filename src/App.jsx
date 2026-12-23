@@ -26,6 +26,8 @@ const SettingsPage      = lazy(() => import('./pages/SettingsPage'));
 const BodyPage          = lazy(() => import('./pages/BodyPage'));
 // Chốn: nơi muốn đến & nơi đã qua (docs/FEATURES.md §8b)
 const ChonPage          = lazy(() => import('./pages/ChonPage'));
+// Tủ sách: sách tách từ PDF, đọc lật trang / cuộn dọc (docs/FEATURES.md "Tủ sách")
+const BooksPage         = lazy(() => import('./pages/BooksPage'));
 // FX Lab (sidebar → Khác): xem trước hiệu ứng / kịch bản nền trang Nhiệm vụ
 const FxLabPage         = lazy(() => import('./pages/FxLabPage'));
 
@@ -40,7 +42,8 @@ const ROUTE_META = {
   '/settings':   { title: 'Cài Đặt — Life Hub',                                                  desc: 'Quản lý tags, quotes và hồ sơ cá nhân.' },
   '/body':       { title: 'Body · Thể Hình & Sức Khỏe — Life Hub',                            desc: 'Lộ trình tập luyện, theo dõi cơ thể và tiến bộ từng buổi tập.' },
   '/chon':       { title: 'Chốn — Life Hub',                                                   desc: 'Nơi muốn đến & nơi đã qua: lưu quán, thắp đèn khi đã đến, ghi cảm nhận.' },
-  '/fx-lab':     { title: 'FX Lab — Life Hub',                                                 desc: 'Xem trước hiệu ứng và kịch bản nền trang Nhiệm vụ.' },
+  '/books':      { title: 'Tủ sách — Life Hub',                                                desc: 'Thư viện sách cá nhân: đọc như sách in, lật trang hoặc cuộn, tự nhớ chỗ đang đọc.' },
+  '/fx-lab':     { title: 'FX Lab — Life Hub',                                                desc: 'Xem trước hiệu ứng và kịch bản nền trang Nhiệm vụ.' },
 };
 
 function PageMeta() {
@@ -51,6 +54,8 @@ function PageMeta() {
     ? ROUTE_META['/body']
     : pathname.startsWith('/chon')
     ? ROUTE_META['/chon']
+    : pathname.startsWith('/books')
+    ? ROUTE_META['/books']
     : ROUTE_META[pathname] || ROUTE_META['/'];
   useEffect(() => {
     document.title = meta.title;
@@ -70,6 +75,8 @@ function AppShell() {
     ? '/finance'
     : pathname.startsWith('/chon')
     ? '/chon'
+    : pathname.startsWith('/books')
+    ? '/books'
     : pathname;
 
   return (
@@ -103,6 +110,9 @@ function AppShell() {
                 <Route path="/chon"             element={<ChonPage />} />
                 <Route path="/chon/:placeId"    element={<ChonPage />} />
                 <Route path="/chon/trip/:tripId" element={<ChonPage />} />
+                <Route path="/books"            element={<BooksPage />} />
+                <Route path="/books/:bookId"    element={<BooksPage />} />
+                <Route path="/books/:bookId/read" element={<BooksPage />} />
                 <Route path="/incubator"    element={<Navigate to="/tasks" replace />} />
                 <Route path="/accounts"     element={<AccountsPage key={user?.id || 'guest'} />} />
                 <Route path="/settings"     element={<SettingsPage />} />

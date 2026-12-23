@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## v6.43.0 — 2026-12-23
+
+### Added
+- **Tủ sách — module mới `/books` (`BooksPage`, `components/books/*`, `useBooks`, `useBookPrefs`, `bookUtils` + test,
+  `books.css`):** thư viện sách cá nhân đọc như sách in. Sidebar có mục riêng dưới Knowledge, điện thoại nằm trong menu
+  Thêm.
+  - Thêm sách bằng file `.md` (mỗi file một cuốn, định dạng ở đầu `bookUtils.js`); cuốn trùng tên + tác giả bỏ chọn sẵn.
+  - Thư viện: khối Đang đọc, kệ tự chia Đang đọc dở / Chưa đọc / Đã đọc, xem Kệ hoặc Danh sách, xếp, tìm không dấu.
+  - Trang một cuốn: thông tin, Giới thiệu, Mục lục theo Phần → Chương, link bản gốc Google Drive, đánh dấu đã đọc, xoá.
+  - Trình đọc toàn màn, hai kiểu: **Lật trang** (hai trang trên máy tính ngang, tờ giấy lật theo tay khi kéo / vuốt,
+    phím, cuộn chuột; dòng đầu trang, số trang, đầu chương kiểu sách in với đề từ và chữ cái lớn) và **Cuộn dọc** (mỗi
+    lần một chương). Nền Tự động / Giấy / Sepia / Đêm, 8 cỡ chữ, thanh kéo nhảy trang, xem hình to, chú thích cuối
+    trang, Bản gốc (sách scan đọc bằng file Drive). Tự nhớ chỗ đọc, đọc hết thì vào kệ Đã đọc.
+- **Database (`supabase/migrations/20261222000000_books_v6_43_0.sql`):** bảng `books` + `book_chapters`, RLS own-row,
+  FK hai cột `(book_id, user_id)`. Bìa và hình là data URL trong cột chữ, không dùng Storage.
+- **PWA:** lối tắt "Đọc tiếp" (`manifest.json` → `/books?continue=1`) mở thẳng cuốn đọc gần nhất.
+- **Công cụ tách sách `scripts/books/extract.js` (`npm run book:extract`, devDependencies `pdfjs-dist` +
+  `@napi-rs/canvas`):** chạy trên máy, đổi PDF thành `.md` cho Thêm sách: bỏ đầu / chân trang và watermark, ghép đoạn,
+  chia chương theo mục lục PDF hoặc dòng "Chương n", đề từ, thơ, chú thích cuối trang, ảnh nén webp, bảng / sơ đồ vẽ
+  bằng nét chụp lại; sửa font lỗi bảng mã kiểu vnthuquan. Sách scan, lớp chữ OCR, bảng mã cũ → chỉ bìa.
+
 ## v6.42.0 — 2026-12-22
 
 ### Added

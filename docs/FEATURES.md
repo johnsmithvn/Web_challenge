@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.42.0 · **Updated:** 2026-12-22
+**Version:** v6.43.0 · **Updated:** 2026-12-23
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -13,6 +13,7 @@ Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và 
 | Nhiệm vụ | `/tasks` | List in-memory | Full sync + Lịch 5 chế độ |
 | Focus | `/focus` | In-memory | Sync session + XP |
 | Knowledge | `/collect` | — | ✅ |
+| Tủ sách | `/books`, `/books/:bookId`, `/books/:bookId/read` | — | ✅ |
 | Finance | `/finance/:screen?` | — | ✅ |
 | Body | `/body/:screen?` | In-memory | Sync Supabase |
 | Chốn | `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | — | ✅ |
@@ -261,6 +262,39 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 **Data:** `collections` (+ `topic_id`), `collection_topics`, `collection_notes`, `collection_tags`, `task_collections`, `snippets`.
 **Local:** `vl_kb_recent` (Gần đây), `vl_kb_snippet_closed` (nhóm Sổ lệnh đang thu gọn), `kb_editor_mode`, `kb_canvas_nodes`, `kb_canvas_edges`.
 
+## 4b. Tủ sách (`/books`)
+
+**Files:** `src/pages/BooksPage.jsx`, `src/components/books/*`, `src/hooks/useBooks.js`, `src/hooks/useBookPrefs.js`,
+`src/utils/bookUtils.js`, `src/styles/books.css`
+
+Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dưới Knowledge; điện thoại nằm trong menu **Thêm**.
+
+- **Thêm sách:** chọn / kéo thả nhiều file `.md`, mỗi file một cuốn (định dạng ghi ở đầu `bookUtils.js`: front matter
+  tên, tác giả, người dịch, NXB, giới thiệu, bìa data URL, link bản gốc; `#` / `##` = mục lục, đề từ, thơ, hình kèm chú
+  thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có được bỏ chọn sẵn. File do công cụ tách
+  sách trên máy tạo từ PDF: `npm run book:extract -- "<thư mục PDF>"` ghi ra `<thư mục>/da-tach/`, sửa tên / tác giả /
+  bỏ qua cuốn trùng trong `da-tach/books-meta.json`. Sách scan, lớp chữ OCR hoặc bảng mã cũ (TCVN3, VNI) chỉ có bìa,
+  đọc bằng link Google Drive.
+- **Thư viện:** khối **Đang đọc** (cuốn mở gần nhất, tiến độ, thời gian còn lại, **Đọc tiếp**, thêm 3 cuốn cũng đang
+  đọc) và các kệ tự chia **Đang đọc dở / Chưa đọc / Đã đọc**. Xem dạng **Kệ** (bìa đứng trên tấm ván) hoặc **Danh sách**,
+  xếp theo Đọc gần đây / Mới thêm / Tên, một ô tìm theo tên, tác giả, người dịch (không phân biệt dấu).
+- **Trang một cuốn** (`/books/:bookId`): bìa, tác giả, người dịch, NXB, độ dài, trạng thái, ngày thêm; Giới thiệu;
+  **Mục lục** theo Phần → Chương, đánh dấu chương đã đọc / đang đọc, bấm để mở đúng chương. Nút Đọc tiếp / Bắt đầu
+  đọc / Đọc lại, Đọc từ đầu, Bản gốc. Quản lý: link bản gốc (Google Drive), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận).
+- **Trình đọc** (`/books/:bookId/read`, toàn màn): hai kiểu đọc đổi trong **Cài đặt đọc**:
+  - **Lật trang:** máy tính ngang mở hai trang, điện thoại một trang; tờ giấy lật quanh gáy theo tay khi kéo / vuốt,
+    hoặc tự lật khi bấm mép trang, phím ← → / Space / PageUp / PageDown, cuộn chuột. Dòng đầu trang, số trang, mỗi
+    chương bắt đầu trang mới với nhãn "Chương n", tên lớn ở giữa, đề từ in nghiêng lệch phải, chữ cái lớn đầu đoạn.
+  - **Cuộn dọc:** mỗi lần một chương như đọc trên web, cuối chương có Chương trước / Chương sau.
+  - Nền Tự động (theo giao diện app) / Giấy / Sepia / Đêm, 8 cỡ chữ. Chạm giữa trang ẩn / hiện thanh trên dưới; thanh
+    dưới kéo được để nhảy tới bất kỳ đâu trong cuốn. Hình bấm để xem to, số chú thích bấm để đọc chú thích.
+  - Tự nhớ chỗ đang đọc (đổi kiểu đọc hay cỡ chữ vẫn giữ chỗ); đọc tới trang cuối cuốn tự chuyển sang kệ Đã đọc.
+  - **Bản gốc:** sách có link Google Drive mở file gốc ngay trong trình đọc (sách scan chỉ có cách này).
+- Nhấn giữ icon app đã cài → **Đọc tiếp** mở thẳng cuốn đọc gần nhất (`/books?continue=1`).
+
+**Data:** `books`, `book_chapters` (mục lục và từng chương chỉ tải khi đọc).
+**Local:** `vl_books` (kiểu xem, cách xếp, kiểu đọc, nền, cỡ chữ).
+
 ## 5. Tags và Cài đặt (`/settings`)
 
 **Files:** `src/pages/SettingsPage.jsx`, `src/hooks/useTags.js`
@@ -501,7 +535,8 @@ Auth-only. Sidebar → Chốn (điện thoại: menu Thêm).
   loại (file Drive riêng tư) → nút chọn tay Audio / Video, chỉ hiện ở link chính của bài và khi đang soạn.
 - `GlobalAudioPlayer`: tiếp tục phát khi đổi page.
 - Manifest + service worker cung cấp install metadata/cache cơ bản và Task notification best-effort.
-- Nhấn giữ icon app đã cài (Android; chuột phải trên desktop) → "Ghi khoản chi" mở thẳng `/finance/add`.
+- Nhấn giữ icon app đã cài (Android; chuột phải trên desktop) → "Ghi khoản chi" mở thẳng `/finance/add`, "Đọc tiếp"
+  mở cuốn sách đọc gần nhất (`/books?continue=1`).
 
 ## 10. FX Lab (`/fx-lab`)
 

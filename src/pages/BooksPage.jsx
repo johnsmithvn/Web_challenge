@@ -125,6 +125,8 @@ export default function BooksPage() {
           key={book.id}
           book={book}
           start={location.state}
+          prefs={prefs}
+          setPrefs={setPrefs}
           getToc={getToc}
           loadChapter={loadChapter}
           onSave={saveProgress}
