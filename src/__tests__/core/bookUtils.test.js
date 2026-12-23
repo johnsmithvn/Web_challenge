@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   parseBook, splitChapters, countWords, bookKey, shelfOf, filterBooks, sortBooks,
   bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, chunkBySize,
-  lastStart, pageFromRatio, stepView,
+  bookQuote, lastStart, pageFromRatio, stepView,
 } from '../../utils/bookUtils.js';
 
 // countWords: bỏ hình data URL và ký hiệu Markdown
@@ -154,6 +154,13 @@ assert.deepEqual(splitChapterTitle('Chương 5'), { label: '', title: 'Chương 
 assert.equal(guessLang('The quick brown fox jumps over the lazy dog. '.repeat(10)), 'en');
 assert.equal(guessLang('Người ta thường nói rằng đọc sách là cách đi xa nhất. '.repeat(10)), 'vi');
 assert.equal(guessLang('Short'), 'vi', 'quá ít chữ thì giữ mặc định');
+
+// bookQuote: đoạn bôi đen → câu chính một dòng (ô tiêu đề Knowledge bỏ xuống dòng), nguồn bỏ phần trống
+assert.deepEqual(
+  bookQuote('  Đọc chậm\n\nđể   hiểu.\n', { title: 'Sách  hay', author: ' Tác giả ' }, 'Chương 2: Đọc chậm'),
+  { title: 'Đọc chậm để hiểu.', body: '— *Sách hay* · Tác giả · Chương 2: Đọc chậm' },
+);
+assert.equal(bookQuote('Câu', { title: 'Sách', author: null }, '').body, '— *Sách*', 'không tác giả, chương Mở đầu');
 
 // chunkBySize: gom theo kích thước, chương to đi một mình
 {

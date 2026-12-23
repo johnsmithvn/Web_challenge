@@ -7,9 +7,10 @@
  *
  * - Mặc định ghi vào <thư mục sách>/da-tach/<tên file>.md (ghi đè).
  * - <thư mục ra>/books-meta.json (nếu có) đè thông tin tự đoán, theo tên file PDF:
- *     { "<tên file>.pdf": { "title", "author", "translator", "publisher", "description", "source_url", "skip": true } }
- * - Sách scan, chữ OCR hỏng hoặc bảng mã cũ (TCVN3, VNI) → file chỉ có bìa; gắn link Google Drive ở trang sách để
- *   đọc bản gốc.
+ *     { "<tên file>.pdf": { "title", "author", "translator", "publisher", "description", "source_url", "cover", "skip": true } }
+ *   "cover": file ảnh bìa (jpg / png / webp, đường dẫn tính từ thư mục ra), cho PDF không có trang bìa.
+ * - Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI → file chỉ có bìa; gắn link Google Drive ở
+ *   trang sách để đọc bản gốc. Font bảng mã ghép AVn… đổi sang Unicode; lớp chữ OCR ẩn còn tốt thì dùng.
  *
  * Cách làm: đọc chữ + vị trí + font từng trang (pdfjs) → bỏ dòng đầu / chân trang, số trang, watermark lặp lại → ghép
  * dòng thành đoạn → chia chương theo mục lục PDF (hoặc theo tiêu đề "Chương n" / cỡ chữ lớn) → đề từ, thơ, chú thích
@@ -97,6 +98,16 @@ const cleanStr = s => s
 const GLYPH_FIX = { 'ѫ': 'ơ', 'Ѫ': 'Ơ', 'ӡ': 'ờ', 'Ӡ': 'Ờ', '\u0365': 'ờ', 'ӣ': 'ở', 'Ӣ': 'Ở', '\u0367': 'ở', 'ҥ': 'ạ', 'Ҥ': 'Ạ', 'ҧ': 'ả', 'Ҧ': 'Ả', 'ӧ': 'ợ', 'Ӧ': 'Ợ', 'ө': 'ụ', 'Ө': 'Ụ' };
 const GLYPH_RE = /[ѫѪӡӠӣӢҥҤҧҦӧӦөӨ]|\u0365|\u0367/gu;
 const fixGlyphs = (s, swap) => (swap ? s.normalize('NFC').replace(/[Ơơ]/g, c => (c === 'Ơ' ? 'à' : 'â')) : s).replace(GLYPH_RE, c => GLYPH_FIX[c]);
+/** Font AVn… (AVnPalatino2, AVnGiovanni, AVnSwiss…): bảng mã ghép trên Latin-1 — chữ có mũ / râu, đ và i có dấu là một ký tự,
+ *  dấu thanh là ký tự rời đi sau nguyên âm (ba bộ vị trí, cùng nghĩa: sắc huyền hỏi ngã nặng). */
+const AVN_FONT = /(^|\+)AVn[A-Z]/;
+const AVN = Object.fromEntries([
+  ...[...'àêïöùúûñòóôõÀÊÏÖÙÚÛÑÒÓÔÕ'].map((c, i) => [c, [...'đâêôăơưíìỉĩịĐÂÊÔĂƠƯÍÌỈĨỊ'][i]]),
+  ...[...'áâãäåæçèéëìíîÁÂÃÄÅÆÇÈÉËÌÍÎ'].map((c, i) => [c, '\u0301\u0300\u0309\u0303\u0323\u0301\u0300\u0309\u0303\u0301\u0300\u0309\u0303'[i % 13]]),
+]);
+const fromAvn = s => s.replace(/[\u00C0-\u00FF]/g, c => AVN[c] ?? c).replace(/(\p{M})\1+/gu, '$1').normalize('NFC'); // bản gốc đôi khi gõ lặp dấu
+/** Chữ của một mẩu đã sửa bảng mã theo font (ctx.fix: font vnthuquan lỗi, quyết định sau khi đọc thử). */
+const textOf = (s, f, ctx) => (f.avn ? fromAvn(s) : ctx.fix ? fixGlyphs(s, ctx.fix.has(f.name)) : s);
 const tokens = s => normalizeVi(s).split(/[^a-z0-9]+/).filter(Boolean);
 const LABEL_TOK = new Set(['chuong', 'phan', 'chapter', 'part', 'quyen', 'tap', 'hoi', 'book', 'mot', 'hai', 'ba', 'bon', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi', 'thu']);
 const wordCount = s => (s.match(/[\p{L}\p{N}]+/gu) || []).length;
@@ -125,14 +136,15 @@ function fontOf(page, id, cache) {
   if (cache.has(id)) return cache.get(id);
   let name = '';
   try { name = page.commonObjs.get(id)?.name || ''; } catch { /* font không có tên */ }
-  const f = { name, b: /bold|black|heavy|semibold|demi/i.test(name), i: /italic|oblique|-it\b|,i\b/i.test(name) };
+  const f = { name, b: /bold|black|heavy|semibold|demi/i.test(name), i: /italic|oblique|-it\b|,i\b/i.test(name), avn: AVN_FONT.test(name) };
   cache.set(id, f);
   return f;
 }
 
+/** Ảnh trong trang: worker giải mã xong mới gửi về, có khi sau khi danh sách lệnh đã xong → chờ (ảnh hỏng → null). */
 function getObj(page, id) {
   const store = id.startsWith('g_') ? page.commonObjs : page.objs;
-  try { return store.has(id) ? store.get(id) : null; } catch { return null; }
+  return new Promise(resolve => store.get(id, resolve, () => resolve(null)));
 }
 
 async function encodeImage(obj, ctx) {
@@ -217,13 +229,13 @@ function finishLine(g) {
   return { y, size, x0: spans[0].x, x1: end, runs, text, b: nb / (n || 1), i: ni / (n || 1) };
 }
 
-function groupLines(spans) {
+function groupLines(spans, tol = 0.42) {
   spans.sort((a, b) => a.y - b.y || a.x - b.x);
   const groups = [];
   for (const s of spans) {
     let g = null;
     for (let k = groups.length - 1; k >= Math.max(0, groups.length - 3); k--) {
-      if (Math.abs(s.y - groups[k].y) <= Math.max(s.size, groups[k].size) * 0.42) { g = groups[k]; break; }
+      if (Math.abs(s.y - groups[k].y) <= Math.max(s.size, groups[k].size) * tol) { g = groups[k]; break; }
     }
     if (g) g.spans.push(s);
     else groups.push({ y: s.y, size: s.size, spans: [s] });
@@ -279,13 +291,17 @@ async function readPage(doc, n, ctx) {
     if (size < 2 || m[0] <= 0 || Math.abs(m[1]) > 0.15 * m[0] || Math.abs(m[2]) > 0.15 * Math.abs(m[3])) continue; // chữ xoay, lật
     if (m[4] > W || m[5] < 0 || m[5] > H + size) continue;
     const f = fontOf(page, it.fontName, ctx.fonts);
-    spans.push({ x: m[4], y: m[5], w: it.width, size, str: ctx.fix ? fixGlyphs(str, ctx.fix.has(f.name)) : str, b: f.b, i: f.i });
+    spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i });
+  }
+  if (ctx.ocrText && spans.length) { // lớp chữ OCR ẩn: cỡ / chân chữ lệch theo từng từ → cỡ thân bài chung của trang
+    const body = quantile(spans.map(s => s.size), 0.5);
+    for (const s of spans) if (s.size < body * 1.6) s.size = body;
   }
   // Chữ cái lớn đầu chương (drop cap) đứng riêng: gắn lại vào dòng đầu đoạn
   const med = modeOf(spans.map(s => [s.size, s.str.length]), 0.5) || 10;
   const drops = spans.filter(s => /^[“"'‘]?\p{L}$/u.test(s.str.trim()) && s.size >= med * 2.2);
   spans = spans.filter(s => !drops.includes(s));
-  const lines = groupLines(spans);
+  const lines = groupLines(spans, ctx.ocrText ? 0.55 : 0.42);
   for (const d of drops) {
     const host = lines.find(l => l.y >= d.y - d.size * 1.25 && l.y <= d.y + med && l.x0 > d.x);
     if (host) { host.runs.unshift({ text: d.str.trim(), b: false, i: false, sup: false }); host.text = d.str.trim() + host.text; host.x0 = Math.min(host.x0, d.x); }
@@ -315,8 +331,8 @@ async function readPage(doc, n, ctx) {
     const box = clip(im.box, W, H);
     bigImage = Math.max(bigImage, area(box) / (W * H));
     if (box.x1 - box.x0 < 36 || box.y1 - box.y0 < 36 || area(box) < W * H * 0.012) continue; // chấm, icon, đường kẻ
-    if (area(box) > W * H * 0.8 && chars > 200) continue; // nền trang / ảnh scan dưới lớp chữ OCR
-    const obj = typeof im.ref === 'string' ? getObj(page, im.ref) : im.ref;
+    if (area(box) > W * H * 0.8 && (chars > 200 || ctx.ocrText)) continue; // nền trang / ảnh scan dưới lớp chữ OCR (ponytail: sách OCR mất luôn trang tranh minh hoạ; cần thì lọc theo độ phủ mực)
+    const obj = typeof im.ref === 'string' ? await getObj(page, im.ref) : im.ref;
     const enc = obj && await encodeImage(obj, ctx);
     if (!enc) continue;
     if (!ctx.imagePages.has(enc.hash)) ctx.imagePages.set(enc.hash, new Set());
@@ -349,7 +365,7 @@ function measure(pages) {
 }
 
 /** Bỏ dòng đầu / chân trang (số trang, tên sách, tên chương lặp lại), watermark, trang mục lục in sẵn. */
-function stripRunning(pages, M, titles, names) {
+function stripRunning(pages, M, titles, names, ocr) {
   const keyOf = t => normalizeVi(t).replace(/\d+/g, '#').replace(/[^a-z#]+/g, '');
   const bandPages = new Map(), anyPages = new Map();
   for (const p of pages) {
@@ -365,6 +381,13 @@ function stripRunning(pages, M, titles, names) {
   const nameKeys = new Set(names.filter(Boolean).map(keyOf).filter(k => k.length >= 6));
   const titleKeys = new Set(titles.map(t => keyOf(t).replace(/#/g, '')).filter(k => k.length >= 4));
   const rep = Math.max(3, Math.round(pages.length * 0.04));
+  // chữ OCR: tiêu đề chạy (có số trang) đọc sai mỗi trang một kiểu → dòng đầu / cuối trang chứa (hoặc nằm trong) khoá đó là tiêu đề chạy
+  const runKeys = ocr ? [...bandPages].filter(([k, c]) => c >= 3 && k.includes('#')).map(([k]) => k.replace(/#/g, '')).filter(k => k.length >= 5) : [];
+  const running = (l, p) => (l === p.lines[0] || l === p.lines[p.lines.length - 1]) && l.text.length <= 90
+    && runKeys.some(k => { // trùng hẳn mà không có số trang: có thể là tên mục thật
+      const t = l.key.replace(/#/g, '');
+      return t === k ? l.key.includes('#') : t.includes(k) || (k.includes(t) && t.length >= k.length * 0.7);
+    });
   let dropped = 0;
   let brk = false; // vừa bỏ khối đầu chương lặp lại (tên sách / tác giả / dịch giả) → dòng kế là tên chương
   for (const p of pages) {
@@ -378,12 +401,12 @@ function stripRunning(pages, M, titles, names) {
       if (j - i >= 4) { for (let k = i; k < j; k++) p.lines[k].toc = true; i = j; }
     }
     p.lines = p.lines.filter(l => {
-      const small = l.size <= M.B * 1.15;
+      const small = ocr || l.size <= M.B * 1.15; // chữ OCR: tiêu đề chạy in hoa ra cỡ to, cỡ chữ không đáng tin
       const inBand = bandPages.get(l.key) || 0;
       const pre = (l.size <= M.B * 1.3 && l.text.length < 160 && CREDIT.test(l.text) && (WATERMARK.test(l.text) || l.band || anyPages.get(l.key) >= 2))
         || (nameKeys.has(l.key) && anyPages.get(l.key) >= 3);
       const drop = l.toc || pre
-        || (l.band && ((small && (PAGE_NO.test(l.text) || inBand >= rep || titleKeys.has(l.key.replace(/#/g, '')))) || inBand >= Math.max(rep, pages.length * 0.2)))
+        || (l.band && ((small && (PAGE_NO.test(l.text) || inBand >= rep || titleKeys.has(l.key.replace(/#/g, '')))) || inBand >= Math.max(rep, pages.length * 0.2) || running(l, p)))
         || (small && WATERMARK.test(l.text) && anyPages.get(l.key) >= 2)
         || (small && l.key.length >= 8 && anyPages.get(l.key) >= Math.max(6, pages.length * 0.25));
       if (drop) { dropped++; brk ||= pre && !l.band; } else if (brk) { l.brk = true; brk = false; }
@@ -836,13 +859,25 @@ function frontMatter(meta) {
 
 async function coverOf(doc, n) {
   const page = await doc.getPage(n);
-  const w = page.getViewport({ scale: 1 }).width;
-  const full = await renderPage(page, COVER.w / w);
-  for (const [scale, q] of [[1, COVER.q], [0.85, 60], [0.7, 50]]) {
-    const src = await toWebp(full, Math.round(full.width * scale), 4000, q);
-    if (src.length <= COVER.maxChars) { page.cleanup(); return src; }
-  }
+  const full = await renderPage(page, COVER.w / page.getViewport({ scale: 1 }).width);
   page.cleanup();
+  return coverWebp(full);
+}
+
+/** books-meta "cover": ảnh bìa lấy từ file. */
+async function coverFile(file) {
+  const img = await loadImage(await fs.readFile(file));
+  const s = Math.min(1, COVER.w / img.width);
+  const c = createCanvas(Math.round(img.width * s), Math.round(img.height * s));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return coverWebp(c);
+}
+
+async function coverWebp(canvas) {
+  for (const [scale, q] of [[1, COVER.q], [0.85, 60], [0.7, 50]]) {
+    const src = await toWebp(canvas, Math.round(canvas.width * scale), 4000, q);
+    if (src.length <= COVER.maxChars) return src;
+  }
   return null;
 }
 
@@ -880,19 +915,20 @@ async function extractBook(file, over) {
       ctx.fix = new Set([...ctx.fontStat].filter(([, st]) => st.O >= 20 && !st.a).map(([name]) => name));
     }
     const letters = (sampleText.match(/\p{L}/gu) || []).length;
-    const legacy = [...fonts].some(f => /(^|[+,])\.?A?Vn[A-Z]|VNI[-\s]?[A-Z]/.test(f))
+    const legacy = [...fonts].some(f => /(^|[+,])\.?Vn[A-Z]|VNI[-\s]?[A-Z]/.test(f)) // TCVN3 (.Vn…), VNI: chưa có bảng chuyển
       || (letters > 1500 && viRatio(sampleText) < 0.003 && (sampleText.match(/[äëïöüûåãõ]/g) || []).length / letters > 0.04);
     const ocr = scanLike / sample.length >= 0.6;
     const tokensAll = sampleText.split(/\s+/).filter(t => t.length > 1);
     const junk = tokensAll.filter(t => /[_{}\\|�~^]|\p{L}[(),;:]\p{L}/u.test(t)).length / Math.max(1, tokensAll.length);
-    // ảnh trang + chữ ẩn (lớp OCR) hoặc chữ OCR hỏng → dàn lại sẽ rối, đọc bản gốc tốt hơn
-    const ocrLayer = ocr && hidden >= scanLike * 0.5;
+    // chữ OCR hỏng → đọc bản gốc tốt hơn; ảnh trang + lớp chữ OCR ẩn còn tốt → dùng lớp chữ (ctx.ocrText)
+    ctx.ocrText = ocr && hidden >= scanLike * 0.5;
     const garbled = (viRatio(meta.title) > 0.05 && viRatio(sampleText) < 0.01) || (ocr && junk > 0.03);
-    const reason = chars / sample.length < 150 ? 'sách scan (không có lớp chữ)' : legacy ? 'bảng mã cũ (TCVN3 / VNI)' : ocrLayer ? 'sách scan (lớp chữ OCR)' : garbled ? 'chữ OCR hỏng' : null;
+    const reason = chars / sample.length < 150 ? 'sách scan (không có lớp chữ)' : legacy ? 'bảng mã cũ (TCVN3 / VNI)' : garbled ? 'chữ OCR hỏng' : null;
 
     const coverPage = [1, 2].find(n => n <= doc.numPages && (ctx.light.get(n)?.bigImage ?? 0) >= 0.45) ?? (reason ? 1 : null);
+    const cover = () => over.cover ? coverFile(over.cover) : coverPage ? coverOf(doc, coverPage) : null;
     if (reason) {
-      meta.cover = await coverOf(doc, coverPage);
+      meta.cover = await cover();
       return { md: frontMatter(meta), reason, pages: doc.numPages };
     }
 
@@ -901,11 +937,12 @@ async function extractBook(file, over) {
     const credits = sniffCredits(pages);
     if (!meta.translator && credits.translator) meta.translator = credits.translator;
     if (!meta.publisher && credits.publisher) meta.publisher = credits.publisher;
-    if (coverPage) { meta.cover = await coverOf(doc, coverPage); pages[coverPage - 1].skip = true; }
+    meta.cover = await cover();
+    if (coverPage) pages[coverPage - 1].skip = true;
 
     const M = measure(pages);
     let marks = await outlineMarks(doc, pages);
-    const dropped = stripRunning(pages, M, [meta.title, ...(marks || []).map(m => m.title)], [meta.title, ...meta.author.split(',')]);
+    const dropped = stripRunning(pages, M, [meta.title, ...(marks || []).map(m => m.title)], [meta.title, ...meta.author.split(',')], ctx.ocrText);
     for (const p of pages) footnotes(p, M, ctx);
 
     let flow = [];
@@ -926,8 +963,8 @@ async function extractBook(file, over) {
     let cur = { level: 1, title: 'Mở đầu', els: [], front: true };
     for (const e of flow) {
       if (e.t === 'mark' && e.kind === 'chapter') {
-        const base = e.title.replace(/\s*\(\s*(tt|tiếp|tiếp theo|cont\.?|continued)\s*\)\s*$/iu, '');
-        if (base !== e.title && normalizeVi(base) === normalizeVi(cur.title)) continue; // "Tên chương (tt)": phần tiếp của chương trước
+        const base = e.title.replace(/\s*\(\s*(tt|tiếp|tiếp theo|cont\.?|continued)\s*\)\s*$/iu, '').replace(/\s+\d{1,4}$/, '');
+        if (base !== e.title && normalizeVi(base) === normalizeVi(cur.title)) continue; // "Tên chương (tt)" / "Tên chương 181" (tiêu đề chạy): phần tiếp của chương trước
         chapters.push(cur); cur = { level: e.level, title: e.title, els: [], part: e.part }; continue;
       }
       cur.els.push(e.t === 'mark' ? { t: 'sub', title: e.title } : e);
@@ -984,7 +1021,7 @@ async function readPageLight(doc, n, ctx, fonts) {
       bigImage = Math.max(bigImage, area(clip(boxOf(mul(vp.transform, ctm), 0, 0, 1, 1), vp.width, vp.height)) / (vp.width * vp.height));
     }
   });
-  const text = tc.items.map(it => cleanStr(it.str || '')).join(' ');
+  const text = tc.items.map(it => textOf(cleanStr(it.str || ''), fontOf(page, it.fontName, ctx.fonts), ctx)).join(' ');
   for (const it of tc.items) {
     const name = fontOf(page, it.fontName, ctx.fonts).name;
     fonts.add(name);
@@ -1028,7 +1065,8 @@ async function main() {
     const name = path.basename(file);
     i++;
     if (only && !normalizeVi(name).includes(only)) continue;
-    const over = metaMap[name] || metaMap[name.normalize('NFC')] || {};
+    const over = { ...(metaMap[name] || metaMap[name.normalize('NFC')]) };
+    if (over.cover) over.cover = path.resolve(out, over.cover);
     if (over.skip) { console.log(`[${i}/${files.length}] ${name} — bỏ qua (books-meta.json)`); continue; }
     const t0 = Date.now();
     try {

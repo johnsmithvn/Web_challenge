@@ -1,6 +1,6 @@
 # Module Knowledge (Kiến Thức)
 
-> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-12-22 (v6.42.0 — góc Tiếp lửa).
+> Tài liệu duy nhất của module Knowledge (`/collect`), mô tả code đang chạy. Cập nhật 2026-12-23 (v6.44.0 — lời nhắc lưu từ Tủ sách).
 > Lịch sử thay đổi nằm ở `CHANGELOG.md`; bản tóm tắt cho người dùng ở `docs/FEATURES.md` §5.
 
 ## Mục lục
@@ -287,7 +287,8 @@ riêng `snippets`, không chủ đề, không thẻ, không `[[ ]]`.
 
 Góc riêng cho **lời nhắc**: câu ngắn truyền cảm hứng, không đáng thành bài. Lời nhắc = bài kiểu Trích dẫn (`type = 'quote'`),
 **mỗi lời nhắc một bài / một file `.md`** (`title` = câu chính, `type: quote`, `tags` tâm trạng, `audio` link Drive nếu có).
-Không đổi database.
+Không đổi database. Trình đọc Tủ sách cũng tạo lời nhắc (bôi đen → Lưu trích dẫn, FEATURES §4b): `title` = đoạn chọn,
+thân bài = nguồn `— *Tên sách* · tác giả · chương`, chưa thẻ / chủ đề / audio (`bookUtils.js:bookQuote`, ghi qua `useCollections.addItem`).
 
 - **Tâm trạng** = 4 thẻ cố định (`MOODS`): `bo-cuoc` Khi muốn bỏ cuộc · `tri-hoan` Khi lười & trì hoãn · `tu-ti` Khi tự ti ·
   `lac-loi` Khi lạc lối. Khớp tên thẻ như importer ghi (bỏ `#`, không phân biệt hoa thường; `itemMoods`). Thẻ khác vẫn giữ,
@@ -466,6 +467,7 @@ Cần đăng nhập.
 - [ ] Tiếp lửa: nhập vài `.md` `type: quote` có thẻ `bo-cuoc` / `tu-ti` + link Drive audio. Lời nhắc không còn ở Tổng quan / Danh sách / Gallery / Sơ đồ, "N bài" không đếm chúng; cột trái "Tiếp lửa · N" mở tường; chip tâm trạng lọc đúng, ô tìm lọc được.
 - [ ] Tiếp lửa: bấm thẻ → cột đọc, tường bớt cột; Phát; "Câu sau"; bật "Tự chuyển bài" → hết audio tự sang câu kế có audio; "Nghe liền" phát ngay và tự chuyển; Đóng / `Esc` dừng tiếng; `Esc` lần nữa về Tổng quan.
 - [ ] Tiếp lửa: Sửa → lưu (hoặc huỷ) về lại đúng lời nhắc; Xoá → Hoàn tác trả về; tắt Trích dẫn khi sửa → thành bài thường, mở trang đọc.
+- [ ] Tủ sách → Tiếp lửa: bôi đen một đoạn trong trình đọc (Lật trang, Cuộn dọc, điện thoại), bấm "Lưu trích dẫn" → Tiếp lửa có lời nhắc mới: câu chính là đoạn chọn trên một dòng, dưới là "— Tên sách · tác giả · chương".
 - [ ] Tổng quan: dải "Một câu cho hôm nay" cùng một câu cả ngày; Nghe → sang Tiếp lửa và phát; Vào Tiếp lửa → tường.
 - [ ] Nhập lại file trùng có `audio: ten-file.mp3` với "Cập nhật bài trùng": nội dung đổi, link Drive audio đang có còn nguyên, chủ đề không mất, thẻ mới được thêm.
 - [ ] Điện thoại: Tiếp lửa trong viên chủ đề; trang đọc che cả màn hình, hai nút đáy bấm dễ; chế độ sáng đọc rõ.

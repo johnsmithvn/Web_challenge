@@ -213,6 +213,13 @@ export function guessLang(text = '') {
   return letters > 200 && vi / letters < 0.02 ? 'en' : 'vi';
 }
 
+/** Đoạn bôi đen trong trình đọc → lời nhắc Knowledge (Tiếp lửa): câu chính một dòng + nguồn "— *Sách* · tác giả · chương". */
+export function bookQuote(text, book, chapter) {
+  const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const source = [`*${clean(book.title)}*`, clean(book.author), clean(chapter)].filter(Boolean);
+  return { title: clean(text), body: `— ${source.join(' · ')}` };
+}
+
 /** Chia chương thành từng lượt gửi ≤ maxChars (một chương to hơn thì đi một mình). */
 export function chunkBySize(chapters, maxChars) {
   const out = [];

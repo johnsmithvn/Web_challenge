@@ -27,6 +27,8 @@ import {
   describeActivity,
 } from '../../utils/taskFields.js';
 import { computeNextDueDate, resolveDeletionIds } from '../../utils/recurrenceUtils.js';
+import * as subtaskUtils from '../../utils/subtaskUtils.js';
+import { toDateStr } from '../../utils/dateUtils.js';
 
 /* ── 1. Phân loại trạng thái Task (Triage & Buckets) ────────── */
 const today = '2026-08-15';
@@ -169,51 +171,163 @@ assert.equal(computeNextDueDate({ type: 'monthly', day: 31 }, '2026-01-31'), '20
 // Từ 31/01/2024 lặp ngày 31 -> tháng 2 năm nhuận 2024 -> kẹp về '2024-02-29'
 assert.equal(computeNextDueDate({ type: 'monthly', day: 31 }, '2024-01-31'), '2024-02-29');
 
-// 4.2 Spawn occurrence mới khi hoàn thành task lặp
-const parentRecurringTask = {
-  id: 'parent_rec_1',
-  title: 'Uống thuốc định kỳ',
-  description: 'Sau bữa ăn',
-  due_date: '2026-08-15',
-  due_time: '08:00',
-  priority: 4,
-  recurrence_rule: { type: 'interval', days: 1 },
-  recurrence_parent_id: null,
-  completed: false,
-  _tags: [{ id: 'health', name: 'Sức khỏe' }],
-  _collections: [{ id: 'kb1', title: 'Đơn thuốc' }],
-};
+// 4.2 Kỳ sau khi tích / bỏ tích — chạy ĐÚNG mã của useUserTasks, không chép lại logic vào đây.
+// Bỏ các dòng import của hook rồi truyền phụ thuộc vào, nên node chạy được mà không cần React, Vite hay mạng.
+const UI_STRINGS = JSON.parse(readFileSync(new URL('../../data/ui-strings.json', import.meta.url), 'utf8'));
+const hookSource = readFileSync(new URL('../../hooks/useUserTasks.js', import.meta.url), 'utf8');
+const hookImports = [...hookSource.matchAll(/^import (.+) from/gm)].flatMap(m => m[1].match(/\w+/g));
+const hookBody = hookSource.replace(/^import .*$/gm, '').replace('export function', 'return function');
 
-function simulateSpawnNextOccurrence(task, currentTodayStr) {
-  if (!task.recurrence_rule) return null;
-  const nextDate = computeNextDueDate(task.recurrence_rule, currentTodayStr);
+// Supabase giả trong bộ nhớ. `faults.read` / `faults.write` = kết cục từng lệnh đọc / tạo, theo thứ tự:
+// 'down' = chưa tới server, 'lost' = server đã lưu nhưng rớt phản hồi.
+function fakeSupabase(tables, faults) {
+  const noReply = { data: null, error: { message: 'Failed to fetch' } };
   return {
-    id: `spawned_${Date.now()}`,
-    title: task.title,
-    description: task.description,
-    due_date: nextDate,
-    due_time: task.due_time,
-    priority: task.priority,
-    recurrence_rule: task.recurrence_rule,
-    recurrence_parent_id: task.id,
-    completed: false,
-    completed_at: null,
-    notified: false,
-    _tags: [...(task._tags || [])],
-    _collections: [...(task._collections || [])],
+    from(name) {
+      const where = [];
+      let op = 'select';
+      let payload;
+      let single = false;
+      const hit = (row) => where.every(([key, value]) => row[key] === value);
+      const run = () => {
+        const fault = faults[{ select: 'read', insert: 'write', upsert: 'write' }[op]]?.shift();
+        if (fault === 'down') return noReply;
+
+        let data = tables[name].filter(hit);
+        if (op === 'update') data.forEach(row => Object.assign(row, payload));
+        if (op === 'delete') tables[name] = tables[name].filter(row => !hit(row));
+        if (op === 'insert' || op === 'upsert') {
+          const old = tables[name].find(row => payload.id && row.id === payload.id);
+          if (old && op === 'insert') return { data: null, error: { message: 'duplicate key' } };
+          data = old ? [Object.assign(old, payload)] : [payload].flat().map(row => ({ id: crypto.randomUUID(), ...row }));
+          if (!old) tables[name].push(...data);
+        }
+
+        if (fault === 'lost') return noReply;
+        if (!single) return { data, error: null };
+        return data.length > 1
+          ? { data: null, error: { message: 'multiple rows returned' } }
+          : { data: data[0] ?? null, error: null };
+      };
+      const query = {
+        select: () => query,
+        eq: (key, value) => { where.push([key, value]); return query; },
+        single: () => { single = true; return query; },
+        maybeSingle: () => query.single(),
+        then: (ok, fail) => Promise.resolve().then(run).then(ok, fail),
+      };
+      for (const kind of ['insert', 'upsert', 'update', 'delete']) {
+        query[kind] = (value) => { op = kind; payload = value && JSON.parse(JSON.stringify(value)); return query; };
+      }
+      return query;
+    },
   };
 }
 
-const nextOccurrence = simulateSpawnNextOccurrence(parentRecurringTask, '2026-08-15');
-assert.ok(nextOccurrence !== null);
-assert.equal(nextOccurrence.due_date, '2026-08-16');
-assert.equal(nextOccurrence.recurrence_parent_id, 'parent_rec_1');
-assert.equal(nextOccurrence.completed, false);
-assert.equal(nextOccurrence.completed_at, null);
-assert.equal(nextOccurrence.priority, 4);
-assert.equal(nextOccurrence.title, 'Uống thuốc định kỳ');
-assert.equal(nextOccurrence._tags.length, 1);
-assert.equal(nextOccurrence._collections.length, 1);
+function mountTasks(tables, faults) {
+  const cells = [];
+  const toasts = [];
+  const deps = {
+    ...subtaskUtils, computeNextDueDate, resolveDeletionIds, ACTIONS, UI_STRINGS,
+    XP_REWARDS: { task_done: 10 },
+    toDateStr: (date = new Date('2026-08-15T12:00:00')) => toDateStr(date), // hôm nay = 15/08/2026
+    supabase: fakeSupabase(tables, faults),
+    isSupabaseEnabled: true,
+    logger: { error() {}, warn() {}, info() {} },
+    useAuth: () => ({ user: { id: 'u1' } }),
+    useToast: () => ({ showToast: (text) => toasts.push(text) }),
+    useActivityLog: () => ({ logTaskEvent() {} }),
+    useXpStore: () => ({ addXp() {}, removeXp() {} }),
+    useState(initial) {
+      // State đầu tiên của hook là `tasks`.
+      const i = cells.push(cells.length ? initial : structuredClone(tables.user_tasks)) - 1;
+      return [cells[i], (next) => { cells[i] = typeof next === 'function' ? next(cells[i]) : next; }];
+    },
+    useRef: (current) => ({ current }),
+    useCallback: (fn) => fn,
+    useEffect() {},
+  };
+  // Tham số `setTimeout` che bản thật → khỏi chờ 1–2 giây giữa các lượt thử.
+  const createModel = new Function('setTimeout', ...hookImports, hookBody)(
+    (fn) => fn(), ...hookImports.map(name => deps[name])
+  );
+  return { model: createModel(), toasts, tasks: () => cells[0] };
+}
+
+const pill = {
+  id: 'p1', user_id: 'u1', title: 'Uống thuốc định kỳ', description: 'Sau bữa ăn',
+  due_date: '2026-08-15', due_time: '08:00', priority: 4, completed: false,
+  recurrence_rule: { type: 'interval', days: 1 }, recurrence_parent_id: null, parent_task_id: null,
+  _tags: [{ id: 'health' }], _collections: [{ id: 'kb1' }],
+};
+const pillStep = { id: 's1', user_id: 'u1', title: 'Rót nước', parent_task_id: 'p1', completed: true, sort_order: 1 };
+const nextPill = (id) => ({ ...pill, id, due_date: '2026-08-16', recurrence_parent_id: 'p1' });
+
+const settle = () => new Promise(resolve => setTimeout(resolve)); // kỳ sau sinh ngầm, completeTask không chờ
+const tick = async (model) => { await model.completeTask('p1'); await settle(); };
+const untick = (model) => model.uncompleteTask('p1');
+
+async function play(action, { nexts = [], ...faults } = {}) {
+  const tables = { user_tasks: structuredClone([pill, pillStep, ...nexts]), task_tags: [], task_collections: [] };
+  const { model, toasts, tasks } = mountTasks(tables, faults);
+  await action(model);
+  await settle();
+  const nextsIn = (rows) => rows.filter(t => t.recurrence_parent_id === 'p1');
+  return { tables, toasts, saved: nextsIn(tables.user_tasks), shown: nextsIn(tasks()) };
+}
+
+function assertOneNext({ tables, toasts, saved, shown }, when) {
+  assert.equal(saved.length, 1, `${when}: đúng một kỳ sau`);
+  const [next] = saved;
+  assert.deepEqual(
+    [next.title, next.due_date, next.due_time, next.priority, next.completed],
+    ['Uống thuốc định kỳ', '2026-08-16', '08:00', 4, false],
+    when
+  );
+  assert.deepEqual(tables.task_tags.map(r => [r.task_id, r.tag_id]), [[next.id, 'health']], `${when}: mang theo tag`);
+  assert.deepEqual(tables.task_collections.map(r => [r.task_id, r.collection_id]), [[next.id, 'kb1']], `${when}: mang theo bài`);
+  assert.deepEqual(
+    tables.user_tasks.filter(t => t.parent_task_id === next.id).map(t => [t.title, t.completed]),
+    [['Rót nước', false]],
+    `${when}: mang theo subtask, chưa làm`
+  );
+  assert.deepEqual(shown.map(t => t.id), [next.id], `${when}: hiện ngay trong danh sách`);
+  assert.ok(!toasts.includes(UI_STRINGS.toast.recurrenceSpawnFailed), `${when}: không báo lỗi tạo`);
+}
+
+// Tích xong: đúng một kỳ sau và đủ đồ đi kèm, dù mạng rớt ở bước nào.
+assertOneNext(await play(tick), 'mạng ổn');
+assertOneNext(await play(tick, { write: ['down'] }), 'lệnh tạo chưa tới server');
+assertOneNext(await play(tick, { write: ['lost'] }), 'server đã lưu nhưng rớt phản hồi');
+assertOneNext(await play(tick, { write: ['lost', 'lost'] }), 'rớt phản hồi hai lần liền');
+assertOneNext(await play(tick, { read: ['down'] }), 'lần kiểm trùng đầu không đọc được');
+
+const noReplyAtAll = await play(tick, { write: ['lost', 'lost', 'lost'] });
+assert.equal(noReplyAtAll.saved.length, 1, 'rớt phản hồi cả ba lần vẫn chỉ một bản trên server');
+assert.deepEqual(noReplyAtAll.toasts, [UI_STRINGS.toast.recurrenceSpawnFailed]);
+
+const unreadable = await play(tick, { read: ['down', 'down', 'down'] });
+assert.equal(unreadable.saved.length, 0, 'không kiểm trùng được thì không tạo mù');
+assert.deepEqual(unreadable.toasts, [UI_STRINGS.toast.recurrenceSpawnFailed]);
+
+// Đã có kỳ sau thì tích lại không tạo thêm, kể cả khi đọc lỗi hoặc đang có sẵn hai bản.
+const oneNext = [nextPill('n1')];
+const twoNexts = [nextPill('n1'), nextPill('n2')];
+assert.equal((await play(tick, { nexts: oneNext })).saved.length, 1, 'đã có kỳ sau');
+assert.equal((await play(tick, { nexts: oneNext, read: ['down'] })).saved.length, 1, 'đã có kỳ sau, lần đọc đầu lỗi');
+assert.equal((await play(tick, { nexts: twoNexts })).saved.length, 2, 'có sẵn hai bản thì không đẻ bản thứ ba');
+
+// Bỏ tích gỡ mọi bản kỳ sau (cả trên màn hình); Đã xong → Bỏ qua thì giữ.
+const undone = await play(untick, { nexts: twoNexts });
+assert.deepEqual([undone.saved, undone.shown], [[], []], 'bỏ tích gỡ hết các bản kỳ sau');
+assert.deepEqual(undone.toasts, [UI_STRINGS.toast.recurrenceChildRemoved]);
+assert.deepEqual((await play(untick)).toasts, [], 'không có kỳ sau thì không báo đã xoá');
+assert.equal(
+  (await play((model) => model.uncompleteTask('p1', 'skip'), { nexts: oneNext })).saved.length, 1, 'Bỏ qua giữ kỳ sau'
+);
+assertOneNext(
+  await play(async (model) => { await untick(model); await tick(model); }, { nexts: twoNexts }), 'bỏ tích rồi tích lại'
+);
 console.log('recurrence engine and occurrence spawn check: OK');
 
 /* ── 5. Quy tắc xóa bất đối xứng (Cascade Deletion Invariant) ── */

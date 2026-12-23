@@ -16,6 +16,15 @@ export default class ErrorBoundary extends Component {
     return { hasError: true, error };
   }
 
+  // Điều hướng đi chỗ khác (App truyền resetKey = location.key) thì bỏ màn lỗi, không thì bấm tab nào
+  // nội dung cũng kẹt ở đây. Xét `prevState.hasError` để bỏ qua lần update ngay lúc vừa bắt lỗi: nếu
+  // chính lần điều hướng đó làm trang sập, reset ngay sẽ vẽ lại trang lỗi cho nó ném thêm lần nữa.
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary] Caught:', error.message, info.componentStack);
     // Chunk cũ chết sau khi deploy: tự tải lại một lần, không bắt user đọc lỗi kỹ thuật.

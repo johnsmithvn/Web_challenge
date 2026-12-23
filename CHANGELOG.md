@@ -1,5 +1,47 @@
 # CHANGELOG
 
+## v6.44.1 — 2026-12-23
+
+### Changed
+- **Công cụ tách sách (`scripts/books/extract.js`) — đọc được hai loại sách trước chỉ có bìa:** font bảng mã ghép AVn…
+  (AVnPalatino2, AVnGiovanni, AVnSwiss) đổi sang Unicode theo từng font (Hạt giống tâm hồn đọc được). Sách scan có lớp
+  chữ OCR ẩn còn tốt thì dùng lớp chữ đó: chuẩn hoá cỡ chữ theo trang, gom dòng rộng hơn, lọc tiêu đề chạy OCR đọc sai,
+  bỏ ảnh scan cả trang (The Psychology of the Criminal đọc được). Mục chương chỉ thêm số trang sau tên chương đang mở
+  được coi là phần tiếp. Sách scan không có lớp chữ, TCVN3 (.Vn…), VNI vẫn chỉ bìa.
+- **Công cụ tách sách — ảnh bìa từ file:** `books-meta.json` nhận `"cover": "<file ảnh>"` (jpg / png / webp, tính từ
+  `da-tach`) cho PDF không có trang bìa; ảnh được thu về rộng 480px, nén webp như bìa lấy từ PDF.
+
+### Fixed
+- **Tủ sách — bìa chữ (sách không có ảnh bìa) phình to ở cỡ nhỏ (`books.css`):** padding % tính theo khung cha nên trong
+  danh sách Thêm sách ô bìa to gấp ba ảnh bìa thật; nay cỡ `xs` / `sm` không có padding.
+- **Công cụ tách sách — sót hình (`extract.js` `getObj`):** hình nào pdfjs chưa giải mã xong thì bị bỏ qua, nên mỗi lần
+  chạy thiếu một số hình khác nhau. Nay chờ pdfjs gửi hình về (`objs.get(id, cb, errCb)`, cả `commonObjs`); số hình ổn
+  định giữa các lần chạy (The Greater Key of Solomon 65–67 → 88, Bàn tay ánh sáng 70 → 75).
+- **Điều hướng — màn "Có lỗi xảy ra" kẹt lại khi bấm sang trang khác (`ErrorBoundary`, `App.jsx`):** một trang sập thì
+  bấm tab nào (kể cả tab con trong Finance / Body / Chốn / Tủ sách) nội dung vẫn là màn lỗi, chỉ thoát bằng "Thử lại"
+  hoặc "Về Trang Chủ". Nay mỗi lần điều hướng (`location.key` đổi) màn lỗi tự bỏ để trang mới hiện.
+
+## v6.44.0 — 2026-12-23
+
+### Added
+- **Tủ sách → Knowledge: Lưu trích dẫn (`BookReader`, `BookFlipView`, `books.css`, `bookUtils.bookQuote` + test):** bôi
+  đen một đoạn khi đọc (cả Lật trang lẫn Cuộn dọc, chuột hoặc nhấn giữ trên điện thoại, qua gáy hai trang cũng được) →
+  nút **Lưu trích dẫn** hiện dưới đoạn chọn → lời nhắc mới ở **Tiếp lửa**: câu chính là đoạn đã chọn (một dòng, bỏ số
+  chú thích / hình), thân bài ghi nguồn "— *Tên sách* · tác giả · chương". Tạo bài qua `useCollections.addItem` như
+  `/collect`; không đổi database. Lật trang: chữ trong trang giờ chọn được; chuột kéo / nhấp trên chữ không lật nữa mà
+  để bôi đen (nhấp đúp, nhấp ba chọn được), kéo / nhấp ở lề hoặc ngoài trang vẫn lật; đang có đoạn chọn thì chạm chỉ bỏ
+  chọn; lật trang / `Esc` bỏ chọn.
+
+## v6.43.1 — 2026-12-23
+
+### Fixed
+- **Nhiệm vụ — việc lặp lại có thể bị nhân đôi khi mạng chập chờn (`useUserTasks.js` `spawnRecurringTask`,
+  `uncompleteTask`):** tích xong, app thử tạo kỳ sau tối đa 3 lần nhưng chỉ kiểm trùng một lần lúc đầu, nên server đã
+  lưu mà rớt phản hồi thì ra thêm bản. Có 2 bản rồi thì `.maybeSingle()` trả lỗi, bị hiểu là "chưa có": tích lại đẻ bản
+  thứ ba, bỏ tích không gỡ được bản nào. Nay mỗi lượt thử đều kiểm lại và ghi (upsert) theo một id cố định nên luôn là
+  một dòng, đủ tag / bài / subtask; không đọc được thì không tạo; bỏ tích gỡ mọi bản kỳ sau. Không đổi database.
+  `taskLogic.test.js` chạy đúng mã của hook với Supabase giả, thay cho bản chép lại logic.
+
 ## v6.43.0 — 2026-12-23
 
 ### Added

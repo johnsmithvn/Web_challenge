@@ -1573,6 +1573,9 @@ là nguồn duy nhất.
   - Hình `.bk-fig` không vượt chiều cao trang (`object-fit: contain`) + chú thích `.bk-cap`; thơ `.bk-poem`; chú
     thích cuối trang ẩn nút quay lại, bấm số mở hộp `.bk-note`; xem hình to `.bk-zoom`.
   - Cài đặt đọc / Mục lục: sheet `.bk-sheet` — điện thoại bottom sheet, ≥ 769px ngăn phải.
+  - Bôi đen để lưu trích dẫn: sân khấu lật trang `user-select: none`, chỉ chữ trong `.bk-pg__body` chọn được (chuột
+    kéo / nhấp trên chữ = chọn, ở lề mới lật). Nút `.bk-quote` (= `.bk-btn--primary` + bóng, z 3 trên thanh) nổi dưới
+    đoạn chọn, giữa phần đang thấy; chạm cách 30px để chừa tay nắm chọn chữ, hết chỗ thì lên trên. Không hộp menu riêng.
 - **Chuyển động**: lật trang, ẩn hiện thanh, sheet. Giảm chuyển động (`:root[data-reduce-motion]`, đọc qua
   `useTheme().reduceMotion`) đổi trang tức thì và tắt transition; không dùng `prefers-reduced-motion`.
 

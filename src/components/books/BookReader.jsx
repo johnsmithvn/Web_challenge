@@ -6,10 +6,13 @@ import AppIcon from '../AppIcon';
 import BookFlipView from './BookFlipView';
 import BookScrollView from './BookScrollView';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useToast } from '../../contexts/ToastContext';
 import { FONT_SIZES } from '../../hooks/useBookPrefs';
+import { useCollections } from '../../hooks/useCollections';
 import {
-  bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang,
+  bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, bookQuote,
 } from '../../utils/bookUtils';
+import { markdownToPlainText } from '../../utils/kbDeriveUtils';
 import { extractDriveFileId } from '../../utils/mediaUtils';
 
 /**
@@ -137,11 +140,58 @@ function TocList({ toc, current, onPick }) {
   );
 }
 
+const TEXT_SEL = '.bk-pg__body > .bk-text, .bk-scroll .bk-text';
+const textOf = n => (n.nodeType === 1 ? n : n.parentElement)?.closest(TEXT_SEL);
+
+/**
+ * Đoạn đang bôi đen trong trang sách → { text, top, bottom, mid } (toạ độ phần đang thấy, để đặt nút) hoặc null.
+ * Lật hai trang: mỗi trang chép cả chương, bôi qua gáy thì điểm đầu nằm ở bản trang trái, điểm cuối ở bản trang phải.
+ * Hai bản cùng một html nên đổi điểm cuối về đúng chỗ đó trong bản trang trái rồi mới lấy chữ.
+ */
+function readSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0);
+  const a = textOf(r.startContainer);
+  const b = textOf(r.endContainer);
+  if (!a || !b) return null;
+  const range = r.cloneRange();
+  let tail = r;
+  if (a !== b) {
+    const path = [];
+    for (let n = r.endContainer; n !== b; n = n.parentNode) path.unshift([...n.parentNode.childNodes].indexOf(n));
+    const end = path.reduce((n, i) => n?.childNodes[i], a);
+    if (!end) return null; // hai trang không cùng chương (đang lật dở)
+    range.setEnd(end, r.endOffset);
+    tail = document.createRange();
+    tail.setStart(b, 0);
+    tail.setEnd(r.endContainer, r.endOffset);
+  }
+  const frag = range.cloneContents();
+  frag.querySelectorAll('.bk-fig, [data-footnote-ref]').forEach(n => n.remove());
+  frag.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, blockquote, header, div, br, td, th').forEach(n => n.after(' '));
+  const text = frag.textContent.replace(/\s+/g, ' ').trim();
+  // Chỉ những dòng đang thấy, trong khung trang chứa điểm cuối (cột ẩn của luồng chữ bị cắt khỏi trang).
+  const frame = b.closest('.bk-pg__body, .bk-scroll').getBoundingClientRect();
+  const lines = [...tail.getClientRects()].filter(l => (
+    l.width && l.bottom > frame.top && l.top < frame.bottom && l.right > frame.left && l.left < frame.right
+  ));
+  if (!text || !lines.length) return null;
+  return {
+    text,
+    top: Math.min(...lines.map(l => l.top)),
+    bottom: Math.max(...lines.map(l => l.bottom)),
+    mid: (Math.min(...lines.map(l => l.left)) + Math.max(...lines.map(l => l.right))) / 2,
+  };
+}
+
 const MODES = [['flip', 'Lật trang'], ['scroll', 'Cuộn dọc']];
 const THEMES = [['auto', 'Tự động'], ['paper', 'Giấy'], ['sepia', 'Sepia'], ['night', 'Đêm']];
 
 export default function BookReader({ book, start, prefs, setPrefs, getToc, loadChapter, onSave, onClose }) {
   const { theme: appTheme, reduceMotion } = useTheme();
+  const { showToast } = useToast();
+  const { addItem } = useCollections();
   const hasText = book.chapter_count > 0;
   const [original, setOriginal] = useState(() => !hasText || !!start?.original);
 
@@ -287,6 +337,7 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
       if (zoom) setZoom(null);
       else if (note) setNote(null);
       else if (panel) setPanel(null);
+      else if (!window.getSelection().isCollapsed) window.getSelection().removeAllRanges();
       else onClose();
     };
     window.addEventListener('keydown', onKey);
@@ -298,6 +349,44 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
     document.body.classList.add('in-book-reader');
     layerRef.current?.focus({ preventScroll: true });
     return () => document.body.classList.remove('in-book-reader');
+  }, []);
+
+  // Bôi đen chữ → nút "Lưu trích dẫn" dưới đoạn chọn, hiện khi thôi kéo / cuộn 180ms.
+  // Đoạn chọn mất (điện thoại: chạm vào chính nút cũng bỏ chọn) thì nút cũng chờ 180ms mới ẩn, để cú chạm kịp tới nút.
+  const [quote, setQuote] = useState(null); // { text, x, y }
+  const [savingQuote, setSavingQuote] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const place = () => {
+      const s = readSelection();
+      if (!s) { setQuote(null); return; }
+      const H = 44;
+      const gap = window.matchMedia('(pointer: coarse)').matches ? 30 : 10; // chạm: chừa chỗ hai tay nắm chọn chữ
+      let y = s.bottom + gap;
+      if (y + H > window.innerHeight - 12) y = s.top - gap - H;
+      setQuote({
+        text: s.text,
+        x: Math.min(Math.max(s.mid, 90), window.innerWidth - 90),
+        y: Math.min(Math.max(y, 12), window.innerHeight - 12 - H),
+      });
+    };
+    const later = (hide) => {
+      if (hide) setQuote(null);
+      clearTimeout(timer);
+      timer = setTimeout(place, 180);
+    };
+    const onSelect = () => later(!window.getSelection().isCollapsed);
+    const onShift = () => later(true);
+    const layer = layerRef.current;
+    document.addEventListener('selectionchange', onSelect);
+    layer.addEventListener('scroll', onShift, true);
+    window.addEventListener('resize', onShift);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('selectionchange', onSelect);
+      layer.removeEventListener('scroll', onShift, true);
+      window.removeEventListener('resize', onShift);
+    };
   }, []);
 
   const keepPlace = () => { if (pos) setTarget(t => ({ c: pos.c, ratio: pos.ratio, key: t.key + 1 })); };
@@ -337,9 +426,25 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
     status = `${where} · ${rest}`;
   }
 
+  // Lưu thành lời nhắc ở Knowledge → Tiếp lửa (bài Trích dẫn), cùng đường tạo bài với /collect.
+  const saveQuote = async () => {
+    const { title, body } = bookQuote(quote.text, book, cur?.title);
+    const bodyText = markdownToPlainText(body);
+    setSavingQuote(true);
+    const saved = await addItem({
+      type: 'quote', title, body, body_text: bodyText, word_count: bodyText.split(' ').length, status: 'read',
+    });
+    setSavingQuote(false);
+    if (!saved) { showToast('Chưa lưu được trích dẫn. Thử lại.', { icon: 'warning' }); return; }
+    window.getSelection().removeAllRanges();
+    setQuote(null);
+    showToast('Đã lưu trích dẫn vào Tiếp lửa');
+  };
+
+  const active = !panel && !note && !zoom;
   const viewProps = {
     toc, docs, ensure, retry, target, lang: lang || 'vi', fontPx: prefs.size,
-    active: !panel && !note && !zoom, onMove, onTapCenter: toggleChrome, onContentClick,
+    active, onMove, onTapCenter: toggleChrome, onContentClick,
   };
 
   return createPortal(
@@ -391,6 +496,19 @@ export default function BookReader({ book, start, prefs, setPrefs, getToc, loadC
             <span>{scrubAt ? `${Math.round(scrub / 10)}%` : status}</span>
           </div>
         </footer>
+      ) : null}
+
+      {quote && active ? (
+        <button
+          type="button"
+          className="bk-btn bk-btn--primary bk-quote"
+          style={{ left: quote.x, top: quote.y }}
+          onPointerDown={e => e.preventDefault()} // giữ đoạn chọn: không cướp focus, không bỏ bôi đen
+          onClick={saveQuote}
+          disabled={savingQuote}
+        >
+          <AppIcon name="quotes" size={16} /> Lưu trích dẫn
+        </button>
       ) : null}
 
       {panel ? (

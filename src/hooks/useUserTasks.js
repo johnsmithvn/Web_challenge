@@ -264,15 +264,6 @@ export function useUserTasks() {
   const spawnRecurringTask = useCallback(async (task) => {
     if (!task?.recurrence_rule || !isAuth) return false;
 
-    // Chống sinh trùng: tích/bỏ tích/tích lại nhanh có thể gọi hàm này nhiều
-    // lần cho cùng 1 task — nếu đã có occurrence tiếp theo rồi thì thôi.
-    const { data: existingChild } = await supabase
-      .from('user_tasks')
-      .select('id')
-      .eq('recurrence_parent_id', task.id)
-      .maybeSingle();
-    if (existingChild?.id) return true;
-
     const nextDate = computeNextDueDate(task.recurrence_rule, todayStr());
 
     if (!nextDate) {
@@ -287,10 +278,23 @@ export function useUserTasks() {
     // Kỳ sau dời Bắt đầu + subtask cùng khoảng với Hạn. Task lặp luôn có Hạn (form bắt
     // buộc); thiếu thì không dời được → bỏ Bắt đầu.
     const shift = task.due_date ? daysBetween(task.due_date, nextDate) : null;
+    // Một id cho mọi lượt thử: server đã lưu mà rớt phản hồi thì lượt sau upsert lại đúng
+    // dòng đó (rồi copy tag/subtask như thường), không đẻ thêm bản thứ hai.
+    const nextId = crypto.randomUUID?.();
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
-        const { data: inserted, error } = await supabase.from('user_tasks').insert({
+        // Chống sinh trùng: tích/bỏ tích/tích lại có thể gọi hàm này nhiều lần cho cùng 1
+        // task — đã có kỳ sau khác thì thôi. Đọc lỗi = chưa biết → không tạo, lượt sau kiểm lại.
+        const { data: existing, error: readError } = await supabase
+          .from('user_tasks')
+          .select('id')
+          .eq('recurrence_parent_id', task.id);
+        if (readError) throw readError;
+        if (existing.some(t => t.id !== nextId)) return true;
+
+        const { data: inserted, error } = await supabase.from('user_tasks').upsert({
+          id: nextId,
           user_id: userId,
           title: task.title,
           description: task.description,
@@ -562,31 +566,22 @@ export function useUserTasks() {
           // lúc hoàn thành; chưa có thì sinh (spawnRecurringTask tự chống trùng).
           if (backup?.recurrence_rule) spawnRecurringTask(backup);
         } else {
-          const { data: child, error: findError } = await supabase
+          // Xoá theo liên kết, không theo 1 id: lỡ có bản nhân đôi thì gỡ hết trong một lần.
+          const { data: removed, error: delError } = await supabase
             .from('user_tasks')
-            .select('id')
+            .delete()
             .eq('recurrence_parent_id', taskId)
             .eq('user_id', userId)
-            .maybeSingle();
+            .select('id');
 
-          if (findError) {
-            logger.warn('[useUserTasks] uncomplete: tìm task lặp con thất bại:', findError.message);
-          } else if (child?.id) {
-            const { error: delError } = await supabase
-              .from('user_tasks')
-              .delete()
-              .eq('id', child.id)
-              .eq('user_id', userId);
-
-            if (delError) {
-              logger.warn('[useUserTasks] uncomplete: xoá task lặp con thất bại:', delError.message);
-            } else {
-              setTasks(prev => {
-                const ids = resolveDeletionIds(prev, child.id);
-                return prev.filter(t => !ids.includes(t.id));
-              });
-              showToast(UI_STRINGS.toast.recurrenceChildRemoved, { icon: 'trash' });
-            }
+          if (delError) {
+            logger.warn('[useUserTasks] uncomplete: xoá task lặp con thất bại:', delError.message);
+          } else if (removed.length > 0) {
+            setTasks(prev => {
+              const ids = removed.flatMap(t => resolveDeletionIds(prev, t.id));
+              return prev.filter(t => !ids.includes(t.id));
+            });
+            showToast(UI_STRINGS.toast.recurrenceChildRemoved, { icon: 'trash' });
           }
         }
       } catch (err) {

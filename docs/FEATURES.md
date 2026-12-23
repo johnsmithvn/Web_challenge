@@ -1,6 +1,6 @@
 # FEATURES.md — Life Hub
 
-**Version:** v6.43.0 · **Updated:** 2026-12-23
+**Version:** v6.44.0 · **Updated:** 2026-12-23
 
 Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và chi tiết release nằm trong
 [`CHANGELOG.md`](../CHANGELOG.md).
@@ -256,7 +256,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   lời nhắc là một bài kiểu Trích dẫn (một file `.md`): tiêu đề là câu chính, thẻ tâm trạng `bo-cuoc` / `tri-hoan` / `tu-ti` /
   `lac-loi`, link audio nếu có. Tường thẻ lọc theo tâm trạng và ô tìm; bấm thẻ mở cột đọc (điện thoại: cả màn hình) có audio,
   Sửa, Xoá, **Tự chuyển bài**, **Câu sau**; **Nghe liền** xáo các câu có audio rồi phát nối. Lời nhắc không lẫn vào thư viện
-  (Danh sách, Gallery, Sơ đồ, Canvas, số bài).
+  (Danh sách, Gallery, Sơ đồ, Canvas, số bài). Lời nhắc cũng lưu được từ trình đọc Tủ sách (bôi đen → **Lưu trích dẫn**, §4b).
 - **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề: ghi đè nội dung; link và chủ đề chỉ đổi khi file có ghi; thêm thẻ mới, giữ thẻ cũ), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
 
 **Data:** `collections` (+ `topic_id`), `collection_topics`, `collection_notes`, `collection_tags`, `task_collections`, `snippets`.
@@ -273,7 +273,8 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
   tên, tác giả, người dịch, NXB, giới thiệu, bìa data URL, link bản gốc; `#` / `##` = mục lục, đề từ, thơ, hình kèm chú
   thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có được bỏ chọn sẵn. File do công cụ tách
   sách trên máy tạo từ PDF: `npm run book:extract -- "<thư mục PDF>"` ghi ra `<thư mục>/da-tach/`, sửa tên / tác giả /
-  bỏ qua cuốn trùng trong `da-tach/books-meta.json`. Sách scan, lớp chữ OCR hoặc bảng mã cũ (TCVN3, VNI) chỉ có bìa,
+  bỏ qua cuốn trùng / gắn ảnh bìa (`"cover": "<file ảnh>"`, cho PDF không có trang bìa) trong `da-tach/books-meta.json`. Font bảng mã ghép AVn… được đổi sang Unicode; sách scan có lớp chữ
+  OCR còn tốt thì dùng lớp chữ đó. Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI chỉ có bìa,
   đọc bằng link Google Drive.
 - **Thư viện:** khối **Đang đọc** (cuốn mở gần nhất, tiến độ, thời gian còn lại, **Đọc tiếp**, thêm 3 cuốn cũng đang
   đọc) và các kệ tự chia **Đang đọc dở / Chưa đọc / Đã đọc**. Xem dạng **Kệ** (bìa đứng trên tấm ván) hoặc **Danh sách**,
@@ -282,17 +283,22 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
   **Mục lục** theo Phần → Chương, đánh dấu chương đã đọc / đang đọc, bấm để mở đúng chương. Nút Đọc tiếp / Bắt đầu
   đọc / Đọc lại, Đọc từ đầu, Bản gốc. Quản lý: link bản gốc (Google Drive), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận).
 - **Trình đọc** (`/books/:bookId/read`, toàn màn): hai kiểu đọc đổi trong **Cài đặt đọc**:
-  - **Lật trang:** máy tính ngang mở hai trang, điện thoại một trang; tờ giấy lật quanh gáy theo tay khi kéo / vuốt,
-    hoặc tự lật khi bấm mép trang, phím ← → / Space / PageUp / PageDown, cuộn chuột. Dòng đầu trang, số trang, mỗi
+  - **Lật trang:** máy tính ngang mở hai trang, điện thoại một trang; tờ giấy lật quanh gáy theo tay khi vuốt / kéo,
+    hoặc tự lật khi bấm mép trang, phím ← → / Space / PageUp / PageDown, cuộn chuột. Chuột trên chữ là để bôi đen (kéo,
+    nhấp đúp, nhấp ba) nên không lật; lật bằng chuột thì kéo / nhấp ở lề hoặc ngoài trang. Dòng đầu trang, số trang, mỗi
     chương bắt đầu trang mới với nhãn "Chương n", tên lớn ở giữa, đề từ in nghiêng lệch phải, chữ cái lớn đầu đoạn.
   - **Cuộn dọc:** mỗi lần một chương như đọc trên web, cuối chương có Chương trước / Chương sau.
   - Nền Tự động (theo giao diện app) / Giấy / Sepia / Đêm, 8 cỡ chữ. Chạm giữa trang ẩn / hiện thanh trên dưới; thanh
     dưới kéo được để nhảy tới bất kỳ đâu trong cuốn. Hình bấm để xem to, số chú thích bấm để đọc chú thích.
   - Tự nhớ chỗ đang đọc (đổi kiểu đọc hay cỡ chữ vẫn giữ chỗ); đọc tới trang cuối cuốn tự chuyển sang kệ Đã đọc.
+  - **Lưu trích dẫn** (cả hai kiểu đọc): bôi đen một đoạn (chuột kéo trên chữ; điện thoại nhấn giữ rồi kéo hai đầu chọn,
+    qua gáy hai trang cũng được) → nút **Lưu trích dẫn** hiện dưới đoạn chọn → thành lời nhắc ở Knowledge → **Tiếp
+    lửa**: câu chính là đoạn đã chọn (gộp một dòng, bỏ số chú thích, hình), thân bài ghi nguồn "— *Tên sách* · tác giả ·
+    chương". Đang có đoạn chọn thì chạm vào trang chỉ bỏ chọn; lật trang hoặc `Esc` cũng bỏ chọn.
   - **Bản gốc:** sách có link Google Drive mở file gốc ngay trong trình đọc (sách scan chỉ có cách này).
 - Nhấn giữ icon app đã cài → **Đọc tiếp** mở thẳng cuốn đọc gần nhất (`/books?continue=1`).
 
-**Data:** `books`, `book_chapters` (mục lục và từng chương chỉ tải khi đọc).
+**Data:** `books`, `book_chapters` (mục lục và từng chương chỉ tải khi đọc); Lưu trích dẫn ghi `collections` (`type = 'quote'`).
 **Local:** `vl_books` (kiểu xem, cách xếp, kiểu đọc, nền, cỡ chữ).
 
 ## 5. Tags và Cài đặt (`/settings`)

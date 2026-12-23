@@ -200,6 +200,7 @@
   font: 500 13px/1.22 var(--bk-serif); overflow-wrap: anywhere;
 }
 .bk-cover__author { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; opacity: 0.85; }
+:is(.bk-cover--xs, .bk-cover--sm) { padding: 0; } /* padding % tính theo khung cha: ở cỡ nhỏ làm bìa chữ phình to */
 :is(.bk-cover--xs, .bk-cover--sm) > span { display: none; }
 .bk-cover--xl .bk-cover__title { font-size: 18px; }
 .bk-cover--xl .bk-cover__author { font-size: 12px; }
@@ -497,6 +498,7 @@ body.in-book-reader { overflow: hidden; }
   position: absolute; top: var(--bk-pt); left: var(--bk-px);
   width: var(--bk-cw); height: var(--bk-ch);
   overflow: hidden; overflow: clip; /* clip: không ai cuộn được khung trang (tìm chữ, focus) */
+  user-select: text; -webkit-user-select: text; /* bôi đen để Lưu trích dẫn; phần còn lại của sân khấu thì không */
 }
 .bk-pg__num {
   position: absolute; left: 0; right: 0; bottom: 0; height: var(--bk-pb);
@@ -679,6 +681,14 @@ body.in-book-reader { overflow: hidden; }
 }
 .bk-note__head { display: flex; align-items: center; justify-content: space-between; font: 600 12.5px var(--bk-font); color: var(--rd-mut); }
 .bk-note p { margin: 2px 0 0; font: 15.5px/1.6 var(--bk-serif); }
+
+/* Nút "Lưu trích dẫn" dưới đoạn bôi đen (BookReader đặt left = giữa đoạn, top); trên thanh trên / dưới */
+.bk-quote {
+  position: absolute; z-index: 3; translate: -50% 0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  animation: bkDrop 0.15s ease-out;
+}
+:root[data-reduce-motion] .bk-quote { animation: none; }
 
 .bk-zoom {
   position: absolute; inset: 0; z-index: 7;

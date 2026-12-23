@@ -68,7 +68,7 @@ function PageMeta() {
 // ── App Shell ──────────────────────────────────────────────────────
 function AppShell() {
   const { user, loading: authLoading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
   const domainTransitionKey = pathname.startsWith('/body')
     ? '/body'
     : pathname.startsWith('/finance')
@@ -89,7 +89,7 @@ function AppShell() {
       {/* TẠM ẨN: {user && <GlobalAudioPlayer key={user.id} />} */}
 
       <div className="app-content">
-        <ErrorBoundary>
+        <ErrorBoundary resetKey={locationKey}>
           {/* key ở Suspense (không ở div): React Router điều hướng bằng startTransition, mà transition
               không đổi boundary đang hiện sang fallback → trang cũ đứng im tới khi tải xong chunk, bấm
               như không ăn. Mỗi module một boundary mới thì PageSkeleton hiện ngay khi bấm. */}

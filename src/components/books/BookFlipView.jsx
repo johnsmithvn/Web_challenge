@@ -99,6 +99,10 @@ export default function BookFlipView({
   const flipRef = useRef(null);
   useLayoutEffect(() => { flipRef.current = flip; });
 
+  // Bắt đầu lật / sang trang khác thì bỏ đoạn đang bôi đen: chữ đó vừa trượt khỏi trang.
+  const flipId = flip?.id;
+  useEffect(() => { window.getSelection().removeAllRanges(); }, [flipId, view.c, p]);
+
   useEffect(() => {
     ensure(view.c);
     if (p == null || curPages == null) return;
@@ -166,10 +170,16 @@ export default function BookFlipView({
 
   // Kéo / vuốt / chạm
   const drag = useRef(null);
+  // Bôi đen chữ (để Lưu trích dẫn): chuột trên khung chữ là để chọn (kéo, nhấp đúp, nhấp ba) nên không lật,
+  // kéo / nhấp ở lề hoặc ngoài trang mới lật; điện thoại nhấn giữ để chọn. Đang có đoạn chọn thì cú chạm chỉ bỏ chọn.
   const onPointerDown = (e) => {
     if (!active || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (e.target.closest('a, button, input')) return;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now(), mode: null, t: 0 };
+    drag.current = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now(), mode: null, t: 0,
+      text: e.pointerType !== 'touch' && !!e.target.closest('.bk-pg__body'),
+      sel: !window.getSelection().isCollapsed,
+    };
   };
   const onPointerMove = (e) => {
     const d = drag.current;
@@ -177,6 +187,7 @@ export default function BookFlipView({
     const dx = e.clientX - d.x;
     if (!d.mode) {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(e.clientY - d.y) * 1.2) return;
+      if (d.text || (!d.sel && !window.getSelection().isCollapsed)) return; // đang bôi đen
       if (flipRef.current || p == null) { drag.current = null; return; }
       d.dir = dx < 0 ? 1 : -1;
       d.to = stepView({ c: view.c, p }, d.dir, pagesOf, per, toc.length);
@@ -198,13 +209,12 @@ export default function BookFlipView({
     drag.current = null;
     if (!d || d.id !== e.pointerId) return;
     if (!d.mode) {
-      if (cancelled) return;
+      if (cancelled || d.sel || !window.getSelection().isCollapsed) return;
       if (e.target.closest('img') && onContentClick(e)) return;
       const r = stageRef.current.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width;
-      if (x < 0.3) turn(-1);
-      else if (x > 0.7) turn(1);
-      else onTapCenter();
+      if (x >= 0.3 && x <= 0.7) onTapCenter();
+      else if (!d.text) turn(x < 0.3 ? -1 : 1); // chuột nhấp lên khung chữ ở mép: không lật
       return;
     }
     if (d.mode === 'swipe') { if (!cancelled) commit(d.to); return; }
