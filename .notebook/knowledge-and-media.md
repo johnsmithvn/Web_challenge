@@ -5,6 +5,7 @@ Entry: `src/hooks/useCollections.js:useCollections()` (L18-50), `src/utils/kbImp
 - `fetchItems` queries `collections` + `collection_tags` + `task_collections` + `collection_notes` ordered desc `.limit(500)` (`src/hooks/useCollections.js` L34-39)
 - `useCollectionTopics.js:MAX_TOPICS = 8` enforced in UI and DB trigger (`docs/DATABASE.md` L61)
 - Pure helpers: `src/utils/kbDeriveUtils.js` (filter/group/contentKind/wiki-links/resurface) + `src/utils/kbImportUtils.js` (`.md` YAML frontmatter parser)
+- Tiếp lửa: `src/pages/CollectPage.jsx` splits `library` / `reminders` (type `'quote'`) once (L160-166) — library views, tags, counts and `allArticles` use `library`; `KBImportModal` keeps all `items` for duplicate matching. `src/components/kb/KBFireView.jsx` reuses one `<audio>` (src + `autoPlay` change) so phones allow auto-advance; helpers `MOODS`…`nextInLoop` in `kbDeriveUtils.js` (L666-714)
 
 Media upload & stream:
 - `api/upload.js`: verifies Supabase JWT via `api/_lib/verifyAuth.js:verifyAuth()`, uploads multipart into `DRIVE_FOLDER_ID`

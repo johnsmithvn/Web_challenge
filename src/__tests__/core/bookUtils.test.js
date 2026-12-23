@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import {
   parseBook, splitChapters, countWords, bookKey, shelfOf, filterBooks, sortBooks,
-  bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, guessLang, chunkBySize,
+  bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, chunkBySize,
   lastStart, pageFromRatio, stepView,
 } from '../../utils/bookUtils.js';
 
@@ -141,6 +141,14 @@ assert.equal(formatMinutes(0), 'dưới 1 phút');
 assert.equal(formatMinutes(45), '45 phút');
 assert.equal(formatMinutes(120), '2 giờ');
 assert.equal(formatMinutes(135), '2 giờ 15 phút');
+
+// splitChapterTitle: tách nhãn "Chương / Phần n" khỏi tên chương
+assert.deepEqual(splitChapterTitle('Chương 1: Đọc chậm lại'), { label: 'Chương 1', title: 'Đọc chậm lại' });
+assert.deepEqual(splitChapterTitle('CHƯƠNG IV - Kẻ cuồng bom'), { label: 'CHƯƠNG IV', title: 'Kẻ cuồng bom' });
+assert.deepEqual(splitChapterTitle('Phần 2. Kỹ năng lập hồ sơ'), { label: 'Phần 2', title: 'Kỹ năng lập hồ sơ' });
+assert.deepEqual(splitChapterTitle('Chapter 3 — The Mind'), { label: 'Chapter 3', title: 'The Mind' });
+assert.deepEqual(splitChapterTitle('Lời nói đầu'), { label: '', title: 'Lời nói đầu' });
+assert.deepEqual(splitChapterTitle('Chương 5'), { label: '', title: 'Chương 5' }, 'không có tên thì giữ nguyên');
 
 // guessLang
 assert.equal(guessLang('The quick brown fox jumps over the lazy dog. '.repeat(10)), 'en');

@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+import AppIcon from '../AppIcon';
+import BookCover from './BookCover';
+import { useToast } from '../../contexts/ToastContext';
+import { shelfOf, isPartAt, formatMinutes, minutesFor } from '../../utils/bookUtils';
+import { formatDate } from '../../utils/dateUtils';
+import { normalizeHttpUrl } from '../../utils/mediaUtils';
+
+/**
+ * BookDetail — trang một cuốn (/books/:bookId), kiểu trang sách của thư viện online:
+ * bìa + thông tin, nút đọc, giới thiệu, mục lục theo Phần → Chương, quản lý (link bản gốc, đã đọc, xoá).
+ */
+const TOC_PREVIEW = 14;
+
+export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onDelete }) {
+  const { showToast } = useToast();
+  const [toc, setToc] = useState(null);
+  const [tocError, setTocError] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [link, setLink] = useState(book?.source_url || '');
+  const [linkError, setLinkError] = useState('');
+
+  const bookId = book?.id;
+  const hasText = (book?.chapter_count || 0) > 0;
+  useEffect(() => {
+    if (!bookId || !hasText) return undefined;
+    let live = true;
+    getToc(bookId).then(r => {
+      if (!live) return;
+      if (r.error) setTocError(r.error);
+      else setToc(r.toc);
+    });
+    return () => { live = false; };
+  }, [bookId, hasText, getToc]);
+
+  if (!book) {
+    return (
+      <div className="bk-wrap">
+        <button type="button" className="bk-back" onClick={onBack}><AppIcon name="caretLeft" size={16} /> Tủ sách</button>
+        {isLoading ? <div className="bk-detail__skel bk-skel" /> : <p className="bk-none">Không thấy cuốn sách này. Có thể sách đã bị xoá.</p>}
+      </div>
+    );
+  }
+
+  const shelf = shelfOf(book);
+  const pct = Math.round(book.progress * 100);
+  const current = toc?.[book.pos_chapter];
+  const shown = !toc ? [] : showAll || toc.length <= TOC_PREVIEW + 2 ? toc : toc.slice(0, TOC_PREVIEW);
+  const readLabel = shelf === 'reading' ? 'Đọc tiếp' : shelf === 'done' ? 'Đọc lại' : 'Bắt đầu đọc';
+
+  const saveLink = async (e) => {
+    e.preventDefault();
+    const raw = link.trim();
+    const url = raw ? normalizeHttpUrl(raw) : null;
+    if (raw && !url) { setLinkError('Link phải là địa chỉ web (http:// hoặc https://).'); return; }
+    setLinkError('');
+    const { error } = await onUpdate(book.id, { source_url: url });
+    if (error) setLinkError(error);
+    else { setLink(url || ''); showToast(url ? 'Đã lưu link bản gốc.' : 'Đã bỏ link bản gốc.'); }
+  };
+
+  const toggleDone = async () => {
+    const { error } = await onUpdate(book.id, { finished_at: book.finished_at ? null : new Date().toISOString() });
+    showToast(error || (book.finished_at ? 'Đã bỏ đánh dấu đã đọc.' : 'Đã chuyển sang kệ Đã đọc.'));
+  };
+
+  return (
+    <div className="bk-wrap bk-detail">
+      <button type="button" className="bk-back" onClick={onBack}><AppIcon name="caretLeft" size={16} /> Tủ sách</button>
+
+      <section className="bk-detail__hero">
+        <div className="bk-detail__cover"><BookCover book={book} size="xl" /></div>
+        <div className="bk-detail__info">
+          <h1 className="bk-detail__title">{book.title}</h1>
+          {book.author && <p className="bk-detail__author">{book.author}</p>}
+          <dl className="bk-facts">
+            {book.translator && <div><dt>Người dịch</dt><dd>{book.translator}</dd></div>}
+            {book.publisher && <div><dt>Nhà xuất bản</dt><dd>{book.publisher}</dd></div>}
+            <div>
+              <dt>Độ dài</dt>
+              <dd>{hasText ? `${book.chapter_count} mục · khoảng ${formatMinutes(minutesFor(book.word_count))} đọc` : 'Chỉ có bản gốc'}</dd>
+            </div>
+            <div>
+              <dt>Trạng thái</dt>
+              <dd>{shelf === 'done' ? `Đã đọc xong ${formatDate(book.finished_at)}` : shelf === 'reading' ? `Đang đọc · ${pct}%` : 'Chưa đọc'}</dd>
+            </div>
+            <div><dt>Thêm vào</dt><dd>{formatDate(book.created_at)}</dd></div>
+          </dl>
+          {shelf === 'reading' && (
+            <div className="bk-detail__progress">
+              <div className="bk-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
+              <span>
+                {pct}% · còn khoảng {formatMinutes(minutesFor(book.word_count * (1 - book.progress)))}
+                {current ? ` · đang ở “${current.title || 'Mở đầu'}”` : ''}
+              </span>
+            </div>
+          )}
+          <div className="bk-actions">
+            {hasText && (
+              <button type="button" className="bk-btn bk-btn--primary" onClick={() => onRead(shelf === 'done' ? { chapter: 0 } : undefined)}>
+                <AppIcon name="book" size={17} /> {readLabel}
+              </button>
+            )}
+            {hasText && shelf === 'reading' && (
+              <button type="button" className="bk-btn" onClick={() => onRead({ chapter: 0 })}>Đọc từ đầu</button>
+            )}
+            {book.source_url && (
+              <button type="button" className="bk-btn" onClick={() => onRead({ original: true })}><AppIcon name="file" size={16} /> Bản gốc</button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {book.description && (
+        <section className="bk-sec">
+          <h2 className="bk-sec__title">Giới thiệu</h2>
+          <p className="bk-desc">{book.description}</p>
+        </section>
+      )}
+
+      {hasText && (
+        <section className="bk-sec">
+          <h2 className="bk-sec__title">Mục lục <span>{book.chapter_count} mục</span></h2>
+          {tocError ? <p className="bk-err">{tocError}</p> : !toc ? <p className="bk-none">Đang tải mục lục…</p> : (
+            <>
+              <ol className="bk-toc">
+                {shown.map((ch, i) => {
+                  const part = isPartAt(toc, i);
+                  const isCurrent = shelf === 'reading' && i === book.pos_chapter;
+                  const isRead = shelf === 'done' || (shelf === 'reading' && i < book.pos_chapter);
+                  const cls = ['bk-toc__item', part && 'is-part', ch.level === 2 && 'is-sub', isCurrent && 'is-current', isRead && 'is-read'].filter(Boolean).join(' ');
+                  return (
+                    <li key={ch.idx}>
+                      <button type="button" className={cls} onClick={() => onRead({ chapter: i })}>
+                        <span className="bk-toc__name">{isRead && !part ? <AppIcon name="check" size={14} /> : null}{ch.title || 'Mở đầu'}</span>
+                        <span className="bk-toc__meta">{isCurrent ? 'đang đọc' : part ? '' : formatMinutes(minutesFor(ch.word_count))}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              {shown.length < toc.length && (
+                <button type="button" className="bk-more" onClick={() => setShowAll(true)}>Xem cả {toc.length} mục <AppIcon name="caretDown" size={14} /></button>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="bk-sec bk-manage">
+        <h2 className="bk-sec__title">Quản lý</h2>
+        <form className="bk-link" onSubmit={saveLink}>
+          <label htmlFor="bk-source">Link bản gốc (Google Drive)</label>
+          <div className="bk-link__row">
+            <input id="bk-source" className="bk-input" value={link} onChange={e => setLink(e.target.value)} placeholder="https://drive.google.com/file/d/…" inputMode="url" />
+            <button type="submit" className="bk-btn" disabled={link.trim() === (book.source_url || '')}>Lưu</button>
+          </div>
+          {linkError ? <p className="bk-err">{linkError}</p> : <p className="bk-hint">Sách scan hoặc muốn xem trang gốc: tải PDF lên Google Drive rồi dán link vào đây.</p>}
+        </form>
+        <div className="bk-manage__row">
+          <button type="button" className="bk-btn" onClick={toggleDone}>
+            <AppIcon name={book.finished_at ? 'refresh' : 'checkCircle'} size={16} /> {book.finished_at ? 'Bỏ đánh dấu đã đọc' : 'Đánh dấu đã đọc'}
+          </button>
+          <button type="button" className="bk-btn bk-btn--danger" onClick={() => onDelete(book)}><AppIcon name="trash" size={16} /> Xoá sách</button>
+        </div>
+      </section>
+    </div>
+  );
+}

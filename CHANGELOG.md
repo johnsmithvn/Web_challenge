@@ -10,6 +10,9 @@
   Tự chuyển bài, Câu sau. "Nghe liền" xáo các câu có audio rồi phát nối, hết hàng quay lại đầu. Không đổi database.
 - **Knowledge — Tổng quan: dải "Một câu cho hôm nay" (`KBOverview`, `pickOfDay`):** một lời nhắc cố định cả ngày; bấm
   mở ở Tiếp lửa, Nghe thì phát luôn.
+- **Tài chính — "Giao dịch trên thẻ" ở chi tiết thẻ tín dụng (`RecurringScreen`, `ListScreen`, `FinancePage`):** các
+  khoản chi quẹt thẻ từ sau ngày chốt kỳ trước (kỳ vừa chốt + kỳ đang mở, đánh dấu "kỳ mới"); bấm một dòng mở thẳng
+  giao dịch ở màn Giao dịch, vào luôn form sửa để đổi nguồn tiền ghi nhầm. `nav.go` truyền router state `{ txId, edit }`.
 
 ### Changed
 - **Knowledge — lời nhắc không còn lẫn vào thư viện:** Tổng quan, Danh sách, Gallery, Sơ đồ, Canvas, hàng thẻ, số
@@ -21,6 +24,10 @@
   trong file được thêm (trước: bỏ qua), thẻ cũ giữ.
 - **Trình phát audio (`CustomAudioPlayer`):** tiêu đề tuỳ chọn (bỏ chữ "Audio Player" mặc định ở trang đọc); thêm
   `autoPlay`, `onEnded`, `onPlayingChange`.
+- **Tài liệu — vẽ lại `docs/architecture-map.html` bằng archify (revision `1645dc6`):** Knowledge có Tiếp lửa + 3 tab
+  nhập, ô bản đồ CARTO (thay chữ "CARTO (OSM)" từng sửa tay trong HTML), Supabase 44 bảng (gồm `books`,
+  `book_chapters` của migration v6.43.0), số dòng nguồn mới. Kèm `MODULE_KNOWLEDGE` §10 (hàm gắn link / sao lưu),
+  mô tả `KBImportModal` ở `ARCHITECTURE`, Giao dịch trên thẻ ở `FEATURES` / `DESIGN_FINANCE`.
 
 ### Removed
 - **Knowledge — dấu “ lớn của trích dẫn ở Gallery** (trích dẫn không còn vào Gallery) và ghi chú cũ về `quotes.json` /

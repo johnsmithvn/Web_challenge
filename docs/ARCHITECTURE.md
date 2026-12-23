@@ -120,7 +120,7 @@ CollectPage (view, lọc chủ đề / loại / có liên kết / thẻ / tìm, 
   ├─ KBFireView (Tiếp lửa: lời nhắc = bài type 'quote', tách khỏi thư viện ở CollectPage)
   ├─ KBReaderView (Xung quanh, backlink, mục lục, ghi chú cá nhân)
   ├─ KBEditorView (Markdown / Tiptap, chọn chủ đề + kiểu)
-  ├─ KBImportModal (nhập hàng loạt .md + .mp3), KBShortcutsModal, KBTaskPicker
+  ├─ KBImportModal (3 tab: nhập .md + cập nhật bài trùng · gắn link Drive hàng loạt · sao lưu .zip), KBShortcutsModal, KBTaskPicker
   └─ KBSnippetsView / KBTrashView / KBTopicModal / KBTopicPicker / KBTagModal / KBLinkModal
         ↓
 kbDeriveUtils · kbImportUtils · snippetUtils (pure logic)

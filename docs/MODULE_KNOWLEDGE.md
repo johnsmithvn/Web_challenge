@@ -391,7 +391,7 @@ Tiếp lửa (`MOODS`, `itemMoods`, `audioSrc`, `pickOfDay`, `shuffle`, `nextInL
 `extractHeadings`, `isTiptapBody`, `tiptapToPlainText`, `isThemeBreakingColor` + `migrateTiptapDoc` (gỡ màu chữ inline
 xám / đen / trắng / quá tối / quá sáng khi nạp bài Visual, đổi `audioBlock` → `mediaBlock`; `TiptapEditor` và
 `TiptapReadOnly` cùng gọi).
-`src/utils/kbImportUtils.js`, test `src/__tests__/core/kbImportUtils.test.js` (trong `npm test`): parse YAML front matter (`parseFrontMatter`, `parseMarkdownImport`), chuẩn hoá khớp chủ đề (`normalizeMatchKey`, `matchTopicByName`), chuẩn bị danh sách xem trước và phát hiện trùng tiêu đề (`prepareImportItems`), phần ghi khi "Cập nhật bài trùng" (`duplicateUpdate`).
+`src/utils/kbImportUtils.js`, test `src/__tests__/core/kbImportUtils.test.js` (trong `npm test`): parse YAML front matter (`parseFrontMatter`, `parseMarkdownImport`), chuẩn hoá khớp chủ đề (`normalizeMatchKey`, `matchTopicByName`), chuẩn bị danh sách xem trước và phát hiện trùng tiêu đề (`prepareImportItems`), phần ghi khi "Cập nhật bài trùng" (`duplicateUpdate`), tab Gắn link hàng loạt (`toSlugKey`, `parseBulkLinkRows`, `matchBulkLinksToArticles`), tab Sao lưu `.zip` (`articleToMarkdown`, `buildKnowledgeBackupEntries`, `buildStoreZipBytes`; file zip tạo ngay trong trình duyệt).
 
 Contract test thẻ / ghi chú: `src/__tests__/core/tagsAndKnowledgeContract.test.js`. Code gọi Supabase / React test tay.
 

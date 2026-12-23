@@ -101,6 +101,8 @@ nhau.
 ## 5. Navigation và screen contract
 
 `FinancePage` tạo một object `nav` và truyền qua props; không có `FinanceNav` context.
+`nav.go(screen, { state })` đưa `state` thành router state. `list` đọc `{ txId, edit }` để mở sẵn chi tiết giao dịch
+(`edit: true` = vào thẳng form sửa, có ô Nguồn tiền); dùng ở mục Giao dịch trên thẻ của `recurring`.
 
 | Route screen | Nội dung |
 |---|---|
@@ -137,6 +139,8 @@ nhau.
 - Income rule ghi nhận đã thu, không gọi là overdue.
 - Loan interest/amort tách principal/interest.
 - Card statement dùng đúng khoảng giữa hai ngày chốt, hỗ trợ trả một phần và chặn vượt outstanding.
+  Chi tiết thẻ có `<details>` **Giao dịch trên thẻ**: khoản chi `source_card_id` = thẻ, không `excluded`, sau ngày chốt
+  kỳ trước (kỳ vừa chốt + kỳ đang mở) — các khoản làm ra số dư trên; bấm dòng → `list` ở form sửa.
 - Lending (Cho vay) là segment thứ năm: cho mượn **không** phải chi tiêu, thu về **không** phải thu nhập.
   Giao dịch thu về mang `excluded=true`; chặn thu quá số đã cho mượn; thu đủ thì tự đóng.
 

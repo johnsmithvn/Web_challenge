@@ -17,7 +17,8 @@
  *   ## Chương trong một Phần      mục lục cấp 2 (khi đó `#` ngay trước nó là trang tên Phần)
  *   ### Tiểu mục                  tiêu đề trong chương
  *   > Đề từ ngay sau tên chương
- *   > — Người nói
+ *   >
+ *   > — Người nói                  đoạn riêng, mở đầu bằng "—"
  *   ```poem … ```                 thơ, giữ nguyên xuống dòng
  *   ![Chú thích](data:image/webp;base64,… "800x600")   hình, kèm kích thước rộng x cao
  *   Câu có chú thích[^1].  …  [^1]: Nội dung chú thích (một dòng)
@@ -194,6 +195,15 @@ export function formatMinutes(min) {
 
 /** Chương cấp 1 ngay trước chương cấp 2 là trang tên "Phần". */
 export const isPartAt = (toc, i) => toc[i]?.level === 1 && toc[i + 1]?.level === 2;
+
+const TITLE_LABEL = /^((?:chương|phần|quyển|tập|hồi|chapter|part|book)\s+[0-9ivxlcdm]+[a-z]?)\s*[:.\-–—]\s*(.+)$/iu;
+
+/** "Chương 1: Đọc chậm" → { label: 'Chương 1', title: 'Đọc chậm' } để trang mở chương in nhãn nhỏ phía trên. */
+export function splitChapterTitle(raw = '') {
+  const s = String(raw).trim();
+  const m = TITLE_LABEL.exec(s);
+  return m ? { label: m[1], title: m[2].trim() } : { label: '', title: s };
+}
 
 /** 'en' khi gần như không có chữ có dấu tiếng Việt (để trình đọc ngắt dòng tiếng Anh). */
 export function guessLang(text = '') {

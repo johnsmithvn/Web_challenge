@@ -160,6 +160,7 @@ Mỗi nguồn có một vai trò:
 |---|---|
 | `README.md` | setup/runbook/deploy/path user-facing đổi |
 | `ARCHITECTURE.md` | module map/route/data flow/storage/boundary đổi |
+| `docs/architecture-map.html` | module/route/dịch vụ ngoài đổi. Vẽ lại bằng skill **archify**: chép candidate mới nhất `.archify/architecture-life-hub-<ngày-giờ>/candidate.json` (`.archify/` gitignore, chỉ có trên máy này) sang thư mục run mới, sửa, `finalize architecture … --repo-root . --quality showcase --out-dir <run>/review-1`; chuyển `docs/architecture-map.delivery.json` vào thư mục run |
 | `DATABASE.md` | table/column/RLS/RPC/migration đổi |
 | `FEATURES.md` | hành vi user-facing đổi |
 | `DESIGN.md` / design domain | visual/product contract đổi |
