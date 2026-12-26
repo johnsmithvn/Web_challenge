@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   parseBook, splitChapters, countWords, bookKey, shelfOf, filterBooks, sortBooks,
   bookProgress, locateProgress, minutesFor, formatMinutes, isPartAt, splitChapterTitle, guessLang, chunkBySize,
-  bookQuote, lastStart, pageFromRatio, stepView, bookUpdatePatch, parseReview, BOOK_LIMITS,
+  bookQuote, lastStart, pageFromRatio, stepView, bookUpdatePatch, parseReview, reviewMarkdown, BOOK_LIMITS,
 } from '../../utils/bookUtils.js';
 
 // countWords: bỏ hình data URL và ký hiệu Markdown
@@ -125,6 +125,14 @@ assert.equal(bookKey('Đắc Nhân Tâm', 'Dale'), bookKey('dac nhan tam', 'DALE
   assert.ok(parseReview('---\naudio: drive.google.com/x\n---\nChữ').error);
   assert.ok(parseReview('---\ntitle: Rỗng\n---\n\n## Bài liên quan\n[[A]]').error);
   assert.ok(parseReview('a'.repeat(BOOK_LIMITS.review + 1)).error);
+}
+
+// reviewMarkdown: ngược parseReview, đọc lại ra đúng review + audio (round-trip)
+{
+  const withAudio = { review: 'Chữ review.\n\nĐoạn hai.', review_audio: 'https://drive.google.com/file/d/x/view' };
+  assert.deepEqual(parseReview(reviewMarkdown(withAudio)), withAudio);
+  const noAudio = { review: 'Chỉ có chữ.', review_audio: null };
+  assert.deepEqual(parseReview(reviewMarkdown(noAudio)), noAudio);
 }
 
 // shelfOf: suy ra từ thời điểm

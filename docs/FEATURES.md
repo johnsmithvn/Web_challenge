@@ -271,9 +271,11 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
 
 - **Thêm sách:** chọn / kéo thả nhiều file `.md`, mỗi file một cuốn (định dạng ghi ở đầu `bookUtils.js`: front matter
   tên, tác giả, người dịch, NXB, giới thiệu, bìa data URL, link bản gốc; `#` / `##` = mục lục, đề từ, thơ, hình kèm chú
-  thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có thì **cập nhật** tên, tác giả, giới
-  thiệu, bìa (nội dung, chỗ đang đọc, ghi chép, link bản gốc giữ nguyên); cuốn đó đang chỉ có bìa thì **nạp thêm nội
-  dung** (nhãn "Nạp nội dung"); file trùng một file khác trong cùng lượt được bỏ chọn sẵn. File do công cụ tách
+  thích, chú thích cuối trang `[^1]`). Cuốn trùng tên + tác giả với sách đã có thì **thay nội dung** như Ghi đè nội dung
+  ở trang sách (nhãn "Thay nội dung"; cuốn đang chỉ có bìa thì "Nạp nội dung"): thay hết chương, cập nhật tên, tác giả,
+  giới thiệu, bìa; chỗ đang đọc và Đã đọc về lại đầu sách; review, ghi chép, trích dẫn giữ nguyên, file không ghi link
+  bản gốc thì giữ link đang gắn. File không có chương chỉ cập nhật thông tin và bìa; file trùng một file khác trong cùng
+  lượt được bỏ chọn sẵn. File do công cụ tách
   sách trên máy tạo từ PDF: `npm run book:extract -- "<thư mục PDF>"` ghi ra `<thư mục>/da-tach/`, sửa tên / tác giả /
   bỏ qua cuốn trùng / gắn ảnh bìa (`"cover": "<file ảnh>"`, cho PDF không có trang bìa) trong `da-tach/books-meta.json`. Font bảng mã ghép AVn… được đổi sang Unicode; sách scan có lớp chữ
   OCR còn tốt thì dùng lớp chữ đó. Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI: công cụ vẽ
@@ -286,12 +288,18 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
   NXB, độ dài, trạng thái, ngày thêm, nút Đọc tiếp / Bắt đầu đọc / Đọc lại, Đọc từ đầu, Bản gốc; bên dưới là các khối
   bo góc: Review / Giới thiệu, **Mục lục** (khung bo góc, cuộn trong khung) theo Phần → Chương, đánh dấu
   chương đã đọc / đang đọc, bấm để mở đúng chương. Quản lý: link bản gốc (Google Drive), Review đầu trang (Nhập / Thay /
-  Xoá review từ file .md), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận). Khối cuối: Ghi chép.
+  Tải / Xoá review từ file .md, kéo thả hoặc bấm nút), Ghi đè nội dung (file .md cùng định dạng Thêm sách, kéo thả hoặc
+  bấm nút), Đánh dấu đã đọc, Xoá sách (hỏi xác nhận). Khối cuối: Ghi chép.
 - **Review đầu trang sách:** khối đầu tiên dưới dải đầu trang hiện review đã nhập, chưa có thì hiện giới thiệu theo file sách
   (Markdown). Bài dài chỉ hiện vài dòng đầu; **Xem thêm** mở popup đọc hết (điện thoại: tấm trượt từ đáy). Review có
   audio thì thanh phát nằm trên cùng popup, vừa đọc vừa nghe. File review: bài .md kiểu Knowledge, dòng `audio:` trong
   front matter là link nghe kèm (file mp3 trên Google Drive, chia sẻ "Bất kỳ ai có đường liên kết"); mục "Bài liên quan"
-  được bỏ khi nhập. "Thêm sách → Cập nhật" không ghi đè review.
+  được bỏ khi nhập. **Tải review** xuất lại đúng file đó (sao lưu trước khi xoá sách). "Thêm sách → Cập nhật" không ghi
+  đè review.
+- **Ghi đè nội dung** (Quản lý): tải file `.md` mới (cùng định dạng Thêm sách) để thay hết chương của cuốn đang có —
+  dùng khi tách lại được bản PDF tốt hơn mà không muốn xoá sách (mất review, ghi chép, trích dẫn đã lưu). Hỏi xác nhận
+  trước khi ghi đè; chỗ đang đọc và Đã đọc về lại đầu sách vì cấu trúc chương có thể khác hẳn bản cũ. Review, ghi chép,
+  trích dẫn (gắn theo cuốn, không theo chương) giữ nguyên. Lỗi giữa chừng → cuốn tạm về 0 chương, thử lại được.
 - **Ghi chép** (cuối trang sách): ô viết (Markdown) + các mục mới nhất trên cùng, mỗi mục có ngày, sửa / xoá (xoá = hỏi
   lại rồi xoá hẳn). Ghi chú chỉ hiện ở trang sách, Knowledge không thấy; xoá sách thì ghi chú vẫn giữ, chuyển sang
   Knowledge (Chưa xếp, tiêu đề "Ghi chép · <tên sách>"). Trích dẫn lưu trong trình đọc cũng hiện ở đây và vẫn là lời nhắc

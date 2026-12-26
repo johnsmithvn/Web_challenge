@@ -4,16 +4,17 @@ import BookCover from './BookCover';
 import BookReview from './BookReview';
 import { useConfirm } from '../ConfirmModal';
 import { useToast } from '../../contexts/ToastContext';
-import { shelfOf, isPartAt, formatMinutes, minutesFor, parseReview } from '../../utils/bookUtils';
+import { shelfOf, isPartAt, formatMinutes, minutesFor, parseReview, reviewMarkdown, parseBook } from '../../utils/bookUtils';
 import { formatDate } from '../../utils/dateUtils';
 import { normalizeHttpUrl } from '../../utils/mediaUtils';
+import { slugifyVi } from '../../utils/kbDeriveUtils';
 
 /**
  * BookDetail — trang một cuốn (/books/:bookId), kiểu trang sách của thư viện online:
  * bìa + thông tin, nút đọc, thẻ review / giới thiệu (BookReview), mục lục theo Phần → Chương, quản lý (link bản gốc,
  * nhập review từ file .md, đã đọc, xoá); `children` ở cuối trang (BooksPage đặt mục Ghi chép — BookNotes).
  */
-export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onDelete, children }) {
+export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onReplaceContent, onDelete, children }) {
   const { showToast } = useToast();
   const { confirm, ConfirmModal } = useConfirm();
   const [toc, setToc] = useState(null);
@@ -23,6 +24,10 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
   const [reviewError, setReviewError] = useState('');
   const [reviewDrag, setReviewDrag] = useState(false);
   const reviewFile = useRef(null);
+  const [contentError, setContentError] = useState('');
+  const [contentDrag, setContentDrag] = useState(false);
+  const [contentBusy, setContentBusy] = useState(false);
+  const contentFile = useRef(null);
 
   const bookId = book?.id;
   const hasText = (book?.chapter_count || 0) > 0;
@@ -76,6 +81,45 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
     const file = e.target.files?.[0];
     e.target.value = ''; // chọn lại đúng file đó (đã sửa) vẫn nhập được
     handleReviewFile(file);
+  };
+
+  const exportReview = () => {
+    const blob = new Blob([reviewMarkdown(book)], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slugifyVi(book.title) || 'review'}-review.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleContentFile = async (file) => {
+    if (!file || contentBusy) return;
+    if (!/\.(md|markdown)$/i.test(file.name)) { setContentError('Chỉ nhận file .md hoặc .markdown.'); return; }
+    const parsed = parseBook(await file.text(), file.name);
+    if (parsed.error) { setContentError(parsed.error); return; }
+    const ok = await confirm({
+      title: 'Ghi đè nội dung sách?',
+      message: 'Thay hết nội dung hiện tại bằng file này. Chỗ đang đọc và Đã đọc về lại đầu sách vì cấu trúc chương có thể đã đổi; review, ghi chép, trích dẫn đã lưu không mất.',
+      confirmLabel: 'Ghi đè', danger: true,
+    });
+    if (!ok) return;
+    setContentBusy(true);
+    setContentError('');
+    const { error } = await onReplaceContent(book.id, parsed);
+    setContentBusy(false);
+    if (error) { setContentError(error); return; }
+    showToast('Đã cập nhật nội dung sách.');
+    const r = await getToc(book.id); // BooksPage đã bỏ mục lục nhớ cũ → tải mục lục mới
+    setTocError(r.error || '');
+    if (!r.error) setToc(r.toc);
+  };
+  const importContent = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    handleContentFile(file);
   };
 
   const removeReview = async () => {
@@ -191,10 +235,26 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
               <button type="button" className="bk-btn" onClick={() => reviewFile.current?.click()}>
                 <AppIcon name="upload" size={16} /> {book.review ? 'Thay review' : 'Nhập review'}
               </button>
+              {book.review && <button type="button" className="bk-btn" onClick={exportReview}><AppIcon name="download" size={16} /> Tải review</button>}
               {book.review && <button type="button" className="bk-btn" onClick={removeReview}><AppIcon name="trash" size={16} /> Xoá review</button>}
               <input ref={reviewFile} id="bk-review-file" type="file" accept=".md,.markdown,text/markdown" hidden onChange={importReview} />
             </div>
             {reviewError ? <p className="bk-err">{reviewError}</p> : <p className="bk-hint">Bài .md kiểu Knowledge; có dòng audio: (link Google Drive) thì nghe kèm trong popup.</p>}
+          </div>
+          <div
+            className={`bk-link${contentDrag ? ' is-drag' : ''}`}
+            onDragOver={e => { e.preventDefault(); setContentDrag(true); }}
+            onDragLeave={() => setContentDrag(false)}
+            onDrop={e => { e.preventDefault(); setContentDrag(false); handleContentFile(e.dataTransfer?.files?.[0]); }}
+          >
+            <label htmlFor="bk-content-file">Ghi đè nội dung (file .md cùng định dạng Thêm sách) — kéo thả hoặc bấm nút</label>
+            <div className="bk-link__row">
+              <button type="button" className="bk-btn" disabled={contentBusy} onClick={() => contentFile.current?.click()}>
+                <AppIcon name="upload" size={16} /> {contentBusy ? 'Đang ghi đè…' : 'Cập nhật nội dung'}
+              </button>
+              <input ref={contentFile} id="bk-content-file" type="file" accept=".md,.markdown,text/markdown" hidden onChange={importContent} />
+            </div>
+            {contentError ? <p className="bk-err">{contentError}</p> : <p className="bk-hint">Thay hết chương bằng file mới; chỗ đang đọc về lại đầu sách. Review, ghi chép, trích dẫn giữ nguyên.</p>}
           </div>
           <div className="bk-manage__row">
             <button type="button" className="bk-btn" onClick={toggleDone}>

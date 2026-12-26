@@ -129,7 +129,7 @@ export function parseBook(raw = '', fileName = '') {
 /** Khoá so trùng: tên + tác giả, bỏ dấu. */
 export const bookKey = (title = '', author = '') => `${normalizeVi(title).trim()}|${normalizeVi(author).trim()}`;
 
-/** Thêm lại file của cuốn đã có = sửa thông tin + bìa theo file (chương, chỗ đang đọc, ghi chép giữ nguyên).
+/** Thông tin + bìa theo file mới cho cuốn đã có trong tủ (Thêm sách, Ghi đè nội dung; review, ghi chép giữ nguyên).
  *  File không có link bản gốc thì giữ link đang gắn ở trang sách. */
 export const bookUpdatePatch = ({ source_url, ...info }) => (source_url ? { ...info, source_url } : info);
 
@@ -151,6 +151,12 @@ export function parseReview(raw = '') {
     return { error: 'Dòng audio phải là link http:// hoặc https:// (vd link Google Drive của file mp3).' };
   }
   return { review, review_audio: audio };
+}
+
+/** Ngược lại `parseReview`: dựng file .md để tải về (sao lưu / chuyển sang cuốn khác), đọc lại bằng chính parseReview. */
+export function reviewMarkdown(book) {
+  const head = book.review_audio ? `---\naudio: ${book.review_audio}\n---\n\n` : '';
+  return `${head}${String(book.review || '').trim()}\n`;
 }
 
 /* ── Kệ, tìm, xếp ─────────────────────────────────────────── */

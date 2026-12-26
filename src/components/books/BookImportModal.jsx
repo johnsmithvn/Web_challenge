@@ -7,15 +7,15 @@ import { parseBook, bookKey, bookUpdatePatch } from '../../utils/bookUtils';
 
 /**
  * BookImportModal — thêm sách từ file .md (mỗi file một cuốn, định dạng ở đầu bookUtils.js).
- * Đọc + kiểm từng file trên máy rồi lưu lần lượt. Cuốn đã có trong tủ → cập nhật thông tin + bìa
- * (bookUpdatePatch), cuốn đang chỉ có bìa (0 chương) thì nạp thêm chương (fillBook); file trùng một file khác
- * trong lượt này → bỏ chọn sẵn.
+ * Đọc + kiểm từng file trên máy rồi lưu lần lượt. Cuốn đã có trong tủ (cùng tên + tác giả): file có chương → thay hết
+ * chương như "Ghi đè nội dung" ở trang sách (replaceContent: chỗ đang đọc về đầu sách, review / ghi chép giữ nguyên),
+ * file không có chương → chỉ cập nhật thông tin + bìa (bookUpdatePatch); file trùng một file khác trong lượt này → bỏ chọn sẵn.
  */
 const fmtSize = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const actionLabel = (adds, ups) => (!ups ? `Thêm ${adds} cuốn` : !adds ? `Cập nhật ${ups} cuốn` : `Thêm ${adds}, cập nhật ${ups} cuốn`);
-const fills = it => !!it.existing && !it.existing.chapter_count && it.chapters.length > 0;
+const replaces = it => !!it.existing && it.chapters.length > 0;
 
-export default function BookImportModal({ books, addBook, updateBook, fillBook, onClose }) {
+export default function BookImportModal({ books, addBook, updateBook, replaceContent, onClose }) {
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -66,7 +66,7 @@ export default function BookImportModal({ books, addBook, updateBook, fillBook, 
       patch(it.id, { status: 'adding', progress: 0, message: '' });
       const onProgress = (sent, total) => patch(it.id, { progress: total ? sent / total : 1 });
       const res = !it.existing ? await addBook(it, onProgress)
-        : fills(it) ? await fillBook(it.existing.id, it, onProgress)
+        : replaces(it) ? await replaceContent(it.existing.id, it, onProgress)
           : await updateBook(it.existing.id, bookUpdatePatch(it.meta));
       if (res.error) patch(it.id, { status: 'failed', message: res.error });
       else { done[it.existing ? 'ups' : 'adds'] += 1; patch(it.id, { status: 'done', checked: false }); }
@@ -118,12 +118,12 @@ export default function BookImportModal({ books, addBook, updateBook, fillBook, 
                   {it.error ? <div className="bk-err">{it.name}: {it.error}</div> : (
                     <div className="bk-imp__meta">
                       {[it.meta.author, `${it.chapters.length} mục`, fmtSize(it.size)].filter(Boolean).join(' · ')}
-                      {it.existing && it.status !== 'done' && <span className="bk-tag">{fills(it) ? 'Nạp nội dung' : 'Đã có trong tủ'}</span>}
+                      {it.existing && it.status !== 'done' && <span className="bk-tag">{!replaces(it) ? 'Đã có trong tủ' : it.existing.chapter_count ? 'Thay nội dung' : 'Nạp nội dung'}</span>}
                       {it.dup && <span className="bk-tag">Trùng file khác</span>}
                       {it.warnings.map(w => <span key={w} className="bk-tag bk-tag--soft">{w}</span>)}
                     </div>
                   )}
-                  {it.status === 'adding' && (!it.existing || fills(it)) && <div className="bk-bar" aria-hidden="true"><i style={{ width: `${Math.round(it.progress * 100)}%` }} /></div>}
+                  {it.status === 'adding' && (!it.existing || replaces(it)) && <div className="bk-bar" aria-hidden="true"><i style={{ width: `${Math.round(it.progress * 100)}%` }} /></div>}
                   {it.status === 'failed' && <div className="bk-err">{it.message}</div>}
                 </div>
                 <span className="bk-imp__state">
@@ -134,8 +134,8 @@ export default function BookImportModal({ books, addBook, updateBook, fillBook, 
             ))}
           </ul>
         )}
-        {items.some(it => it.existing) && (
-          <p className="bk-hint">Cuốn đã có trong tủ chỉ cập nhật tên, tác giả, giới thiệu và bìa (cuốn đang chỉ có bìa thì nạp thêm nội dung). Chỗ đang đọc và ghi chép giữ nguyên.</p>
+        {items.some(replaces) && (
+          <p className="bk-hint">Cuốn đã có trong tủ được thay hết chương bằng file mới, chỗ đang đọc và Đã đọc về lại đầu sách. Review, ghi chép, trích dẫn giữ nguyên.</p>
         )}
         {skipped > 0 && <p className="bk-hint">Đã bỏ qua {skipped} file không phải <code>.md</code>.</p>}
       </GenericModal.Body>

@@ -151,7 +151,7 @@ BooksPage (/books thư viện · /books/:bookId trang sách · /books/:bookId/re
   ├─ BookLibrary (khối Đang đọc, kệ Đang đọc dở / Chưa đọc / Đã đọc, xem Kệ hoặc Danh sách, tìm, xếp)
   ├─ BookDetail (dải đầu tràn viền: bìa + thông tin + nút đọc; các khối: BookReview review / giới thiệu + popup Xem thêm
   │    có audio, Mục lục theo Phần → Chương, Quản lý: link bản gốc, nhập review .md, đã đọc, xoá)
-  ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; cuốn đã có → cập nhật thông tin, cuốn 0 chương → nạp nội dung)
+  ├─ BookImportModal (nhiều file .md, mỗi file một cuốn; cuốn đã có → thay hết chương qua replaceBookContent, như Ghi đè nội dung)
   └─ BookReader (portal ra <body>): ChapterSource ẩn dựng html một lần / chương
        ├─ BookFlipView "Lật trang": CSS multi-column = trang, tờ lật 3D, kéo / vuốt / phím / cuộn chuột, bìa trước / sau
        ├─ BookScrollView "Cuộn dọc": mỗi lần một chương

@@ -1,5 +1,48 @@
 # CHANGELOG
 
+## v6.49.5 — 2026-12-24
+
+### Changed
+- **Tủ sách — Thêm sách với cuốn đã có giờ thay nội dung** (`BookImportModal`): file của cuốn đã có trong tủ (cùng tên
+  và tác giả) mà có chương thì thay hết chương bằng bản trong file, như "Ghi đè nội dung" ở trang sách
+  (`replaceBookContent`: chỗ đang đọc và Đã đọc về lại đầu sách; review, ghi chép, trích dẫn giữ nguyên). Trước đây chỉ
+  cập nhật thông tin và bìa, nên sách tách lại bằng `npm run book:extract` không vào được app. Từng cuốn có nhãn "Thay nội
+  dung" (cuốn đang chỉ có bìa: "Nạp nội dung"); file không có chương vẫn chỉ cập nhật thông tin và bìa. Bỏ `fillBook`
+  (cuốn 0 chương cũng đi đường này).
+
+### Fixed
+- **Tủ sách — mục lục cũ sau khi thay nội dung:** trang sách và trình đọc nhớ mục lục theo cuốn (`BooksPage` `tocCache`)
+  nên sau "Ghi đè nội dung" vẫn hiện mục lục cũ tới khi tải lại trang. Giờ thay nội dung (cả từ Thêm sách) bỏ mục lục đã
+  nhớ của cuốn đó, trang sách tải mục lục mới ngay.
+
+## v6.49.4 — 2026-12-24
+
+### Added
+- **Tủ sách — Tải review (`bookUtils.reviewMarkdown`):** nút **Tải review** cạnh Thay/Xoá review (hiện khi đã có
+  review), tải về file `.md` (dòng `audio:` nếu có + nội dung) y hệt định dạng Nhập review — đọc lại qua
+  `parseReview` ra đúng review ban đầu. Dùng để sao lưu review trước khi xoá sách, hoặc chuyển sang cuốn khác.
+- **Tủ sách — Ghi đè nội dung (`useBooks.replaceBookContent`):** khối mới trong Quản lý, kéo thả hoặc bấm nút tải
+  file `.md` (định dạng như Thêm sách) để thay hết chương của cuốn đang có — xoá chương cũ, nạp chương mới, cập nhật
+  thông tin; hỏi xác nhận trước (chỗ đang đọc và Đã đọc về lại đầu sách vì cấu trúc chương có thể khác hẳn). Review,
+  ghi chép, trích dẫn (`collections.book_id`) không đụng vì gắn theo cuốn, không theo chương. Lỗi giữa chừng → cuốn
+  tạm về 0 chương (không mất review/ghi chép), thử lại được.
+
+## v6.49.3 — 2026-12-24
+
+### Changed
+- **Tủ sách — công cụ tách gom chương vào Phần theo trang "PHẦN …" in sẵn** (`npm run book:extract`; sách đã tách phải
+  nhập lại): mục lục trong file PDF chỉ có chương phẳng mà sách in nhãn "PHẦN I. …" đầu trang thì công cụ thêm Phần và
+  xếp các chương vào trong, mục lục trong app hiện thành nhóm. Mục sau phần cuối không mang nhãn "Chương n" (Hồi kết,
+  Phụ lục…) đứng riêng; sách mà mỗi Phần đã là một mục (Muôn kiếp nhân sinh) giữ nguyên. Tư duy nhanh và chậm: 42 mục
+  ngang hàng → 5 phần chứa 38 chương, hết dòng tiêu đề lặp "PHẦN I… Chương 1…" ở đầu chương.
+
+### Fixed
+- **Tủ sách — mục lục PDF lồng sai cấp** (`npm run book:extract`; sách đã tách phải nhập lại): trong Phần mang nhãn
+  "Phần n", mục mang nhãn "Chương n" giờ luôn là chương của Phần đó dù file PDF đặt sai cấp. Nuôi con không phải là
+  cuộc chiến: file đặt Chương 7 ngang hàng các Phần và lồng Chương 8–9 vào trong nó, nên Chương 7 hiện như một nhóm;
+  giờ Chương 5–9 cùng nằm trong Phần 2, các mục I–IV của Chương 7 là tiêu đề nhỏ. Chương làm nhóm khi không có Phần
+  (Vô cùng tàn nhẫn, vô cùng yêu thương: Chương I–V chứa các bài) giữ nguyên.
+
 ## v6.49.2 — 2026-12-23
 
 ### Fixed
@@ -9,8 +52,12 @@
     nghiêng (hết chữ vỡ kiểu "t ắc"); Vô cùng tàn nhẫn, vô cùng yêu thương lấy lại các đoạn trích.
   - Hội thoại "Anh: …" / "Tôi: …" ở đầu sách bị tưởng là trang thông tin sách ("Tác giả: …") và bỏ cả mục
     (Thiên tài bên trái, kẻ điên bên phải mất mục "Vấn đề nhân vật"): trang thông tin giờ chỉ tính tên mục thật
-    (Tác giả, Người dịch, Nhà xuất bản…), tỉ lệ tính trên phần trước "Giới thiệu". Mục lục in sẵn không có số trang
-    (các dòng chỉ lặp tên mục của sách) bỏ bằng quy tắc riêng.
+    (Tác giả, Người dịch, Nhà xuất bản…), tỉ lệ tính trên phần trước "Giới thiệu".
+  - Mục lục in sẵn không có số trang (khúc dòng chỉ lặp tên mục của sách, nêu từ 3 chương trở lên, bắt đầu ở đầu trang
+    hoặc ngay dưới chữ "Mục lục", trong 4 mục đầu hoặc mục cuối) giờ bỏ được cả khi tên dài xuống dòng: hết mục "Mở
+    đầu" chỉ có mục lục (48 nguyên tắc chủ chốt của quyền lực, Cổ học tinh hoa), hết mục lục lẫn trong phần đầu sách
+    (Đời ngắn đừng ngủ dài, Nếu biết trăm năm là hữu hạn, Thao túng tâm lý) và cuối sách (Nuôi con, Thiên tài, Muôn
+    kiếp nhân sinh 2, Đời ngắn đừng ngủ dài). Danh sách tên chương viết ngay trong bài vẫn giữ.
   - Trang "Chú thích" cuối sách bị coi là chú thích chân trang rồi mất (Nếu biết trăm năm là hữu hạn): giờ giữ.
   - Lời giới thiệu, lời tựa nằm dưới "Mục lục" trong mục lục PDF bị bỏ cùng mục lục (Nuôi con không phải là cuộc
     chiến): giờ tách thành mục riêng.

@@ -120,18 +120,27 @@ export function useBooks() {
   }, [enabled, userId, books, setList]);
 
   /**
-   * Cuốn đang chỉ có bìa (0 chương, vd sách scan trước khi đọc được chữ): nạp chương từ file mới + cập nhật thông tin.
-   * Lỗi giữa chừng → xoá các chương vừa gửi, cuốn vẫn như cũ (chỗ đọc, ghi chép không đổi).
+   * Ghi đè toàn bộ nội dung một cuốn đã có trong tủ (file .md mới, thường là bản tách lại của cùng cuốn; cuốn 0 chương thì là nạp): xoá hết
+   * chương cũ, nạp chương mới + cập nhật thông tin; chỗ đang đọc và Đã đọc về lại đầu sách (cấu trúc chương có thể
+   * đã đổi khác hẳn). Review, ghi chép, trích dẫn đã lưu không đụng (gắn theo cuốn, không theo chương).
+   * Lỗi giữa chừng → cuốn về 0 chương (gọi lại được, người gọi đã hỏi xác nhận trước khi gọi hàm này).
    * @returns {Promise<{error?: string}>}
    */
-  const fillBook = useCallback(async (id, { meta, chapters, word_count }, onProgress) => {
+  const replaceBookContent = useCallback(async (id, { meta, chapters, word_count }, onProgress) => {
     if (!enabled) return { error: 'Cần đăng nhập.' };
+    const reset = { pos_chapter: 0, pos_ratio: 0, progress: 0, last_read_at: null, finished_at: null };
+    const { error: delError } = await supabase.from('book_chapters').delete().eq('book_id', id).eq('user_id', userId);
+    if (delError) {
+      logger.error('[useBooks] replace delete error:', delError.message);
+      return { error: 'Không xoá được nội dung cũ. Thử lại.' };
+    }
     const sent = await sendChapters(userId, id, chapters, onProgress);
-    const res = sent < chapters.length
-      ? { error: `Không nạp được nội dung "${meta.title}" (dừng ở chương ${sent + 1}). Thử lại.` }
-      : await updateBook(id, { ...bookUpdatePatch(meta), chapter_count: chapters.length, word_count });
-    if (res.error) await supabase.from('book_chapters').delete().eq('book_id', id).eq('user_id', userId);
-    return res;
+    if (sent < chapters.length) {
+      await supabase.from('book_chapters').delete().eq('book_id', id).eq('user_id', userId);
+      await updateBook(id, { chapter_count: 0, word_count: 0, ...reset });
+      return { error: `Không nạp được nội dung mới "${meta.title}" (dừng ở chương ${sent + 1}); cuốn tạm về 0 chương, thử lại.` };
+    }
+    return updateBook(id, { ...bookUpdatePatch(meta), chapter_count: chapters.length, word_count, ...reset });
   }, [enabled, userId, updateBook]);
 
   /** Xoá hẳn cuốn sách và mọi chương (người gọi đã hỏi xác nhận). */
@@ -155,7 +164,7 @@ export function useBooks() {
     loadChapter,  // (bookId, idx) => Promise<{body?, error?}>
     addBook,      // (parsed, onProgress?) => Promise<{book?, error?}>
     updateBook,   // (id, patch) => Promise<{error?}>
-    fillBook,     // (id, parsed, onProgress?) => Promise<{error?}> — cuốn 0 chương
+    replaceBookContent, // (id, parsed, onProgress?) => Promise<{error?}> — thay hết chương (Ghi đè nội dung, Thêm sách với cuốn đã có)
     deleteBook,   // (id) => Promise<boolean>
   };
 }

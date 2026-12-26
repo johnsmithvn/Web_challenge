@@ -563,18 +563,26 @@ async function outlineMarks(doc, pages) {
   // bề dài (số trang) của mỗi mục: tới mục kế tiếp cùng cấp hoặc cấp trên
   ok.forEach((f, i) => { const nx = ok.slice(i + 1).find(g => g.depth <= f.depth); f.span = (nx ? nx.page : pages.length + 1) - f.page; });
   const marks = [];
-  let partOpen = false;
+  const isChap = t => CHAPTER_RE.test(t) && !PART_RE.test(t);
+  const open = []; // các mục cha đang mở: độ sâu trong mục lục PDF → cấp thật
+  let partOpen = false, partLabel = false;
   ok.forEach((f, i) => {
     const kids = [];
     for (let j = i + 1; j < ok.length && ok[j].depth > f.depth; j++) if (ok[j].depth === f.depth + 1) kids.push(ok[j]);
     const title = tidyTitle(f.o.title || '');
+    while (open.at(-1)?.depth >= f.depth) open.pop();
+    // trong phần mang nhãn "Phần n", mục "Chương n" là chương của phần dù mục lục PDF lồng sai (Nuôi con: Chương 7 ngang hàng
+    // Phần, Chương 8–9 nằm trong Chương 7); con của nó thành tiêu đề nhỏ. Chương làm nhóm (Vô cùng tàn nhẫn: Chương I > bài) giữ nguyên
+    const lv = partLabel && isChap(title) ? 2 : (open.at(-1)?.lv ?? 0) + 1;
+    open.push({ depth: f.depth, lv });
     if (!title) return;
-    if (f.depth === 1) {
+    if (lv === 1) {
       const part = kids.length >= 2 && (PART_RE.test(title) || kids.reduce((t, k) => t + k.span, 0) / kids.length >= 3);
       partOpen = part;
+      partLabel = part && isPartTitle(title);
       marks.push({ kind: 'chapter', level: 1, title, page: f.page, y: f.y, part });
-    } else if (f.depth === 2) marks.push(partOpen ? { kind: 'chapter', level: 2, title, page: f.page, y: f.y } : { kind: 'sub', title, page: f.page, y: f.y });
-    else if (partOpen) marks.push({ kind: 'sub', title, page: f.page, y: f.y });
+    } else if (lv === 2) marks.push(partOpen ? { kind: 'chapter', level: 2, title, page: f.page, y: f.y } : { kind: 'sub', title, page: f.page, y: f.y });
+    else if (lv === 3 && partOpen) marks.push({ kind: 'sub', title, page: f.page, y: f.y });
   });
   return marks;
 }
@@ -582,6 +590,11 @@ async function outlineMarks(doc, pages) {
 const headingish = (l, M) => l.size >= M.B * 1.08 || l.b >= 0.6 || (l.x0 - l.L > M.B * 2 && Math.abs((l.x0 - l.L) - (l.R - l.x1)) < M.B * 2);
 const isCaps = t => (t.match(/\p{L}/gu) || []).length >= 3 && !/\p{Ll}/u.test(t);
 const echoes = (l, toks) => { const t = tokens(l.text); return t.length > 0 && t.every(w => toks.has(w) || LABEL_TOK.has(w) || /^\d+$/.test(w) || /^[ivxlcdm]+$/.test(w)); };
+const isPartTitle = t => PART_RE.test(t) && CHAPTER_RE.test(t) && !/^part\s+of\b/i.test(t); // "Phần mở đầu" không phải phần
+const partKey = t => normalizeVi(t).replace(/^((?:phan|part|quyen|book)\s+(?:thu\s*)?[a-z0-9]+).*$/, '$1');
+// các dòng tiêu đề → tên mục; nhãn đứng riêng ("Phần một") ghép với tên ở dòng sau: "Phần một: Khởi hành"
+const joinTitle = x => (x.length > 1 && LABEL_ONLY.test(x[0])
+  ? `${tidyTitle(x[0]).replace(/[.:]$/, '')}: ${tidyTitle(x.slice(1).join(' '))}` : tidyTitle(x.join(' ')));
 
 /** Không có mục lục PDF: chương = dòng "Chương n" đứng đầu trang / sau khoảng trống lớn, dòng tiêu đề ngay sau khối đầu
  *  chương lặp lại (tên sách / tác giả / dịch giả, kiểu vnthuquan), hoặc bậc chữ lớn nhất lặp lại. Nhãn phần in lại ở mỗi chương
@@ -618,7 +631,6 @@ function detectMarks(flow, M) {
     if (tier == null) return [];
     chosen = big.filter(g => Math.round(g.size) >= tier);
   }
-  const isPart = t => PART_RE.test(t) && CHAPTER_RE.test(t) && !/^part\s+of\b/i.test(t); // "Phần mở đầu" không phải phần
   const marks = [];
   let part = null;
   for (const g of chosen) {
@@ -626,18 +638,52 @@ function detectMarks(flow, M) {
     for (const l of g.lines) {
       if (!segs.length || CHAPTER_RE.test(l.text)) segs.push([l.text]); else segs[segs.length - 1].push(l.text);
     }
-    const titles = segs.map(x => (x.length > 1 && LABEL_ONLY.test(x[0])
-      ? `${tidyTitle(x[0]).replace(/[.:]$/, '')}: ${tidyTitle(x.slice(1).join(' '))}` : tidyTitle(x.join(' '))));
+    const titles = segs.map(joinTitle);
     const base = { kind: 'chapter', page: g.page, y: g.lines[0].top - 1, lines: new Set(g.lines) };
-    for (const t of titles.filter(isPart)) {
-      const key = normalizeVi(t).replace(/^((?:phan|part|quyen|book)\s+(?:thu\s*)?[a-z0-9]+).*$/, '$1');
+    for (const t of titles.filter(isPartTitle)) {
+      const key = partKey(t);
       if (key === part) continue;
       part = key;
       marks.push({ ...base, level: 1, title: t, part: true });
     }
-    for (const t of titles.filter(x => !isPart(x))) marks.push({ ...base, level: part ? 2 : 1, title: t });
+    for (const t of titles.filter(x => !isPartTitle(x))) marks.push({ ...base, level: part ? 2 : 1, title: t });
   }
   return marks;
+}
+
+/** Mục lục PDF phẳng (không có phần) mà sách in nhãn "PHẦN I. …" đầu trang: thêm phần, các chương sau nó xuống cấp 2; phần đã là
+ *  một mục của mục lục PDF (Muôn kiếp nhân sinh) thì thôi. Sau phần cuối, mục không mang nhãn "Chương n" (Hồi kết, Phụ lục…) về cấp 1.
+ *  Mục chương cùng trang với nhãn thuộc phần đó (mục lục PDF hay trỏ đầu trang, trên nhãn): vòng đổi chỗ trong extractBook đưa phần lên trước. */
+function printedParts(flow, marks, M) {
+  if (marks.some(m => m.part || m.level === 2)) return marks;
+  const parts = [];
+  flow.forEach((e, i) => {
+    if (e.t !== 'line' || e.text.length > 80 || !isPartTitle(e.text) || (flow[i - 1]?.page === e.page && !e.brk)) return;
+    if (!headingish(e, M) && !isCaps(e.text)) return;
+    const key = partKey(e.text);
+    if (parts.at(-1)?.key === key || marks.some(m => partKey(m.title) === key)) return; // nhãn in lại / phần đã có trong mục lục PDF
+    const lines = [e];
+    for (let j = i + 1; j < flow.length && lines.length < 3; j++) { // tên phần xuống dòng: "SUY NGHIỆM VÀ SAI" / "LỆCH"
+      const n = flow[j], l = lines[lines.length - 1];
+      if (n.t !== 'line' || n.page !== e.page || n.y - l.y > Math.max(l.size, n.size) * 2.4 || CHAPTER_RE.test(n.text)
+        || !(isCaps(n.text) || (LABEL_ONLY.test(l.text) && headingish(n, M)))) break;
+      lines.push(n);
+    }
+    parts.push({ kind: 'chapter', level: 1, part: true, key, title: joinTitle(lines.map(l => l.text)), page: e.page, y: e.top - 1, lines: new Set(lines) });
+  });
+  if (parts.length < 2) return marks;
+  const seq = [...marks, ...parts].sort((a, b) => a.page - b.page || (b.part ? 1 : 0) - (a.part ? 1 : 0) || (a.y ?? -1) - (b.y ?? -1));
+  const last = seq.findLastIndex(m => m.part);
+  const labeled = seq.slice(seq.findIndex(m => m.part), last).every(m => m.part || m.kind !== 'chapter' || CHAPTER_RE.test(m.title));
+  let open = false;
+  seq.forEach((m, i) => {
+    if (m.part) open = true;
+    else if (m.kind === 'chapter' && open) {
+      if (i > last && (labeled ? !CHAPTER_RE.test(m.title) : FRONT_RE.test(m.title))) open = false;
+      else m.level = 2;
+    }
+  });
+  return seq;
 }
 
 /** Đặt dấu chương / tiêu đề nhỏ vào dòng chảy; vị trí lấy từ mục lục, không có thì tìm dòng tiêu đề trùng chữ trên trang. */
@@ -1027,7 +1073,7 @@ async function extractBook(file, over) {
       ].sort((a, b) => a.top - b.top));
     }
     flow = captions(flow, M);
-    if (!marks) marks = detectMarks(flow, M);
+    marks = marks ? printedParts(flow, marks, M) : detectMarks(flow, M);
     flow = placeMarks(flow, marks, M);
 
     // Chia chương
@@ -1058,19 +1104,45 @@ async function extractBook(file, over) {
       chapters.splice(i + 1, 0, { level: ch.level, title: e.t === 'sub' ? e.title : tidyTitle(e.text), els: ch.els.slice(j + 1), split: true });
       ch.els = ch.els.slice(0, j);
     }
-    // mục lục in sẵn không có số trang (ebook): các dòng chỉ lặp lại tên mục của chính cuốn sách
+    // mục lục in sẵn không có số trang (ebook, đầu hoặc cuối sách): khúc dòng chỉ gồm tên mục của chính cuốn sách, nêu tên từ 3 chương
+    // trở lên (danh sách tóm tắt trong bài chỉ nhắc mục con của chương mình), xen ≤ 2 dòng lẻ (khúc tên dài xuống dòng, "CHƯƠNG 1:" đứng riêng);
+    // dòng đánh số "1. …" / "IV. …" nối tiếp khúc (mục con mà mục lục PDF không có) nhưng không tính là tên mục
+    // → bỏ cả khúc cùng tiêu đề "Mục lục" ngay trước; chương còn rỗng thì lọc chữ bỏ. Chỉ xét 4 mục đầu và mục cuối, khúc phải bắt đầu
+    // ở đầu trang hoặc ngay dưới tiêu đề "Mục lục": danh sách tên chương viết ngay trong bài là chữ thật (Thao túng tâm lý liệt kê
+    // các chương sắp tới; Đời ngắn đừng ngủ dài in cả trăm tên bài nối nhau bằng ☎ ở trang đầu)
     const tk = t => normalizeVi(t).replace(/^[\s\d.:)-]+/, '').replace(/[^a-z0-9]+/g, '');
-    const names = [...new Set(chapters.flatMap(c => [c.title, ...c.els.filter(e => e.t === 'sub').map(e => e.title)]).map(tk))]
+    const chKeys = new Set(chapters.map(c => tk(c.title)));
+    const names = [...new Set([...chKeys, ...chapters.flatMap(c => c.els.filter(e => e.t === 'sub').map(e => tk(e.title)))])]
       .filter(k => k.length >= 4).sort((x, y) => y.length - x.length);
-    const tocLine = l => { // dòng chỉ gồm tên mục (vài tên một dòng), hoặc là khúc của một tên mục dài xuống dòng
-      const k = tk(l.text);
-      if (k.length < 4) return false;
-      if (names.some(n => n.includes(k))) return true;
-      return names.reduce((r, n) => r.split(n).join(''), k).replace(/\d+/g, '').length <= k.length * 0.2;
+    const tocHits = e => { // tên mục mà dòng gồm (vài tên một dòng, dư ≤ 20%) hoặc là khúc của; null = chữ thường
+      if (e.t !== 'line') return null;
+      const k = tk(e.text);
+      if (k.length < 4) return null;
+      const whole = k.length >= 12 && names.find(n => n.includes(k));
+      if (whole) return [whole];
+      let r = k;
+      const hits = [];
+      for (const n of names) if (r.includes(n)) { hits.push(n); r = r.split(n).join(''); }
+      return r.replace(/\d+/g, '').length <= k.length * 0.2 ? hits : null;
     };
+    const label = e => (e.t === 'sub' ? e.title : e.text) ?? '';
+    for (const ch of chapters.filter((c, k) => k < 4 || k === chapters.length - 1)) {
+      const out = [];
+      for (let i = 0; i < ch.els.length;) {
+        const keys = new Set();
+        let end = i, n = 0;
+        const start = i === 0 || ch.els[i - 1].page !== ch.els[i].page || SKIP_TITLE.test(label(ch.els[i - 1]));
+        if (start && tocHits(ch.els[i])) for (let j = i, h; j < ch.els.length && ch.els[j].t === 'line' && j - end <= 2; j++) {
+          if ((h = tocHits(ch.els[j]))) { end = j; n++; h.forEach(x => chKeys.has(x) && keys.add(x)); }
+          else if (/^(\d{1,3}|[IVX]{1,4})[.)]\s/.test(ch.els[j].text)) end = j;
+        }
+        if (n < 4 || keys.size < 3) { out.push(ch.els[i++]); continue; }
+        while (out.length && SKIP_TITLE.test(label(out[out.length - 1]))) out.pop();
+        i = end + 1;
+      }
+      ch.els = out;
+    }
     for (const ch of chapters.slice(0, 4)) {
-      const ls = ch.els.filter(e => e.t === 'line');
-      if (ls.length >= 4 && ls.filter(tocLine).length >= ls.length * 0.6) { ch.info = true; continue; }
       const inf = infoPage(ch, M);
       if (!inf) continue;
       ch.info = true;

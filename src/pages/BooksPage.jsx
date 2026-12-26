@@ -28,7 +28,7 @@ export default function BooksPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { confirm, ConfirmModal } = useConfirm();
-  const { books, isLoading, loadToc, loadChapter, addBook, updateBook, fillBook, deleteBook } = useBooks();
+  const { books, isLoading, loadToc, loadChapter, addBook, updateBook, replaceBookContent, deleteBook } = useBooks();
   const [prefs, setPrefs] = useBookPrefs();
   const [query, setQuery] = useState('');
   const [importOpen, setImportOpen] = useState(false);
@@ -47,6 +47,12 @@ export default function BooksPage() {
     }
     return tocCache.current.get(id);
   }, [loadToc]);
+  // Thay chương (Ghi đè nội dung ở trang sách, Thêm sách với cuốn đã có): bỏ mục lục đã nhớ của cuốn đó, cả khi lỗi (cuốn về 0 chương).
+  const replaceContent = useCallback(async (id, parsed, onProgress) => {
+    const res = await replaceBookContent(id, parsed, onProgress);
+    tocCache.current.delete(id);
+    return res;
+  }, [replaceBookContent]);
 
   const reading = /\/read\/?$/.test(location.pathname);
   const book = bookId ? books.find(b => b.id === bookId) : null;
@@ -109,6 +115,7 @@ export default function BooksPage() {
           onBack={() => navigate('/books')}
           onRead={start => openReader(bookId, start)}
           onUpdate={updateBook}
+          onReplaceContent={replaceContent}
           onDelete={handleDelete}
         >
           {book ? <BookNotes book={book} reading={reading} wrapUp={!reading && wrapFor === book.id} onWrapUpDone={clearWrap} /> : null}
@@ -140,7 +147,7 @@ export default function BooksPage() {
           onWrapUp={() => { setWrapFor(book.id); closeReader(); }}
         />
       )}
-      {importOpen && <BookImportModal books={books} addBook={addBook} updateBook={updateBook} fillBook={fillBook} onClose={() => setImportOpen(false)} />}
+      {importOpen && <BookImportModal books={books} addBook={addBook} updateBook={updateBook} replaceContent={replaceContent} onClose={() => setImportOpen(false)} />}
       {ConfirmModal}
     </div>
   );
