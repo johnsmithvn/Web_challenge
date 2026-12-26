@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import AppIcon from '../AppIcon';
@@ -13,6 +13,7 @@ import { formatDate } from '../../utils/dateUtils';
  * Cùng bảng collections (book_id = cuốn này). Ghi chú chỉ thuộc trang sách (Knowledge không hiện — KB_ROWS
  * ở useCollections): sửa ở đây, xoá = hỏi lại rồi xoá hẳn. Trích dẫn là bài Knowledge (Tiếp lửa): xoá = bỏ vào
  * Thùng rác của Knowledge.
+ * `ref.addNotes(list)`: Nhập review (BookDetail) thêm `notes:` của file thành ghi chép, bỏ câu đã có.
  * "Viết đúc kết" điền khung vào ô viết khi ô trống: nút ở đây, hoặc ở cuối sách trong trình đọc (wrapUp).
  */
 const WRAP = '**Một câu tóm cả cuốn:** \n\n**Ý chính**\n- \n\n**Điều mình áp dụng**\n- \n\n**Câu đáng nhớ**\n> ';
@@ -37,7 +38,7 @@ const textFields = (body) => {
   return { body, body_text: text, word_count: text.trim().split(/\s+/).filter(Boolean).length };
 };
 
-export default function BookNotes({ book, reading, wrapUp, onWrapUpDone }) {
+export default function BookNotes({ ref, book, reading, wrapUp, onWrapUpDone }) {
   const { showToast } = useToast();
   const { confirm, ConfirmModal } = useConfirm();
   const { items, isLoading, fetchItems, addItem, updateItem, moveToTrash, deleteForever } = useCollections({ bookId: book.id });
@@ -52,6 +53,20 @@ export default function BookNotes({ book, reading, wrapUp, onWrapUpDone }) {
     onWrapUpDone();
     openWrap(boxRef.current);
   }, [wrapUp, onWrapUpDone]);
+
+  // Trả số ghi chép đã thêm, null nếu lỗi giữa chừng (nhập lại file thì câu đã thêm được bỏ qua).
+  // Thêm ngược để danh sách (mới trước) hiện đúng thứ tự trong file.
+  useImperativeHandle(ref, () => ({
+    addNotes: async (list) => {
+      const have = new Set(items.filter(it => it.type === 'note').map(it => (it.body || '').trim()));
+      const fresh = list.filter(n => !have.has(n));
+      for (const text of [...fresh].reverse()) {
+        const saved = await addItem({ type: 'note', book_id: book.id, title: `Ghi chép · ${book.title}`, ...textFields(text), status: 'read' });
+        if (!saved) return null;
+      }
+      return fresh.length;
+    },
+  }), [items, addItem, book.id, book.title]);
 
   const add = async (e) => {
     e.preventDefault();

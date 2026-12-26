@@ -136,8 +136,16 @@ function ListRow({ item, showTopic, isCursor, isBulk, isChecked, isMenuOpen, onT
   );
 }
 
+// Hàng thẻ thu gọn: chừng một dòng, thẻ nhiều bài trước
+const TAG_PREVIEW = 10;
+
 /* ── Topic header ──────────────────────────────────────────── */
 function TopicHeader({ heading, tags, tagCounts, activeTagIds, onToggleTag, onManageTags, onManageTopics, onQuickSort }) {
+  const [allTags, setAllTags] = useState(false);
+  // Đếm theo phạm vi (không theo lọc) nên thứ tự đứng yên khi lọc; thẻ đang bật luôn hiện để tắt được
+  const ranked = [...tags].sort((a, b) => (tagCounts[b.id] || 0) - (tagCounts[a.id] || 0) || a.name.localeCompare(b.name, 'vi'));
+  const shown = allTags ? ranked : ranked.filter((t, i) => i < TAG_PREVIEW || activeTagIds.includes(t.id));
+  const hidden = tags.length - shown.length;
   return (
     <header className="kb-topic-head" style={heading.color ? { '--kb-topic': heading.color } : undefined}>
       <div className="kb-topic-head__top">
@@ -158,7 +166,7 @@ function TopicHeader({ heading, tags, tagCounts, activeTagIds, onToggleTag, onMa
 
       {tags.length > 0 && (
         <div className="kb-tag-row">
-          {tags.map(t => (
+          {shown.map(t => (
             <button
               key={t.id}
               className={`kb-tag-chip${activeTagIds.includes(t.id) ? ' is-active' : ''}`}
@@ -169,6 +177,11 @@ function TopicHeader({ heading, tags, tagCounts, activeTagIds, onToggleTag, onMa
               {tagCounts[t.id] > 0 && <span className="kb-tag-chip__count">{tagCounts[t.id]}</span>}
             </button>
           ))}
+          {(hidden > 0 || allTags) && (
+            <button className="kb-link kb-tag-row__more" onClick={() => setAllTags(v => !v)} aria-expanded={allTags}>
+              {allTags ? 'Thu gọn' : `+${hidden} thẻ`}
+            </button>
+          )}
           <button className="kb-link" onClick={onManageTags}>Quản lý thẻ</button>
         </div>
       )}

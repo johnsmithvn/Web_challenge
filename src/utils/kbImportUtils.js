@@ -169,7 +169,8 @@ function normalizeTags(rawTags) {
   return out;
 }
 
-function normalizeNotes(rawNote, rawNotes) {
+/** `note:` / `notes:` của front matter → mảng chữ (dùng chung: Nhập .md Knowledge, Nhập review Tủ sách). */
+export function normalizeNotes(rawNote, rawNotes) {
   const source = rawNotes !== undefined ? rawNotes : rawNote;
   if (source == null) return [];
   const list = Array.isArray(source) ? source : [source];

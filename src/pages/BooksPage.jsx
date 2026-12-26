@@ -35,6 +35,9 @@ export default function BooksPage() {
   // "Viết đúc kết" ở cuối sách: nhớ cuốn nào, đóng trình đọc xong mới mở khung ở mục Ghi chép.
   const [wrapFor, setWrapFor] = useState(null);
   const clearWrap = useCallback(() => setWrapFor(null), []);
+  // Nhập review có notes: → thêm vào Ghi chép qua chính BookNotes (một chỗ ghi collections của cuốn)
+  const notesRef = useRef(null);
+  const addReviewNotes = useCallback(list => notesRef.current?.addNotes(list) ?? null, []);
 
   // Mục lục nhớ theo sách: trang sách và trình đọc dùng chung, không tải lại.
   const tocCache = useRef(new Map());
@@ -117,8 +120,9 @@ export default function BooksPage() {
           onUpdate={updateBook}
           onReplaceContent={replaceContent}
           onDelete={handleDelete}
+          onReviewNotes={addReviewNotes}
         >
-          {book ? <BookNotes book={book} reading={reading} wrapUp={!reading && wrapFor === book.id} onWrapUpDone={clearWrap} /> : null}
+          {book ? <BookNotes ref={notesRef} book={book} reading={reading} wrapUp={!reading && wrapFor === book.id} onWrapUpDone={clearWrap} /> : null}
         </BookDetail>
       ) : (
         <BookLibrary

@@ -175,7 +175,8 @@ Mọi khối ở đây (và Danh sách, Gallery, Sơ đồ, Canvas, hàng thẻ,
   (màu chủ đề; Tất cả / Chưa xếp màu vàng đồng) + số bài +
   định nghĩa của phạm vi đang xem (một chủ đề · Chưa xếp · Tất cả bài). Nút **Xếp nhanh** (Chưa xếp)
   hoặc **Quản lý chủ đề**. Hàng **thẻ** (không nhãn "Thẻ" — dấu # đã nói rõ) để lọc (AND) và "Quản lý thẻ": thẻ đếm trong **phạm vi** (`scopeTagCounts` ở
-  `CollectPage`), không theo bộ lọc, nên lọc không làm hàng thẻ biến mất và cả danh sách nhảy.
+  `CollectPage`), không theo bộ lọc, nên lọc không làm hàng thẻ biến mất và cả danh sách nhảy. Thu gọn: 10 thẻ nhiều
+  bài nhất + thẻ đang bật, "+N thẻ" mở hết / "Thu gọn" (không nhớ qua lần tải trang).
 - **Thanh lọc (một hàng, cùng kiểu chữ trơn `.kb-seg--quiet`):** **Nhóm theo** Tháng / Chủ đề / Không · **Bộ lọc** (nút phễu,
   sáng khi có lọc, mở `ActionMenu`: Có liên kết `[[ ]]` (đi hoặc được trỏ về) · Có nhiệm vụ · Có ghi chú — bật / tắt, AND;
   Thời gian lưu 7 / 30 / 90 ngày qua / Cũ hơn 90 ngày — chọn một; menu không đóng khi tick) · "N kết quả · Xoá lọc" · sắp xếp Mới nhất / Cũ nhất / Dài nhất · Chọn. Nút bật / tắt giữ nguyên chữ (trạng thái bằng màu)

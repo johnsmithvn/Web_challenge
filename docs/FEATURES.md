@@ -296,7 +296,7 @@ Thư viện sách cá nhân, đọc như sách in. Sidebar có mục riêng dư�
   (Markdown). Bài dài chỉ hiện vài dòng đầu; **Xem thêm** mở popup đọc hết (điện thoại: tấm trượt từ đáy). Review có
   audio thì thanh phát nằm trên cùng popup, vừa đọc vừa nghe. File review: bài .md kiểu Knowledge, dòng `audio:` trong
   front matter là link nghe kèm (file mp3 trên Google Drive, chia sẻ "Bất kỳ ai có đường liên kết"); mục "Bài liên quan"
-  được bỏ khi nhập. **Tải review** xuất lại đúng file đó (sao lưu trước khi xoá sách). "Thêm sách → Cập nhật" không ghi
+  được bỏ khi nhập; `notes:` (mỗi câu) thành **Ghi chép** của cuốn, câu đã có thì bỏ qua. **Tải review** xuất lại đúng file đó (sao lưu trước khi xoá sách). "Thêm sách → Cập nhật" không ghi
   đè review.
 - **Ghi đè nội dung** (Quản lý): tải file `.md` mới (cùng định dạng Thêm sách) để thay hết chương của cuốn đang có —
   dùng khi tách lại được bản PDF tốt hơn mà không muốn xoá sách (mất review, ghi chép, trích dẫn đã lưu). Hỏi xác nhận

@@ -14,7 +14,7 @@ import { slugifyVi } from '../../utils/kbDeriveUtils';
  * bìa + thông tin, nút đọc, thẻ review / giới thiệu (BookReview), mục lục theo Phần → Chương, quản lý (link bản gốc,
  * nhập review từ file .md, đã đọc, xoá); `children` ở cuối trang (BooksPage đặt mục Ghi chép — BookNotes).
  */
-export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onReplaceContent, onDelete, children }) {
+export default function BookDetail({ book, isLoading, getToc, onBack, onRead, onUpdate, onReplaceContent, onDelete, onReviewNotes, children }) {
   const { showToast } = useToast();
   const { confirm, ConfirmModal } = useConfirm();
   const [toc, setToc] = useState(null);
@@ -73,9 +73,14 @@ export default function BookDetail({ book, isLoading, getToc, onBack, onRead, on
     const r = parseReview(await file.text());
     setReviewError(r.error || '');
     if (r.error) return;
-    const { error } = await onUpdate(book.id, r);
-    if (error) setReviewError(error);
-    else showToast(r.review_audio ? 'Đã lưu review kèm audio.' : 'Đã lưu review.');
+    const { notes, ...patch } = r;
+    const { error } = await onUpdate(book.id, patch);
+    if (error) { setReviewError(error); return; }
+    const saved = patch.review_audio ? 'Đã lưu review kèm audio' : 'Đã lưu review';
+    if (!notes.length) { showToast(`${saved}.`); return; }
+    const added = await onReviewNotes(notes);
+    if (added === null) showToast(`${saved}, nhưng chưa thêm được ghi chép. Nhập lại file để thử tiếp.`, { icon: 'warning' });
+    else showToast(added ? `${saved} · thêm ${added} ghi chép.` : `${saved}. Ghi chép trong file đã có sẵn.`);
   };
   const importReview = (e) => {
     const file = e.target.files?.[0];

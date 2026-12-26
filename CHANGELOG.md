@@ -9,6 +9,15 @@
   thường, gộp khoảng trắng / xuống dòng, không khớp vắt qua hai trường. Trước đây gõ một cụm dài ra mọi bài có đủ các
   từ rải rác ở tiêu đề lẫn nội dung. `#thẻ` vẫn tìm theo tên thẻ, không hiện hàng này. Máy nhớ lựa chọn
   (`localStorage` `vl_kb_search`); Gallery theo cùng lựa chọn, Tiếp lửa vẫn tìm Tất cả + Gần đúng.
+- **Tủ sách — Nhập review thêm Ghi chép từ `notes:`** (`bookUtils.parseReview` trả `notes`, `BookNotes` `ref.addNotes`):
+  file review kiểu Knowledge có `notes:` (hoặc `note:`) thì mỗi câu thành một ghi chép của cuốn, đúng thứ tự trong
+  file; câu đã có trong Ghi chép thì bỏ qua (Thay review bằng cùng file không nhân đôi). Trước đây `notes:` bị bỏ khi
+  nhập review. Đọc front matter dùng chung `kbImportUtils.normalizeNotes` với Nhập .md của Knowledge.
+
+### Changed
+- **Knowledge — hàng thẻ đầu Danh sách thu gọn** (`KBListView` `TopicHeader`): chỉ hiện 10 thẻ nhiều bài nhất (đếm
+  theo phạm vi, nên lọc không làm thứ tự nhảy) + thẻ đang bật, nút **+N thẻ** mở hết / **Thu gọn**. Trước đây hiện
+  mọi thẻ theo ABC, kho ~40 thẻ chiếm 4 dòng.
 
 ## v6.49.5 — 2026-12-24
 

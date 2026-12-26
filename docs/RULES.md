@@ -112,6 +112,7 @@ UI config nhỏ gắn chặt với component có thể ở code; không tách JS
 - Function `SECURITY DEFINER` phải có input validation, owner check/search path và grant tối thiểu.
 - Migration breaking ghi rõ preflight, transaction, rollback/fail-closed và verify cuối file.
 - Không retro-edit migration timestamp. Không dùng remote push khi production history chưa baseline.
+- Tên migration mới: `<timestamp>_<domain>_<mô_tả>.sql`, không thêm hậu tố version app (`_v6_x_y`) — hậu tố này nhảy số lẻ tẻ theo release app nên trông như lộn thứ tự, trong khi timestamp đã là thứ tự thật. File cũ đã có hậu tố giữ nguyên, không rename.
 
 Fresh/local/production order duy nhất nằm trong README. Không mô tả `schema_v4.24.0.sql` là schema v6.2
 độc lập và không chạy lại baseline một mình trên database Finance/Vault cuối.

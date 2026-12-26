@@ -1434,7 +1434,8 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
 - **Đầu danh sách** `.kb-topic-head`: dải mở, không khung, không vạch dưới — chỉ quầng `--kb-topic` sau tên (`::before`,
   `radial-gradient(closest-side, …)` mờ hết trước mép; đừng đặt tâm ở góc khung — lộ cạnh thẳng thành góc vuông),
   không quả cầu; tên Spectral nghiêng 34px màu `--kb-topic` (không có thì `--kb-gold`; nền sáng pha 55% với `--kb-tx`),
-  số bài là viên `--kb-p2`, hàng thẻ thẳng lề trái, không nhãn "Thẻ".
+  số bài là viên `--kb-p2`, hàng thẻ thẳng lề trái, không nhãn "Thẻ"; mặc định 10 thẻ nhiều bài nhất + `.kb-link`
+  "+N thẻ" / "Thu gọn" (`.kb-tag-row__more`), "Quản lý thẻ" canh phải.
 - **Khối code trang đọc** (`KBCodeBlock.jsx`, cả bài Markdown lẫn Visual): khung `.kb-code` (nền `--kb-code-bg`, viền
   `--kb-line`, bo 12px) có thanh trên: nhãn ngôn ngữ mono viết hoa nhỏ màu `--kb-faint` (ngoại lệ của luật nhãn — giống
   nhãn trên editor code) · nút Copy chìm. Tô màu cú pháp bằng lowlight (bộ 37 ngôn ngữ phổ biến của highlight.js, tự đoán

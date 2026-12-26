@@ -119,9 +119,13 @@ assert.equal(bookKey('Đắc Nhân Tâm', 'Dale'), bookKey('dac nhan tam', 'DALE
 
   // Bài liên quan ở giữa: chỉ bỏ tới tên ## kế tiếp (### bên trong cũng bỏ); không phân biệt hoa thường
   const mid = parseReview('Mở\n\n## BÀI LIÊN QUAN\n[[X]]\n### Phụ\n[[Y]]\n\n## Kết\nHết');
-  assert.deepEqual(mid, { review: 'Mở\n\n## Kết\nHết', review_audio: null });
+  assert.deepEqual(mid, { review: 'Mở\n\n## Kết\nHết', review_audio: null, notes: [] });
 
-  assert.deepEqual(parseReview('Chỉ có chữ.'), { review: 'Chỉ có chữ.', review_audio: null });
+  assert.deepEqual(parseReview('Chỉ có chữ.'), { review: 'Chỉ có chữ.', review_audio: null, notes: [] });
+  // notes: (hoặc note: một câu) → Ghi chép, không lẫn vào review
+  const withNotes = parseReview('---\nnotes:\n  - "Câu một."\n  - "Câu hai."\n---\n\nThân review.');
+  assert.deepEqual(withNotes, { review: 'Thân review.', review_audio: null, notes: ['Câu một.', 'Câu hai.'] });
+  assert.deepEqual(parseReview('---\nnote: Một câu\n---\nChữ').notes, ['Một câu']);
   assert.ok(parseReview('---\naudio: drive.google.com/x\n---\nChữ').error);
   assert.ok(parseReview('---\ntitle: Rỗng\n---\n\n## Bài liên quan\n[[A]]').error);
   assert.ok(parseReview('a'.repeat(BOOK_LIMITS.review + 1)).error);
@@ -130,9 +134,9 @@ assert.equal(bookKey('Đắc Nhân Tâm', 'Dale'), bookKey('dac nhan tam', 'DALE
 // reviewMarkdown: ngược parseReview, đọc lại ra đúng review + audio (round-trip)
 {
   const withAudio = { review: 'Chữ review.\n\nĐoạn hai.', review_audio: 'https://drive.google.com/file/d/x/view' };
-  assert.deepEqual(parseReview(reviewMarkdown(withAudio)), withAudio);
+  assert.deepEqual(parseReview(reviewMarkdown(withAudio)), { ...withAudio, notes: [] });
   const noAudio = { review: 'Chỉ có chữ.', review_audio: null };
-  assert.deepEqual(parseReview(reviewMarkdown(noAudio)), noAudio);
+  assert.deepEqual(parseReview(reviewMarkdown(noAudio)), { ...noAudio, notes: [] });
 }
 
 // shelfOf: suy ra từ thời điểm

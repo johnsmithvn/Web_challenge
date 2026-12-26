@@ -372,6 +372,7 @@
   margin-top: 16px;
 }
 .kb-tag-row .kb-link { margin-left: auto; }
+.kb-tag-row .kb-tag-row__more { margin-left: 4px; }
 
 .kb-tag-chip {
   display: inline-flex; align-items: center; gap: 5px;

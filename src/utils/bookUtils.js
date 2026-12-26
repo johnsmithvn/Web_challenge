@@ -25,7 +25,7 @@
  *   ***                           ngắt cảnh
  * Không có chương nào: sách chỉ có bìa / bản gốc, thêm link bản gốc sau để mở bằng Google Drive.
  */
-import { parseFrontMatter } from './kbImportUtils.js';
+import { parseFrontMatter, normalizeNotes } from './kbImportUtils.js';
 import { normalizeVi } from './kbDeriveUtils.js';
 
 export const BOOK_LIMITS = {
@@ -150,7 +150,8 @@ export function parseReview(raw = '') {
   if (audio && (!/^https?:\/\//i.test(audio) || audio.length > BOOK_LIMITS.url)) {
     return { error: 'Dòng audio phải là link http:// hoặc https:// (vd link Google Drive của file mp3).' };
   }
-  return { review, review_audio: audio };
+  // notes: → Ghi chép của cuốn (BookNotes.addNotes), không vào cột review
+  return { review, review_audio: audio, notes: normalizeNotes(data.note, data.notes) };
 }
 
 /** Ngược lại `parseReview`: dựng file .md để tải về (sao lưu / chuyển sang cuốn khác), đọc lại bằng chính parseReview. */
