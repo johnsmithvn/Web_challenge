@@ -43,6 +43,18 @@ const TIME_ITEMS = [
   { key: 'old', label: 'Cũ hơn 90 ngày' },
 ];
 
+// Ô tìm: phạm vi + kiểu khớp (giá trị như `searchIn` / `match` của filterArticles)
+const SEARCH_IN_ITEMS = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'title', label: 'Tiêu đề' },
+  { key: 'body', label: 'Nội dung' },
+  { key: 'source', label: 'Nguồn' },
+];
+const MATCH_ITEMS = [
+  { key: 'fuzzy', label: 'Gần đúng' },
+  { key: 'exact', label: 'Chính xác' },
+];
+
 /* ── Row ───────────────────────────────────────────────────── */
 function ListRow({ item, showTopic, isCursor, isBulk, isChecked, isMenuOpen, onToggleCheck, onClick, onMenu }) {
   const kind = KIND_META[contentKind(item)];
@@ -190,7 +202,7 @@ export default function KBListView({
   filters, onFilters, groupBy, onGroupBy, sort, onSort,
   bulk, onToggleBulk, picked, onTogglePick, onSelectAll, onDeselectAll, onBulkAssign, onBulkDelete,
   onOpenReader, onOpenEditor, onDelete, onAssignTopic, onCreateTask, pickTasks, onLinkTask,
-  filtering, onClearFilter,
+  filtering, onClearFilter, searchOpts, onSearchOpts,
 }) {
   const { showToast } = useToast();
   const [collapsed, setCollapsed] = useState(() => new Set());
@@ -282,6 +294,14 @@ export default function KBListView({
         onManageTopics={onManageTopics}
         onQuickSort={onQuickSort}
       />
+
+      {searchOpts && (
+        <div className="kb-list-toolbar kb-list-toolbar--search">
+          <span className="kb-list-toolbar__label">Tìm trong</span>
+          <Segmented items={SEARCH_IN_ITEMS} value={searchOpts.searchIn} onChange={v => onSearchOpts({ ...searchOpts, searchIn: v })} label="Tìm trong" quiet />
+          <Segmented items={MATCH_ITEMS} value={searchOpts.match} onChange={v => onSearchOpts({ ...searchOpts, match: v })} label="Kiểu khớp" quiet />
+        </div>
+      )}
 
       {(total > 0 || filtering) && (
         <div className="kb-list-toolbar">

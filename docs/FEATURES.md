@@ -242,7 +242,9 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
   Knowledge); nhóm theo Tháng / Chủ đề; sắp xếp; chọn nhiều (gán chủ đề, xoá). Mỗi bài có menu ⋯ (hoặc chuột phải):
   Sửa, Chuyển chủ đề, Gắn vào việc…, Tạo việc từ bài, Chép [[liên kết]], Xoá. Sơ đồ là "bầu trời": mỗi bài một ngôi sao,
   bài chung một thẻ toả quanh sao-thẻ `#tên` thành chòm.
-- **Tìm kiếm** không cần dấu, nhiều từ, trong cả ghi chú và tên chủ đề; `#thẻ`.
+- **Tìm kiếm** không cần dấu, nhiều từ, trong cả ghi chú và tên chủ đề; `#thẻ`. Đang gõ tìm thì Danh sách có hàng
+  **Tìm trong** Tất cả / Tiêu đề / Nội dung / Nguồn (link) · **Gần đúng** (mọi từ, bỏ dấu) / **Chính xác** (đúng cụm,
+  đúng dấu, không phân biệt hoa thường); máy nhớ lựa chọn (`vl_kb_search`). `#thẻ` luôn tìm theo tên thẻ.
 - **Trang đọc:** mục lục, `[[liên kết]]` + backlink, khung **Xung quanh** (cùng chủ đề / cùng nguồn / lưu gần thời
   điểm), sơ đồ nhỏ, ghi chú cá nhân, chế độ tập trung (`F`). **Nhiệm vụ liên kết**: việc đã gắn kèm trạng thái + hạn
   (bấm mở ngăn việc đó ở Nhiệm vụ; việc xong trước hôm nay chỉ hiện số), "Gắn vào việc" (bộ chọn chung với Nhiệm vụ,
@@ -260,7 +262,7 @@ Giao diện "Cực quang" trên nền trời đêm dùng chung với Nhiệm v�
 - **Nhập hàng loạt, gắn link & sao lưu (`.md` / `.zip`):** nút **Nhập .md** ở cột trái (`KBImportModal`, `kbImportUtils.js`) hỗ trợ kéo/chọn nhiều file Markdown (kèm tuỳ chọn cập nhật bài trùng tiêu đề: ghi đè nội dung; link và chủ đề chỉ đổi khi file có ghi; thêm thẻ mới, giữ thẻ cũ), tab **Gắn link hàng loạt** dán bảng `Ten file | Link` từ Drive để cập nhật `collections.url` theo tên bài, và tab **Sao lưu (.zip)** xuất toàn bộ kho bài `.md` + `drive-audio-map.csv`.
 
 **Data:** `collections` (+ `topic_id`), `collection_topics`, `collection_notes`, `collection_tags`, `task_collections`, `snippets`.
-**Local:** `vl_kb_recent` (Gần đây), `vl_kb_snippet_closed` (nhóm Sổ lệnh đang thu gọn), `kb_editor_mode`, `kb_canvas_nodes`, `kb_canvas_edges`.
+**Local:** `vl_kb_recent` (Gần đây), `vl_kb_search` (Tìm trong / kiểu khớp), `vl_kb_snippet_closed` (nhóm Sổ lệnh đang thu gọn), `kb_editor_mode`, `kb_canvas_nodes`, `kb_canvas_edges`.
 
 ## 4b. Tủ sách (`/books`)
 

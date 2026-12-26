@@ -401,6 +401,7 @@ span.kb-tag-chip { cursor: default; }
 .kb-tag-chip__rm:hover { color: var(--kb-red); }
 
 .kb-list-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; margin-bottom: 18px; }
+.kb-list-toolbar--search { margin-bottom: 8px; }
 .kb-list-toolbar__label { margin-left: 4px; font-size: 12.5px; color: var(--kb-faint); }
 .kb-list-toolbar__result { font-size: 13px; color: var(--kb-dim); }
 

@@ -254,6 +254,7 @@ instance; đây không phải quota phân tán toàn hệ thống.
 | `kb_editor_mode` | Markdown/Tiptap visual preference |
 | `kb_canvas_nodes`, `kb_canvas_edges` | vị trí node / cạnh của Canvas Knowledge |
 | `vl_kb_recent` | id 10 bài Knowledge mở gần nhất (khối "Mở gần đây") |
+| `vl_kb_search` | cách tìm của ô tìm Knowledge `{ searchIn, match }` (Tìm trong · Gần đúng / Chính xác) |
 | `vl_kb_snippet_closed` | tên các nhóm đang thu gọn ở Sổ lệnh Knowledge |
 | `vl_books` | tuỳ chọn Tủ sách `{view, sort, mode, theme, size}`: kiểu xem kệ / danh sách, cách xếp, kiểu đọc lật trang / cuộn, nền giấy, cỡ chữ (`useBookPrefs`) |
 | `lh_usd_rate`, `lh_auto_k` | preference nhập/đổi tiền |

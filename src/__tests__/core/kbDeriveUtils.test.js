@@ -313,6 +313,33 @@ const daysAgo = d => new Date(NOW - d * 86400000).toISOString();
   console.log('filterArticles (v2): OK');
 }
 
+/* ── filterArticles: Tìm trong (searchIn) + Gần đúng / Chính xác (match) ── */
+{
+  const arts = [
+    { id: 't', title: 'Khi đọc xong bộ não', type: 'note', status: 'read', body_text: 'Ghi chú ngắn', created_at: daysAgo(1), _tags: [{ id: 'g1', name: 'não-bộ' }] },
+    { id: 'b', title: 'Thói quen', type: 'note', status: 'read', body_text: 'Khi đọc   xong\nbộ não thấy nhẹ', created_at: daysAgo(2) },
+    { id: 's', title: 'Bộ não và đọc sách', type: 'note', status: 'read', body_text: 'Xong việc khi rảnh', url: 'https://drive.google.com/x', created_at: daysAgo(3) },
+    { id: 'n', title: 'Bỏ nào', type: 'note', status: 'read', body_text: '', created_at: daysAgo(4) },
+  ];
+  const f = (opts) => filterArticles(arts, opts).map(a => a.id).sort().join(',');
+  const q = 'khi đọc xong bộ não';
+
+  assert.equal(f({ q }), 'b,s,t', 'Gần đúng + Tất cả: từ rải rác ở tiêu đề lẫn nội dung vẫn khớp (như trước)');
+  assert.equal(f({ q, searchIn: 'title' }), 't', 'Gần đúng + Tiêu đề');
+  assert.equal(f({ q, searchIn: 'body' }), 'b', 'Gần đúng + Nội dung');
+  assert.equal(f({ q, match: 'exact' }), 'b,t', 'Chính xác: đúng cụm, gộp khoảng trắng / xuống dòng');
+  assert.equal(f({ q: 'KHI ĐỌC XONG', match: 'exact', searchIn: 'title' }), 't', 'Chính xác không phân biệt hoa / thường');
+  assert.equal(f({ q: 'khi doc xong', match: 'exact' }), '', 'Chính xác giữ dấu');
+  assert.equal(f({ q: 'bo nao', searchIn: 'title' }), 'n,s,t', 'Gần đúng bỏ dấu');
+  assert.equal(f({ q: 'bỏ nào', match: 'exact' }), 'n', 'Chính xác phân biệt "bỏ nào" với "bộ não"');
+  assert.equal(f({ q: 'não ghi', match: 'exact' }), '', 'Chính xác không vắt qua hai trường');
+  assert.equal(f({ q: 'drive google', searchIn: 'source' }), 's', 'Nguồn = link');
+  assert.equal(f({ q: 'drive', searchIn: 'title' }), '', 'Tiêu đề không tìm trong link');
+  assert.equal(f({ q: '#não', searchIn: 'body', match: 'exact' }), 't', '#thẻ bỏ qua Tìm trong / Chính xác');
+  assert.equal(f({ q, searchIn: 'rác' }), 'b,s,t', 'phạm vi lạ = Tất cả');
+  console.log('filterArticles (searchIn / match): OK');
+}
+
 /* ── findNeighbors ─────────────────────────────────────────── */
 {
   const all = [

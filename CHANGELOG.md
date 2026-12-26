@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## v6.49.6 — 2026-12-26
+
+### Added
+- **Knowledge — chọn cách tìm** (`kbDeriveUtils.filterArticles`: `searchIn`, `match`): đang gõ tìm thì Danh sách có
+  hàng **Tìm trong** Tất cả / Tiêu đề / Nội dung / Nguồn (link) và **Gần đúng** / **Chính xác**. Gần đúng như cũ (mọi
+  từ, bỏ dấu, ở bất kỳ đâu); Chính xác chỉ khớp đúng cụm đã gõ, giữ dấu ("bộ não" khác "bỏ nào"), không phân biệt hoa
+  thường, gộp khoảng trắng / xuống dòng, không khớp vắt qua hai trường. Trước đây gõ một cụm dài ra mọi bài có đủ các
+  từ rải rác ở tiêu đề lẫn nội dung. `#thẻ` vẫn tìm theo tên thẻ, không hiện hàng này. Máy nhớ lựa chọn
+  (`localStorage` `vl_kb_search`); Gallery theo cùng lựa chọn, Tiếp lửa vẫn tìm Tất cả + Gần đúng.
+
 ## v6.49.5 — 2026-12-24
 
 ### Changed

@@ -227,11 +227,30 @@ export function ageDays(item, now = Date.now()) {
 }
 
 /* ── Filter & sort ─────────────────────────────────────────── */
+// Ô tìm "Tìm trong": trường được tìm của từng phạm vi
+const SEARCH_FIELDS = {
+  all: a => [
+    a.title,
+    itemPlainText(a),
+    a.url,
+    a._topic?.name,
+    ...(a._tags || []).map(t => (typeof t === 'string' ? t : t.name)),
+    ...(a._notes || []).map(n => n.content),
+  ],
+  title: a => [a.title],
+  body: a => [itemPlainText(a)],
+  source: a => [a.url],
+};
+// Khớp chính xác: giữ dấu, bỏ hoa / thường, gộp khoảng trắng (body_text có xuống dòng)
+const foldExact = s => String(s).normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+
 /**
  * Filter and sort articles.
  * @param {Array} articles
  * @param {Object} params
- * @param {string} params.q - search query; '#x' searches tag names; else every word must match (accent-insensitive)
+ * @param {string} params.q - search query; '#x' searches tag names (ignores searchIn / match)
+ * @param {string} params.searchIn - 'all' | 'title' | 'body' | 'source' (url)
+ * @param {string} params.match - 'fuzzy': every word, accent-insensitive · 'exact': whole phrase, accents kept, case-insensitive
  * @param {string} params.type - type filter or 'all'
  * @param {string[]} params.tags - tag ids (AND logic)
  * @param {string} params.sort - 'new' | 'old' | 'long'
@@ -246,7 +265,7 @@ export function ageDays(item, now = Date.now()) {
  * @returns {Array}
  */
 export function filterArticles(articles, {
-  q = '', type = 'all', tags = [], sort = 'new', taskId = '',
+  q = '', searchIn = 'all', match = 'fuzzy', type = 'all', tags = [], sort = 'new', taskId = '',
   topic = '', kind = '', time = '', linked = null, withTasks = false, withNotes = false, now = Date.now(),
 } = {}) {
   let list = articles.filter(a => a.type !== 'inbox' && a.status !== 'archived');
@@ -285,25 +304,25 @@ export function filterArticles(articles, {
   }
 
   // Search
-  const query = normalizeVi(q.trim());
+  const query = q.trim();
   if (query.startsWith('#')) {
-    const tagQ = query.slice(1);
+    const tagQ = normalizeVi(query.slice(1));
     list = list.filter(a =>
       (a._tags || []).some(t => normalizeVi(typeof t === 'string' ? t : t.name).includes(tagQ))
     );
   } else if (query) {
-    const words = query.split(/\s+/);
-    list = list.filter(a => {
-      const hay = normalizeVi([
-        a.title,
-        itemPlainText(a),
-        a.url,
-        a._topic?.name,
-        ...(a._tags || []).map(t => (typeof t === 'string' ? t : t.name)),
-        ...(a._notes || []).map(n => n.content),
-      ].filter(Boolean).join(' '));
-      return words.every(w => hay.includes(w));
-    });
+    const fields = SEARCH_FIELDS[searchIn] || SEARCH_FIELDS.all;
+    if (match === 'exact') {
+      // Đúng cụm, đúng dấu; không vắt qua hai trường (cuối tiêu đề + đầu nội dung)
+      const phrase = foldExact(query);
+      list = list.filter(a => fields(a).some(f => f && foldExact(f).includes(phrase)));
+    } else {
+      const words = normalizeVi(query).split(/\s+/);
+      list = list.filter(a => {
+        const hay = normalizeVi(fields(a).filter(Boolean).join(' '));
+        return words.every(w => hay.includes(w));
+      });
+    }
   }
 
   // Sort

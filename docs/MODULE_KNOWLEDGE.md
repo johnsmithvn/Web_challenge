@@ -323,6 +323,14 @@ Không cần dấu ("tam ly" ra "Tâm lý"), nhiều từ cùng lúc (mọi từ
 không phải JSON thô), link, tên chủ đề, tên thẻ, nội dung ghi chú. `#tên` lọc theo thẻ. Hàm còn hỗ trợ lọc loại /
 thời gian (`kind`, `time`) và `linked` (Set id bài có liên kết `[[ ]]`). Danh sách dùng `linked`; `kind`, `time` UI chưa dùng.
 
+Cách tìm (v6.49.6), hàng **Tìm trong** trên toolbar Danh sách, chỉ hiện khi đang gõ chữ tìm (không hiện với `#thẻ`):
+
+- `searchIn`: `all` (mọi trường trên) · `title` · `body` (`itemPlainText`, không gồm ghi chú) · `source` (`url`).
+- `match`: `fuzzy` (mặc định, như trên: mọi từ, bỏ dấu) · `exact` (đúng cụm, giữ dấu, không phân biệt hoa thường, gộp
+  khoảng trắng / xuống dòng; không khớp vắt qua hai trường).
+- `#tên` bỏ qua cả hai. Lưu `localStorage` `vl_kb_search` (`CollectPage`). Gallery dùng chung kết quả nên theo cùng
+  lựa chọn; Tiếp lửa (`KBFireView`) vẫn tìm Tất cả + Gần đúng.
+
 ### 5.2. Xung quanh (`findNeighbors`)
 
 Ba nhóm, không bài nào lặp: **Cùng chủ đề** (mới trước) · **Cùng nguồn** (`sourceKey`: chủ repo GitHub, trang / nhóm

@@ -38,6 +38,12 @@ const RECENT_KEY = 'vl_kb_recent';
 const readRecent = () => {
   try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; }
 };
+// Cách tìm của ô tìm (Tìm trong · Gần đúng / Chính xác): tuỳ chọn trên máy, như trên
+const SEARCH_OPTS_KEY = 'vl_kb_search';
+const DEFAULT_SEARCH_OPTS = { searchIn: 'all', match: 'fuzzy' };
+const readSearchOpts = () => {
+  try { return { ...DEFAULT_SEARCH_OPTS, ...JSON.parse(localStorage.getItem(SEARCH_OPTS_KEY)) }; } catch { return DEFAULT_SEARCH_OPTS; }
+};
 
 // Views Esc / "← Thư viện" can return to.
 const LIBRARY_VIEWS = ['overview', 'list', 'gallery', 'graph', 'canvas', 'fire'];
@@ -98,6 +104,7 @@ export default function CollectPage() {
 
   // Filters
   const [search, setSearch] = useState('');
+  const [searchOpts, setSearchOpts] = useState(readSearchOpts);
   const [topicFilter, setTopicFilter] = useState(''); // '' all · 'none' Chưa xếp · topic id
   const [activeTagIds, setActiveTagIds] = useState([]);
   const [sort, setSort] = useState('new');
@@ -194,6 +201,7 @@ export default function CollectPage() {
   // Grouped for the list; the flat order (J/K, ↑↓ in the reader, Gallery) follows the groups
   const groups = useMemo(() => groupArticles(filterArticles(library, {
     q: search,
+    ...searchOpts,
     tags: activeTagIds,
     sort,
     taskId: filterTaskId,
@@ -203,7 +211,7 @@ export default function CollectPage() {
     withNotes: listFilters.notes,
     time: listFilters.time,
   }), groupBy, { topics }), [
-    library, search, activeTagIds, sort, filterTaskId, topicFilter, listFilters, linkedIds, groupBy, topics,
+    library, search, searchOpts, activeTagIds, sort, filterTaskId, topicFilter, listFilters, linkedIds, groupBy, topics,
   ]);
   const filteredArticles = useMemo(() => groups.flatMap(g => g.items), [groups]);
 
@@ -225,6 +233,12 @@ export default function CollectPage() {
   // Filters inside the list ("Xoá lọc"); the topic scope is the sidebar's
   const listFiltering = !!(search || Object.values(listFilters).some(Boolean) || activeTagIds.length > 0 || filterTaskId);
   const hasFilter = listFiltering || !!topicFilter;
+
+  const changeSearchOpts = useCallback((opts) => {
+    setSearchOpts(opts);
+    setCursor(0);
+    try { localStorage.setItem(SEARCH_OPTS_KEY, JSON.stringify(opts)); } catch { /* storage off: lives in memory */ }
+  }, []);
 
   const clearListFilters = useCallback(() => {
     setSearch('');
@@ -796,6 +810,9 @@ export default function CollectPage() {
             onLinkTask={handleLinkTask}
             filtering={listFiltering}
             onClearFilter={clearListFilters}
+            // Hàng "Tìm trong" chỉ hiện khi đang gõ chữ tìm; '#thẻ' luôn tìm theo tên thẻ
+            searchOpts={search.trim() && !search.trim().startsWith('#') ? searchOpts : null}
+            onSearchOpts={changeSearchOpts}
           />
         ) : view === 'gallery' ? (
           <KBGalleryView
