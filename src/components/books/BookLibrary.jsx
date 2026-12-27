@@ -46,7 +46,8 @@ function BookRow({ book, onOpen }) {
           <span className="bk-row__author">{[book.author, book.translator && `dịch: ${book.translator}`].filter(Boolean).join(' · ') || 'Chưa rõ tác giả'}</span>
           {shelf === 'reading' && <span className="bk-bar bk-row__bar" aria-hidden="true"><i style={{ width: `${pct(book)}%` }} /></span>}
         </span>
-        <span className="bk-row__side">{statusLine(book)}</span>
+        {/* Chưa đọc: statusLine chỉ là tên tác giả, dòng dưới tên sách đã có. */}
+        {shelf !== 'unread' && <span className="bk-row__side">{statusLine(book)}</span>}
       </button>
     </li>
   );

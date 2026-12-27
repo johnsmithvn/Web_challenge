@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## v6.49.8 — 2026-12-27
+
+### Fixed
+- **Tủ sách — dạng danh sách tràn khỏi màn hình điện thoại** (`src/styles/books.css` `.bk-rows`): cột lưới mặc định nở theo
+  dòng tác giả · dịch giả dài nhất (chữ không xuống dòng), kéo cả trang rộng ra, nền chỉ phủ nửa màn hình. Cột giờ là
+  `minmax(0, 1fr)`, chữ dài cắt bằng "…". Bỏ cột bên phải của sách chưa đọc (`BookLibrary.jsx` `BookRow`): nó chỉ lặp lại tên
+  tác giả đã có ở dòng dưới tên sách.
+
+## v6.49.7 — 2026-12-26
+
+### Added
+- **Tủ sách — chia chương bằng tay cho sách tách sai** (`scripts/books/extract.js` `setChapters`): `books-meta.json` nhận
+  thêm `"chapters": [{ "at", "title" | "titles", "drop", "above", "last" }]`. Mỗi chương mở ở đoạn khớp `at` (tìm lần lượt),
+  `titles` cho nhiều chương cùng mẫu, `drop` bỏ cả một đoạn (mục lục in sẵn, bìa sau), `above` bỏ khối tên chương in sẵn
+  ngay trên đoạn mở, `last` lấy lần khớp cuối. Dùng cho 38 lá thư Rockefeller (sách scan): trước đây cả 38 lá dồn vào
+  "Phần 2", bìa sau OCR hỏng thành "Phần 3", mục lục in sẵn thành "Mở đầu". Giờ có Lời giới thiệu, Cuộc đời John D.
+  Rockefeller và 38 chương "Lá thư thứ …", tên lấy theo mục lục và trang đầu mỗi lá, đã sửa lỗi OCR. Bỏ khoảng 1.500 chữ
+  rác: tên chương OCR hỏng, số trang, mục lục, bìa sau.
+
+### Fixed
+- **Tủ sách — chữ bị cắt đôi khi tách PDF** (`scripts/books/extract.js` `joinsSyllable`): PDF của Nuôi con cắt nhiều chữ
+  thành hai mẩu font, ở giữa chèn một khoảng trắng giả rộng, nên bản tách ra hơn 6.200 chữ kiểu "h ơi", "vi ệc", "M ẹ".
+  Giờ mẩu mở bằng nguyên âm có dấu được nối vào chữ trước khi mẩu trước chỉ là phụ âm đầu đứng riêng, hoặc khi khe là
+  khoảng trắng giả (rộng hơn 1,8 lần khoảng trắng hẹp nhất cùng font trong cuốn) và chữ trước chưa có thanh, kết bằng
+  i/o/u/y/ư. Nuôi con còn vài chữ lỗi do bản PDF in sai dấu. Tách lại 28 cuốn có lớp chữ bằng cả bản cũ lẫn bản mới để so:
+  ngoài Nuôi con chỉ đổi một chữ vốn đã sai chính tả trong Nhà đầu tư thông minh. Chưa chạy lại 6 cuốn sách scan.
+
 ## v6.49.6 — 2026-12-26
 
 ### Added

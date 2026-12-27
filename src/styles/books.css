@@ -300,7 +300,8 @@
   .bk-cover__title { font-size: 12px; }
 }
 
-.bk-rows { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+/* minmax(0, 1fr): cột lưới mặc định rộng theo chữ nowrap dài nhất (tên dịch giả) → dòng tràn khỏi màn hình điện thoại */
+.bk-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
 .bk-row {
   display: flex; align-items: center; gap: 14px;
   width: 100%; padding: 8px 10px; border: 0; border-radius: 10px;

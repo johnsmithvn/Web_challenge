@@ -9,6 +9,8 @@
  * - <thư mục ra>/books-meta.json (nếu có) đè thông tin tự đoán, theo tên file PDF:
  *     { "<tên file>.pdf": { "title", "author", "translator", "publisher", "description", "source_url", "cover", "skip": true } }
  *   "cover": file ảnh bìa (jpg / png / webp, đường dẫn tính từ thư mục ra), cho PDF không có trang bìa.
+ *   "chapters": chia chương bằng tay khi tự đoán sai (sách scan): [{ "at": "<regex đoạn mở chương>", "title" | "titles": [...] | "drop": true, "above": true, "last": true }]
+ *   — xem setChapters.
  * - Sách scan không có lớp chữ, chữ OCR hỏng hoặc bảng mã TCVN3 (.Vn…), VNI → vẽ từng trang rồi đọc chữ bằng Tesseract
  *   (tesseract.js + dữ liệu tiếng Việt trong node_modules, không tải gì từ mạng); mất hình / bảng trong trang.
  *   Font bảng mã ghép AVn… đổi sang Unicode; lớp chữ OCR ẩn còn tốt thì dùng.
@@ -207,6 +209,22 @@ async function cropWebp(full, box, scale) {
   return toWebp(c, FIG.maxW, 2000, FIG.q);
 }
 
+/** Mẩu chữ kết thúc bằng phụ âm đầu đứng một mình ("n", "nh", "th"): không thành chữ tiếng Việt, mẩu sau là phần vần. */
+const ONSET_END = /(?:^|\s)(?:ngh|ng|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdđghklmnpqrstvx])$/iu;
+const VOWEL_START = /^[ăâêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/iu;
+const TONE = /[\u0300\u0301\u0303\u0309\u0323]/u;
+const VOWEL_WORDS = new Set(['ăn', 'ăng', 'ăm', 'ở', 'ấy', 'ông', 'ước', 'ướt', 'ạ', 'ồ', 'ổi', 'ủ', 'ơi', 'ừ', 'ít', 'ốm', 'ấm', 'ẩm', 'ẵm', 'ầm', 'ếch', 'ồn', 'ống', 'ổn', 'ơn', 'ưa', 'ưu', 'ảnh', 'ẩn', 'ép', 'ích', 'ỉ', 'ở', 'ụp', 'ừng', 'ửng', 'ứng', 'ủng', 'ấn', 'ắt', 'ẳng', 'ặt']);
+/** Hai mẩu chữ liền nhau là một chữ bị PDF cắt đôi (mẩu sau mở bằng nguyên âm có dấu):
+ *  mẩu trước chỉ là phụ âm đầu, hoặc khe giữa là khoảng trắng giả rộng và mẩu trước chưa mang thanh (vi|ệc, ho|ặc). */
+function joinsSyllable(prev, next, wideBefore) {
+  prev = prev.normalize('NFC'); // dấu rời (a + ̀) chưa ghép thì phụ âm cuối trông như đứng một mình
+  if (!VOWEL_START.test(next)) return false;
+  if (ONSET_END.test(prev)) return true;
+  const word = prev.match(/\p{L}+$/u)?.[0];
+  return !!wideBefore && !!word && /[iouyư]$/iu.test(word) && !TONE.test(word.normalize('NFD'))
+    && !VOWEL_WORDS.has(next.match(/^\p{L}+/u)[0].toLowerCase());
+}
+
 /** Một dòng: nối các mẩu chữ theo x, thêm khoảng trắng theo khe hở, đánh dấu số chú thích nhỏ phía trên. */
 function finishLine(g) {
   const spans = [];
@@ -226,7 +244,7 @@ function finishLine(g) {
     const sup = s.size < size * 0.82 && y - s.y > size * 0.15 && /^[([]?(\d{1,3}|[*†‡]{1,3})[)\]]?$/.test(s.str.trim());
     let str = sup ? s.str.trim() : s.str;
     const last = runs[runs.length - 1];
-    if (last && !sup && !/^\p{M}/u.test(str) && s.x - end > size * 0.16 && !/\s$/.test(last.text) && !/^\s/.test(str)) str = ' ' + str;
+    if (last && !sup && !joinsSyllable(runs.map(r => r.text).join('').slice(-12), str, s.wideBefore) && !/^\p{M}/u.test(str) && s.x - end > size * 0.16 && !/\s$/.test(last.text) && !/^\s/.test(str)) str = ' ' + str;
     if (last && (/^\p{M}/u.test(str) || (!sup && !last.sup && last.b === s.b && last.i === s.i))) last.text += str;
     else runs.push({ text: str, b: s.b, i: s.i, sup });
     end = Math.max(end ?? -Infinity, s.x + s.w);
@@ -309,15 +327,23 @@ async function readPage(doc, n, ctx) {
   const ops = await page.getOperatorList();
   const tc = await page.getTextContent();
   const spans = [];
+  // khoảng trắng rộng gấp đôi khoảng trắng hẹp nhất cùng font: có thể là khoảng giả PDF chèn khi tách chữ thành hai
+  // mẩu font (Nuôi con: "vi ệc") — finishLine quyết định có nối không (joinsSyllable)
+  const wsRel = it => it.width / (Math.abs(it.transform[0]) || 1);
+  const wsMin = (ctx.wsMin ||= new Map()); // theo cả cuốn: có trang chỉ toàn khoảng giả
+  for (const it of tc.items) if (it.str && !it.str.trim() && it.width > 0) wsMin.set(it.fontName, Math.min(wsMin.get(it.fontName) ?? Infinity, wsRel(it)));
+  let wide = false;
   for (const it of tc.items) {
     const str = cleanStr(it.str || '');
-    if (!str.trim()) continue;
+    if (!str.trim()) { wide = it.width > 0 && wsRel(it) > wsMin.get(it.fontName) * 1.8; continue; }
+    const wideBefore = wide;
+    wide = false;
     const m = mul(vp.transform, it.transform);
     const size = Math.abs(m[3]);
     if (size < 2 || m[0] <= 0 || Math.abs(m[1]) > 0.15 * m[0]) continue; // chữ xoay, lật (chỉ xô ngang = chữ nghiêng giả: giữ)
     if (m[4] > W || m[5] < 0 || m[5] > H + size) continue;
     const f = fontOf(page, it.fontName, ctx.fonts);
-    spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i || Math.abs(m[2]) > 0.1 * size });
+    spans.push({ x: m[4], y: m[5], w: it.width, size, str: textOf(str, f, ctx), b: f.b, i: f.i || Math.abs(m[2]) > 0.1 * size, wideBefore });
   }
   const lines = linesOf(spans, ctx.ocrText);
 
@@ -1002,6 +1028,35 @@ async function coverWebp(canvas) {
   return null;
 }
 
+/** books-meta "chapters": bỏ tiêu đề tự đoán, mở chương mới ở đoạn khớp "at" (tìm lần lượt sau mục trước; "titles" = nhiều
+ *  chương cùng mẫu, như "John yêu quý," mở mỗi lá thư), "drop" bỏ cả đoạn tới mục sau (mục lục in sẵn, bìa sau).
+ *  "last": lấy lần khớp cuối (bìa sau chép lại câu mở lá thư cuối; chữ OCR mỗi lần đọc có thể lệch nên không dựa vào lỗi).
+ *  "above": bỏ khối tên chương in sẵn ngay trên đoạn mở (tối đa 4 đoạn ngắn, không kết bằng dấu câu: tên chương, số trang,
+ *  chữ OCR rác) vì đã có tên chương. */
+function setChapters(md, specs) {
+  const fm = md.match(/^---\n[\s\S]*?\n---\n/)[0];
+  const paras = md.slice(fm.length).split(/\n{2,}/).map(x => x.trim()).filter(x => x && !/^#{1,6} /.test(x));
+  const marks = specs.flatMap(sp => (sp.titles ? sp.titles.map(title => ({ ...sp, title })) : [sp]));
+  const cuts = [];
+  let from = 0;
+  for (const m of marks) {
+    const re = new RegExp(m.at, 'u');
+    const i = paras[m.last ? 'findLastIndex' : 'findIndex']((x, k) => k >= from && re.test(x));
+    if (i < 0) throw new Error(`books-meta chapters: không thấy đoạn "${m.at}" (mục ${cuts.length + 1}${m.title ? `, ${m.title}` : ''})`);
+    let start = i;
+    if (m.above) while (start > from && i - start < 4 && paras[start - 1].length <= 90 && !/[.!?…:"”]$/u.test(paras[start - 1])) start--;
+    cuts.push({ ...m, start, i });
+    from = i + 1;
+  }
+  const out = [];
+  cuts.forEach((c, k) => {
+    const end = cuts[k + 1]?.start ?? paras.length;
+    if (!c.drop) out.push(`# ${c.title}`, ...paras.slice(c.i, end));
+  });
+  if (cuts[0].start > 0) out.splice(1, 0, ...paras.slice(0, cuts[0].start)); // chữ trước mục đầu: vào chương đầu
+  return `${fm}\n${out.join('\n\n')}\n`;
+}
+
 /* ── Một cuốn ─────────────────────────────────────────────── */
 async function extractBook(file, over) {
   const task = pdfjs.getDocument({
@@ -1242,6 +1297,7 @@ async function main() {
       const t0 = Date.now();
       try {
         const r = await extractBook(file, over);
+        if (over.chapters) r.md = setChapters(r.md, over.chapters);
         const target = path.join(out, path.basename(name, path.extname(name)) + '.md');
         const check = parseBook(r.md, path.basename(target));
         if (check.error) throw new Error('parseBook: ' + check.error);
