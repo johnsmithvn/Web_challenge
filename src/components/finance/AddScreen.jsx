@@ -43,6 +43,7 @@ export default function AddScreen({ fin, nav }) {
   const [merchant, setMerchant] = useState('');
   const [description, setDescription] = useState('');
   const [draftItems, setDraftItems] = useState([]);
+  const [discountPercent, setDiscountPercent] = useState('');
   const [showMore, setShowMore] = useState(false);
   const [showExtra, setShowExtra] = useState(false);
   const [pendingBillId, setPendingBillId] = useState(null);
@@ -186,7 +187,16 @@ export default function AddScreen({ fin, nav }) {
     setDraftItems(next);
     const total = next.reduce((sum, item) => sum
       + (Math.max(1, Number(item.qty) || 1) * (parseCurrencyInput(item.price) || 0)), 0);
-    if (total > 0) setAmount(String(total));
+    const pct = Math.min(100, Number(discountPercent) || 0);
+    if (total > 0) setAmount(String(Math.round(total * (1 - pct / 100))));
+  };
+
+  const updateDiscount = (raw) => {
+    const pct = Math.min(100, Number(sanitizeDigits(raw, 3)) || 0);
+    setDiscountPercent(raw === '' ? '' : String(pct));
+    const total = draftItems.reduce((sum, item) => sum
+      + (Math.max(1, Number(item.qty) || 1) * (parseCurrencyInput(item.price) || 0)), 0);
+    if (total > 0) setAmount(String(Math.round(total * (1 - pct / 100))));
   };
 
   // Giữ ngày / nhóm / danh mục con / thẻ / phân loại để ghi tiếp nhiều khoản; reload mới về mặc định.
@@ -197,6 +207,7 @@ export default function AddScreen({ fin, nav }) {
     setMerchant('');
     setDescription('');
     setDraftItems([]);
+    setDiscountPercent('');
     setShowMore(false);
     setShowExtra(false);
     setPendingBillId(null);
@@ -350,7 +361,10 @@ export default function AddScreen({ fin, nav }) {
   const yesterday = shiftDate(fin.today, -1);
   const hasExtraData = Boolean((merchant && merchant.trim()) || (description && description.trim()) || taskId);
   // Có gì đang gõ dở thì rời màn phải hỏi trước, không mất trắng.
-  const isDirty = Boolean(amount || note.trim() || merchant || description || draftItems.length || taskId);
+  const isDirty = Boolean(amount || note.trim() || merchant || description || draftItems.length || discountPercent || taskId);
+  const itemsTotal = draftItems.reduce((sum, item) => sum
+    + (Math.max(1, Number(item.qty) || 1) * (parseCurrencyInput(item.price) || 0)), 0);
+  const discountPct = Math.min(100, Number(discountPercent) || 0);
 
   return (
     <div className="fin-add">
@@ -667,10 +681,25 @@ export default function AddScreen({ fin, nav }) {
                     </strong>
                     <small>
                       {draftItems.length > 0
-                        ? `tổng ${money(draftItems.reduce((s, it) => s + (Number(it.qty) || 1) * (parseCurrencyInput(it.price) || 0), 0))} · tự cộng lên Số tiền`
+                        ? `tổng ${money(itemsTotal)} · tự cộng lên Số tiền`
                         : 'tổng tự cộng lên Số tiền'}
                     </small>
                   </div>
+                  {draftItems.length > 0 && (
+                    <div className="fin-items-editor__discount">
+                      <span>Giảm giá</span>
+                      <input
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        aria-label="Phần trăm giảm giá"
+                        value={discountPercent}
+                        onChange={event => updateDiscount(event.target.value)}
+                        placeholder="0"
+                      />
+                      <span>%</span>
+                      {discountPct > 0 && <strong>còn {money(Math.round(itemsTotal * (1 - discountPct / 100)))}</strong>}
+                    </div>
+                  )}
                   {draftItems.map((item, index) => (
                     <div className="fin-item-row" key={index}>
                       <ItemNameInput
