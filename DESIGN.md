@@ -1486,59 +1486,59 @@ Knowledge có contract riêng, scoped trên `.kb-page`; không dùng glass/gradi
   (vạch đọc dùng `scaleX`).
 - **Focus**: `.kb-page :focus-visible` viền `2px --kb-accent`; Giảm chuyển động tắt chuyển động trong `.kb-page`.
 
-### Chốn (Đèn lồng) — `.chon-*` (`chon.css`)
+### Places — `.places-*` (`places.css`)
 
-Module "nơi muốn đến & nơi đã qua". Mockup: canvas "Sổ Địa Điểm · 2 hướng", Hướng 2 (2A–2D) + 2E (Chuyến đi); hành vi
-ở [`docs/FEATURES.md`](docs/FEATURES.md) §8b. Contract scoped trên `.chon-page` — hệ token scoped thứ năm (sau Vault, Finance
+Module "chỗ muốn đến & chỗ đã đến" (trước v6.50.0 tên là Chốn). Mockup: canvas "Sổ Địa Điểm · 2 hướng", Hướng 2 (2A–2D) + 2E (Chuyến đi); hành vi
+ở [`docs/FEATURES.md`](docs/FEATURES.md) §8b. Contract scoped trên `.places-page` — hệ token scoped thứ năm (sau Vault, Finance
 Nocturne, Dashboard, Knowledge).
 
 - **Nền**: `<SkyBackground calm />` + `--sky-base` như Knowledge. Không backdrop-filter; lớp nổi (sheet, ngăn chi tiết,
-  menu) nền đặc `--chon-pop`.
-- **Token** (tối = mặc định, sáng = `[data-theme="light"] .chon-page`, "đèn lồng buổi sớm" nền giấy ngà): `--chon-p1`
-  (thẻ) / `--chon-p2` (chip, ô nhập) / `--chon-p3` (hover), `--chon-pop`, `--chon-bar` (nhãn nổi trên hình / bản đồ),
-  `--chon-line` / `--chon-line-2`, chữ `--chon-tx` / `--chon-tx-2` / `--chon-dim` / `--chon-faint`; nhấn **đèn lồng**
-  `--chon-lamp` (tối `#F5B45E`, sáng `#E9A447`, chữ trên nó `--chon-on-lamp`) + `--chon-lamp-tx` (chữ màu đèn: tối
-  `#F7CE94`, sáng `#8F4E0E` để đủ tương phản) + `--chon-lamp-soft` / `--chon-lamp-line` / `--chon-glow`; xanh vị trí
-  `--chon-blue*` (Gần tôi, chấm "tôi"), `--chon-red` (quá hẹn, lỗi), nền hình `--chon-art-bg` / nét phụ `--chon-art-hi`.
-  Màu loại chốn `--chon-kind-{food,cafe,outing,travel,stay,other}` → class `.chon-kind--<id>` đặt `--kc` để icon, chip,
-  quầng hình dùng. `--am-*` (ActionMenu) và token SearchSelect map sang `--chon-*`.
-- **Chữ**: tiêu đề / tên chốn Spectral (`--chon-display`), phần nhấn in nghiêng màu đèn ("Nơi muốn đến *&* nơi đã
-  qua", nhãn sao "Ngon, đáng đi"); chữ Be Vietnam Pro.
-- **Đèn lồng = trạng thái**: đèn tắt (nét) = muốn đến, đèn sáng (tô `--chon-lamp`) = đã đến — icon `lantern` trong
-  `AppIcon.jsx` (`weight="fill"` = sáng), ghim bản đồ, nút góc thẻ, nút đáy chi tiết. Luôn kèm chữ / `aria-label`.
-- **Hình minh hoạ theo loại** (`ChonKindArt.jsx`) thay ảnh bìa: SVG nét sáng, màu `--kc`, quầng radial theo `--kc`
-  trên `--chon-art-bg`; thẻ đã đến quầng màu đèn.
+  menu) nền đặc `--places-pop`.
+- **Token** (tối = mặc định, sáng = `[data-theme="light"] .places-page`, nền giấy ngà): `--places-p1`
+  (thẻ) / `--places-p2` (chip, ô nhập) / `--places-p3` (hover), `--places-pop`, `--places-bar` (nhãn nổi trên hình / bản đồ),
+  `--places-line` / `--places-line-2`, chữ `--places-tx` / `--places-tx-2` / `--places-dim` / `--places-faint`; màu nhấn **cam vàng**
+  `--places-accent` (tối `#F5B45E`, sáng `#E9A447`, chữ trên nó `--places-on-accent`) + `--places-accent-tx` (chữ màu nhấn: tối
+  `#F7CE94`, sáng `#8F4E0E` để đủ tương phản) + `--places-accent-soft` / `--places-accent-line` / `--places-glow`; xanh vị trí
+  `--places-blue*` (Gần tôi, chấm "tôi"), `--places-red` (quá hẹn, lỗi), nền hình `--places-art-bg` / nét phụ `--places-art-hi`.
+  Màu loại chỗ `--places-kind-{food,cafe,outing,travel,stay,other}` → class `.places-kind--<id>` đặt `--kc` để icon, chip,
+  quầng hình dùng. `--am-*` (ActionMenu) và token SearchSelect map sang `--places-*`.
+- **Chữ**: tiêu đề / tên chỗ Spectral (`--places-display`), phần nhấn in nghiêng màu nhấn ("Chỗ muốn đến *&* chỗ đã
+  đến", nhãn sao "Ngon, đáng đi"); chữ Be Vietnam Pro.
+- **Trạng thái**: muốn đến = ghim viền (`mapPin`), đã đến = dấu tích nền đặc `--places-accent` (`checkCircle`
+  `weight="fill"`) — tab, ghim bản đồ, nút góc thẻ, nút đáy chi tiết. Luôn kèm chữ / `aria-label`.
+- **Hình minh hoạ theo loại** (`PlaceKindArt.jsx`) thay ảnh bìa: SVG nét sáng, màu `--kc`, quầng radial theo `--kc`
+  trên `--places-art-bg`; thẻ đã đến quầng màu nhấn.
 - **Khung**: máy tính Workspace pattern (`100dvh`, header + tab + thanh lọc đứng yên, danh sách cuộn trong, bản đồ cột
   phải `minmax(360px, 42%)`; tab Bản đồ = bản đồ cả bề ngang; Thùng rác là nút icon cuối hàng tab). Thanh lọc như mockup 2A:
-  chỉ hiện loại đang có chốn, Khu vực / Dịp là chip `.chon-chip--pick` mở ActionMenu. **Điện thoại (≤768px) như Knowledge / Body**: đã đăng nhập thì ẩn thanh Life Hub + tab
-  đáy chung (`body.in-chon-workspace`, `navbar.css`) và ẩn nút ＋ QuickCapture; trang cao `100dvh`, xếp dọc: thanh trên
-  `.chon-mbar` (đèn · tên màn Spectral 22px · tìm · ⋯ Thùng rác / Lên chuyến đi · ＋ tròn) · ô tìm mở khi bấm tìm · lọc
-  (hàng loại cuộn ngang, hàng Khu vực / Dịp / Gần tôi) · **nội dung giữa cuộn** · tab đáy `.chon-tabbar` (Về Life Hub · Muốn
+  chỉ hiện loại đang có chỗ, Khu vực / Dịp là chip `.places-chip--pick` mở ActionMenu. **Điện thoại (≤768px) như Knowledge / Body**: đã đăng nhập thì ẩn thanh Life Hub + tab
+  đáy chung (`body.in-places-workspace`, `navbar.css`) và ẩn nút ＋ QuickCapture; trang cao `100dvh`, xếp dọc: thanh trên
+  `.places-mbar` (icon · tên màn Spectral 22px · tìm · ⋯ Thùng rác / Lên chuyến đi · ＋ tròn) · ô tìm mở khi bấm tìm · lọc
+  (hàng loại cuộn ngang, hàng Khu vực / Dịp / Gần tôi) · **nội dung giữa cuộn** · tab đáy `.places-tabbar` (Về Life Hub · Muốn
   đến · Đã đến · Chuyến đi · Bản đồ, số đếm dạng huy hiệu). Thẻ thành hàng ngang (hình 96px), bản đồ lấp đầy phần giữa,
   sheet thành bottom sheet, chi tiết toàn màn; mọi thanh tính `env(safe-area-inset-*)`.
-- **Hộp thoại** `ChonSheet` (riêng, giống `body-modal-panel` của Body): máy tính giữa màn 560 / 440px, điện thoại bottom
-  sheet có tay nắm; Esc / bấm nền đóng (đang nhập dở thì hỏi lại — prop `draft`), focus ô đầu, giữ Tab bên trong, trả focus khi đóng; lỗi khi lưu nằm ngay trên nút ở chân (prop `error`). Chi tiết chốn trên máy tính thay chỗ cột danh sách (bản đồ bên phải giữ nguyên, căn vào chốn), khung rộng ≥ 720px chia hai cột (thông tin | giới thiệu, món, lần ghé); điện thoại toàn màn.
-  **Mọi lớp nổi render qua `ChonLayer` (portal ra `<body>`, class `.chon-layer` mang cùng token)** — `.chon-page` có
+- **Hộp thoại** `PlacesSheet` (riêng, giống `body-modal-panel` của Body): máy tính giữa màn 560 / 440px, điện thoại bottom
+  sheet có tay nắm; Esc / bấm nền đóng (đang nhập dở thì hỏi lại — prop `draft`), focus ô đầu, giữ Tab bên trong, trả focus khi đóng; lỗi khi lưu nằm ngay trên nút ở chân (prop `error`). Chi tiết chỗ trên máy tính thay chỗ cột danh sách (bản đồ bên phải giữ nguyên, căn vào chỗ), khung rộng ≥ 720px chia hai cột (thông tin | giới thiệu, món, lần ghé); điện thoại toàn màn.
+  **Mọi lớp nổi render qua `PlacesLayer` (portal ra `<body>`, class `.places-layer` mang cùng token)** — `.places-page` có
   `isolation: isolate` nên z-index bên trong luôn nằm dưới thanh / tab đáy chung (nút chân sheet bị che trên điện thoại).
-- **Ô nhập**: một kiểu vòng sáng màu đèn cho mọi ô (`.chon-input:focus`, khung có icon `.chon-input-icon:focus-within`);
+- **Ô nhập**: một kiểu vòng sáng màu nhấn cho mọi ô (`.places-input:focus`, khung có icon `.places-input-icon:focus-within`);
   ô nằm trong khung (`--bare`) không tự vẽ viền / outline — tránh hai viền lồng nhau.
-- **Chuyến đi** (`.chon-trip*`, `.chon-cmp*`): trang cuộn trong khung; lưới `minmax(0,1fr) | 300–360px` (điện thoại một
-  cột). Bảng so sánh: cột tiêu chí 130px (điện thoại 104px, dính trái khi cuộn ngang), mỗi lựa chọn ≥ 210px; nhãn chữ
-  cái A/B/C; cột "Đang nghiêng về" tô nhẹ màu đèn + nhãn, "Đã chốt" tô `--chon-kind-outing`. Gồm = chấm đặc xanh, Chưa
-  gồm = vòng đỏ (khác hình, không chỉ khác màu). Ngày trong chuyến là trục dọc chấm tròn viền đèn. Trạng thái chuyến
-  `.chon-pill--status.is-{planning,booked,done,cancelled}` (chấm + chữ).
-- **Bản đồ** (`ChonMap.jsx`, Leaflet + ô CARTO Voyager, dữ liệu OpenStreetMap; không dùng `react-leaflet`, Leaflet tải lười bằng `import()` nên không
-  vào chunk chính; "Chỉ đường" mở Google Maps): tile gốc sáng, tối dùng `--chon-tile-filter` (đảo màu kéo về xanh
-  đêm), sáng ngả giấy nhẹ; ghim `divIcon` HTML theo token; nút nổi `--chon-bar`; ghi công © OpenStreetMap © CARTO luôn hiện.
-  Bong bóng cụm `.chon-cluster` 46px tô đặc màu đèn, số đậm `--chon-on-lamp`, quầng sáng (mockup 2A); cả cụm đã đến
-  thêm vòng viền. Thẻ cụm `.chon-cpop` (popup Leaflet, nền `--chon-pop`): dòng khu vực · bán kính, danh sách chấm đèn,
-  nút đặc "Mở lộ trình N điểm". Bản đồ nhỏ của form: chip góc trên + thanh địa chỉ `.chon-map__caption` là ô nhập địa chỉ (nằm trên
-  dòng ghi công — ghi công không được ẩn). Khung `.chon-map` có
+- **Chuyến đi** (`.places-trip*`, `.places-cmp*`): trang cuộn trong khung; lưới `minmax(0,1fr) | 300–360px` (điện thoại một
+  cột). Bảng so sánh: mỗi lựa chọn là một thẻ dọc tách rời (≥ 210px, khe 12px, viền theo `--cmp-line`); cột tiêu chí 110px
+  (điện thoại 96px, dính trái khi cuộn ngang); tên 20px + giá 24px Spectral; "Đang nghiêng về" viền + nhãn màu nhấn, "Đã chốt" `--places-kind-outing`.
+  Gồm ✓ / Chưa gồm ✕, Ưu ⊕ / Nhược ⊖ (khác hình, không chỉ khác màu). Ngày trong chuyến là trục dọc chấm tròn viền màu nhấn. Trạng thái chuyến
+  `.places-pill--status.is-{planning,booked,done,cancelled}` (chấm + chữ).
+- **Bản đồ** (`PlacesMap.jsx`, Leaflet + ô CARTO Voyager, dữ liệu OpenStreetMap; không dùng `react-leaflet`, Leaflet tải lười bằng `import()` nên không
+  vào chunk chính; "Chỉ đường" mở Google Maps): tile gốc sáng, tối dùng `--places-tile-filter` (đảo màu kéo về xanh
+  đêm), sáng ngả giấy nhẹ; ghim `divIcon` HTML theo token; nút nổi `--places-bar`; ghi công © OpenStreetMap © CARTO luôn hiện.
+  Bong bóng cụm `.places-cluster` 46px tô đặc màu nhấn, số đậm `--places-on-accent`, quầng sáng (mockup 2A); cả cụm đã đến
+  thêm vòng viền. Thẻ cụm `.places-cpop` (popup Leaflet, nền `--places-pop`): dòng khu vực · bán kính, danh sách chấm trạng thái,
+  nút đặc "Mở lộ trình N điểm". Bản đồ nhỏ của form: chip góc trên + thanh địa chỉ `.places-map__caption` là ô nhập địa chỉ (nằm trên
+  dòng ghi công — ghi công không được ẩn). Khung `.places-map` có
   `isolation: isolate` để z-index 400+ của Leaflet không đè menu / popover bên ngoài.
-- **Ảnh lần ghé** `.chon-photo`: ô vuông 64px (trong form) / 72px (lịch sử ghé), bo 12px, `object-fit: cover`.
+- **Ảnh lần ghé** `.places-photo`: ô vuông 64px (trong form) / 72px (lịch sử ghé), bo 12px, `object-fit: cover`.
 - **Popover ngày trong sheet**: nổi `position: fixed` cạnh nút (`popoverAt`), không đặt trong vùng cuộn của sheet.
-- **Chuyển động**: sheet nảy nhẹ, ngăn chi tiết trượt, đèn thắp sáng dần + quầng thở ở màn Thắp đèn. Giảm chuyển động
-  (`:root[data-reduce-motion]`) tắt mọi animation / transition trong `.chon-page`; Leaflet tạo với `zoomAnimation`
+- **Chuyển động**: sheet nảy nhẹ, ngăn chi tiết trượt, dấu tích hiện dần + quầng thở ở màn Ghi lần đến. Giảm chuyển động
+  (`:root[data-reduce-motion]`) tắt mọi animation / transition trong `.places-page`; Leaflet tạo với `zoomAnimation`
   / `fadeAnimation` tắt khi bật cài đặt.
 
 ### Tủ sách (Giấy & gỗ) — `.bk-*` (`books.css`)
@@ -1757,7 +1757,7 @@ Bật Giảm chuyển động (Cài đặt) thì tắt mọi chuyển động n�
   spacing and shadow tokens. The only domain-scoped token systems are Vault
   Ops console in `accounts.css`, Finance Nocturne (`--n-*`) in `finance.css`, the home dashboard
   palette (`--dash-*`) in `dashboard.css`, and the module palettes Knowledge (`--kb-*`), Body (`--body-*`),
-  Chốn (`--chon-*`, `chon.css`) and Tủ sách (`--bk-*` + reader paper `--rd-*`, `books.css`).
+  Places (`--places-*`, `places.css`) and Tủ sách (`--bk-*` + reader paper `--rd-*`, `books.css`).
 - **Home dashboard palette (`dashboard.css`):** the redesigned home page follows its own design file,
   so `.dash-workspace` declares a scoped `--dash-*` palette (paper light by default, override under
   `[data-theme="dark"] .dash-workspace`) — the third scoped system next to Vault (Ops console) and Finance

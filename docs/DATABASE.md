@@ -13,7 +13,7 @@ Sau khi chạy đủ baseline và các migration domain, database có **44 bản
 - 10 bảng Finance (9 bảng chính + junction tag `finance_transaction_tags`; `finance_income_rules` & `finance_budgets` đã drop ở v6.22.0)
 - 2 bảng Vault
 - 12 bảng Body (Thể hình & Sức khỏe)
-- 6 bảng Chốn (3 ở v6.38.0, 3 Chuyến đi ở v6.39.0)
+- 6 bảng Places (3 ở v6.38.0, 3 Chuyến đi ở v6.39.0)
 - 2 bảng Tủ sách (v6.43.0)
 
 `data/schema_v4.24.0.sql` tự nó chỉ là baseline đã hợp nhất tới v5.0. Nó không phải snapshot độc lập
@@ -145,7 +145,7 @@ Chi tiết: [`DESIGN_ACCOUNT_VAULT.md`](DESIGN_ACCOUNT_VAULT.md).
 | `body_weekly_checkins` | Đánh giá thể trạng và vòng eo theo tuần | `UNIQUE (user_id, week_number, year)` |
 | `body_exercise_videos` | Link video thị phạm user tự gắn cho từng bài | `PRIMARY KEY (user_id, exercise_key)` — 1 link/bài; `video_url` chỉ `http(s)://`, ≤ 2048 ký tự; `exercise_key` là key JSON hoặc id bài tự tạo (không FK) |
 
-### Chốn (nơi muốn đến & đã qua) — 6 bảng (v6.38.0 + v6.39.0)
+### Places (nơi muốn đến & đã qua) — 6 bảng (v6.38.0 + v6.39.0)
 
 Own-row RLS 4 policy / bảng, grant chỉ `authenticated`. `place_sources` cố ý **không** có CHECK "phải có ít nhất
 một trường": `collection_id` bị `SET NULL` khi xoá bài Kiến thức, CHECK đó sẽ chặn luôn việc xoá bài — app tự kiểm
@@ -153,15 +153,15 @@ khi lưu (link, tác giả hoặc lời trích).
 
 | Table | Vai trò | Ràng buộc đáng chú ý |
 |---|---|---|
-| `places` | Một chốn: tên, loại (`food\|cafe\|outing\|travel\|stay\|other`), khu vực, địa chỉ, toạ độ, link Maps, giá/người, giờ mở, món nên thử, hợp với dịp nào, ghi chú | `lat`/`lng` cùng có hoặc cùng NULL; `occasions <@ {friends,date,family,solo}`; `UNIQUE (id, user_id)` làm đích FK hai cột; `plan_task_id` FK `(plan_task_id, user_id) → user_tasks (id, user_id) ON DELETE SET NULL (plan_task_id)`; `archived_at` = Thùng rác. **Không có cột trạng thái**: đã đến = có `place_visits` |
+| `places` | Một chỗ: tên, loại (`food\|cafe\|outing\|travel\|stay\|other`), khu vực, địa chỉ, toạ độ, link Maps, giá/người, giờ mở, món nên thử, hợp với dịp nào, ghi chú | `lat`/`lng` cùng có hoặc cùng NULL; `occasions <@ {friends,date,family,solo}`; `UNIQUE (id, user_id)` làm đích FK hai cột; `plan_task_id` FK `(plan_task_id, user_id) → user_tasks (id, user_id) ON DELETE SET NULL (plan_task_id)`; `archived_at` = Thùng rác. **Không có cột trạng thái**: đã đến = có `place_visits` |
 | `place_sources` | Ai giới thiệu (gộp nhiều lần lưu): nền tảng, link, tác giả, lời trích, hoặc bài Kiến thức | FK `(place_id, user_id) → places` cascade; `collection_id → collections ON DELETE SET NULL` + trigger `places_check_refs` kiểm cùng chủ |
-| `place_visits` | Mỗi lần thắp đèn: ngày, sao 1–5, quay lại (`yes\|maybe\|no`), món đã gọi / món ngon, số người, cảm nhận, ảnh, chi phí | FK `(place_id, user_id) → places` cascade; `liked_dishes <@ dishes`; `visited_on ≤ hôm nay + 1`; `finance_tx_id → finance_transactions ON DELETE SET NULL` + trigger kiểm cùng chủ |
+| `place_visits` | Mỗi lần đến: ngày, sao 1–5, quay lại (`yes\|maybe\|no`), món đã gọi / món ngon, số người, cảm nhận, ảnh, chi phí | FK `(place_id, user_id) → places` cascade; `liked_dishes <@ dishes`; `visited_on ≤ hôm nay + 1`; `finance_tx_id → finance_transactions ON DELETE SET NULL` + trigger kiểm cùng chủ |
 
-| `trips` (v6.39.0) | Chuyến đi: tên, tagline, vùng, ngày đi / về, số người, trạng thái (`planning\|booked\|done\|cancelled`), chốn đích, danh sách chuẩn bị, chi phí khác, chấm điểm sau chuyến | `end_date ≥ start_date`; `place_id` FK hai cột → `places` `SET NULL (place_id)`; `prep_task_id` FK hai cột → `user_tasks` `SET NULL (prep_task_id)`; `prep_items` / `extra_costs` jsonb mảng (≤ 60 / ≤ 30); `finance_tx_id` + trigger kiểm cùng chủ. Chuẩn bị: trước khi đẩy nằm ở `prep_items`, đẩy rồi = việc cha + việc con bên Nhiệm vụ, `prep_items` rỗng |
+| `trips` (v6.39.0) | Chuyến đi: tên, tagline, vùng, ngày đi / về, số người, trạng thái (`planning\|booked\|done\|cancelled`), điểm đến, danh sách chuẩn bị, chi phí khác, chấm điểm sau chuyến | `end_date ≥ start_date`; `place_id` FK hai cột → `places` `SET NULL (place_id)`; `prep_task_id` FK hai cột → `user_tasks` `SET NULL (prep_task_id)`; `prep_items` / `extra_costs` jsonb mảng (≤ 60 / ≤ 30); `finance_tx_id` + trigger kiểm cùng chủ. Chuẩn bị: trước khi đẩy nằm ở `prep_items`, đẩy rồi = việc cha + việc con bên Nhiệm vụ, `prep_items` rỗng |
 | `trip_options` (v6.39.0) | Lựa chọn tour / cách đi để so cạnh nhau: giá / người, lịch, gồm / chưa gồm, nguồn, ưu / nhược, ghi chú, điểm sau chuyến | FK hai cột → `trips` cascade; `pick` NULL \| `leaning` \| `chosen`, partial unique index mỗi chuyến một cái mỗi loại; nhãn A/B/C suy từ `sort_order` |
-| `trip_places` (v6.39.0) | Chốn trong chuyến theo ngày | PK `(trip_id, place_id)`; FK hai cột hai phía cascade; `day_index` 1..60, NULL = chưa xếp |
+| `trip_places` (v6.39.0) | Các chỗ trong chuyến theo ngày | PK `(trip_id, place_id)`; FK hai cột hai phía cascade; `day_index` 1..60, NULL = chưa xếp |
 
-Không thêm cột nào vào `user_tasks`, `collections`, `finance_transactions`: liên kết nằm hết ở bảng Chốn.
+Không thêm cột nào vào `user_tasks`, `collections`, `finance_transactions`: liên kết nằm hết ở bảng Places.
 
 ### Tủ sách — 2 bảng (v6.43.0)
 
@@ -218,11 +218,11 @@ từ UI ngoài data owner `useFinance`.
 Cả hai `SECURITY INVOKER` (RLS giới hạn trong dữ liệu của chính user), chỉ cấp `EXECUTE` cho `authenticated`;
 gọi qua `useCollectionTopics`.
 
-### Chốn RPC (v6.38.0)
+### Places RPC (v6.38.0)
 
 - `light_place(p_place_id, p_visited_on, p_rating, p_revisit, p_dishes, p_liked_dishes, p_party_size, p_note,
-  p_photos, p_spent, p_to_finance, p_category_id, p_subcategory_id, p_necessity)` — thắp đèn: ghi `place_visits` và,
-  nếu `p_to_finance`, một giao dịch chi `finance_transactions` (`merchant` = tên chốn) trong **một transaction**; lỗi
+  p_photos, p_spent, p_to_finance, p_category_id, p_subcategory_id, p_necessity)` — đánh dấu đã đến: ghi `place_visits` và,
+  nếu `p_to_finance`, một giao dịch chi `finance_transactions` (`merchant` = tên chỗ) trong **một transaction**; lỗi
   bước nào cũng rollback cả hai. Danh mục + `necessity` do app tính bằng `deriveNecessity` của Finance.
 - `choose_trip_option(p_trip_id, p_option_id, p_amount, p_to_finance, p_category_id, p_subcategory_id, p_necessity)`
   (v6.39.0) — chốt một lựa chọn (bỏ chốt / nghiêng về cũ), chuyến `planning` → `booked`, tuỳ chọn ghi giao dịch chi,
@@ -230,7 +230,7 @@ gọi qua `useCollectionTopics`.
 - Trigger function `places_check_refs()` — bài Kiến thức / giao dịch được trỏ tới phải cùng `user_id` (IF lồng nhau
   theo bảng từ v6.38.1; v6.39.0 thêm nhánh `trips`).
 
-`light_place` là `SECURITY INVOKER`, chỉ cấp `EXECUTE` cho `authenticated`; gọi qua `usePlaces`.
+`light_place` (tên từ thời module còn gọi là Chốn; chữ hàm ghi ra đổi ở v6.50.0) là `SECURITY INVOKER`, chỉ cấp `EXECUTE` cho `authenticated`; gọi qua `usePlaces`.
 
 ## RLS và grants
 
@@ -249,7 +249,7 @@ không tạo channel/subscription. UI đồng bộ bằng fetch và optimistic s
 
 ### Local
 
-`supabase db reset --local` replay toàn bộ 42 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20261223000000_book_notes_v6_45_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
+`supabase db reset --local` replay toàn bộ 44 file snapshot timestamp trong `supabase/migrations/` theo thứ tự thời gian (từ `20260802000000_base_v5_0_0.sql` tới `20270102000000_places_rename_text_v6_50_0.sql`). Xem danh sách đầy đủ trực tiếp trong `supabase/migrations/`.
 
 Từ v5.0.0–v6.15.0 (18 file đầu):
 

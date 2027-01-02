@@ -26,7 +26,7 @@ src/
 ├─ App.jsx             route, shell, provider wiring
 ├─ assets/             tài nguyên đi qua Vite build
 ├─ pages/              một page theo route (Landing, Tasks, Focus, Collect, Books, Finance, Body, Chon, Accounts, Settings, FxLab)
-├─ components/         UI dùng lại; components/finance (màn Finance), components/kb (màn Knowledge), components/books (Tủ sách), components/body (Body), components/chon (Chốn), components/dashboard (Trang chủ)
+├─ components/         UI dùng lại; components/finance (màn Finance), components/kb (màn Knowledge), components/books (Tủ sách), components/body (Body), components/places (Places), components/dashboard (Trang chủ)
 ├─ hooks/              state + Supabase/domain actions
 ├─ contexts/           Auth, Theme, Toast
 ├─ utils/              logic thuần: kbDeriveUtils, calendarTimeUtils, lunarUtils, financeLogic, vaultCrypto
@@ -61,7 +61,7 @@ không bị stale khi thêm/xóa component.
 | `/books`, `/books/:bookId`, `/books/:bookId/read` | `BooksPage` | Lazy | `useBooks`, `useBookPrefs`, `useCollections` (Ghi chép `{ bookId }`, Lưu trích dẫn) | Auth-only; `/books?continue=1` = lối tắt PWA "Đọc tiếp" (mở cuốn đọc gần nhất) |
 | `/finance`, `/finance/:screen` | `FinancePage` | Lazy | `useFinance` | Auth-only |
 | `/body`, `/body/:screen` | `BodyPage` | Lazy | `useWorkouts`, `useBiometrics`, `useNutrition`, `useExerciseVideo` | Guest in-memory hoặc Supabase khi login |
-| `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | `ChonPage` | Lazy | `usePlaces`, `useTrips` | Auth-only; `/chon?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
+| `/places`, `/places/:placeId`, `/places/trip/:tripId` | `PlacesPage` | Lazy | `usePlaces`, `useTrips` | Auth-only; `/places?share=1&title=&text=&url=` = đích Chia sẻ Android (`manifest.json` `share_target`) |
 | `/accounts` | `AccountsPage` | Lazy | `useAccounts` | Auth-only + Vault unlock |
 | `/settings` | `SettingsPage` | Lazy | `useTags`, profile (`AuthContext`) | Auth-only |
 | `/fx-lab` | `FxLabPage` | Lazy | — | Sidebar → Khác → FX Lab (mobile: menu Thêm): xem trước hiệu ứng nền trang Nhiệm vụ, không đụng dữ liệu; đổi Kiểu/Ngày-Đêm thật, rời trang trả lại (RULES #15) |
@@ -83,7 +83,7 @@ Không có một “dual-mode” áp dụng cho mọi hook.
 | Tủ sách | Không cho thao tác dữ liệu | `books`, `book_chapters` trên Supabase |
 | Finance | Không cho thao tác dữ liệu | Supabase |
 | Body | State in-memory, mất khi reload | `body_*` trên Supabase |
-| Chốn | Không cho thao tác dữ liệu | `places`, `place_visits`, `trips`… trên Supabase |
+| Places | Không cho thao tác dữ liệu | `places`, `place_visits`, `trips`… trên Supabase |
 | Vault | Không khả dụng | Supabase ciphertext; phải unlock client-side |
 
 Các hook CRUD thường làm optimistic update rồi rollback khi write lỗi. Không áp dụng giả định này cho
@@ -172,18 +172,18 @@ BookNotes → useCollections({ bookId }) → collections có book_id (mục Ghi 
 - Vị trí đọc = `pos_chapter` + `pos_ratio` (phần chương đã qua), lưu gom 1,5 giây và khi đóng / rời ứng dụng;
   hai kiểu đọc dùng chung nên đổi kiểu không mất chỗ.
 
-### Chốn
+### Places
 
 ```text
-ChonPage (tab Muốn đến / Đã đến / Thùng rác, lọc, vị trí, /chon/:placeId = chi tiết)
+PlacesPage (tab Muốn đến / Đã đến / Thùng rác, lọc, vị trí, /places/:placeId = chi tiết)
   ├─ SkyBackground calm
-  ├─ ChonPlaceCard · ChonMap (Leaflet, tải lười) · ChonPlaceDetail
-  ├─ ChonCaptureSheet (Lưu / Sửa, bản đồ nhỏ) · ChonLightSheet (Thắp đèn)
-  ├─ ChonPlanDialog (lazy, mount useUserTasks.addTask chỉ khi mở)
-  ├─ ChonTripCard · ChonTripSheet (tab Chuyến đi)
-  ├─ ChonTripView (lazy, /chon/trip/:tripId): bảng so sánh, ChonOptionSheet, ChonChooseDialog, ChonAddPlacesSheet,
-  │    ChonTripPrep (mount useUserTasks: addTask, addSubtasks, getSubtasks)
-  └─ ChonLayer: lớp nổi render qua portal ra <body> (.chon-page có isolation → z-index bị nhốt dưới tab đáy)
+  ├─ PlaceCard · PlacesMap (Leaflet, tải lười) · PlaceDetail
+  ├─ PlaceCaptureSheet (Lưu / Sửa, bản đồ nhỏ) · PlaceVisitSheet (Ghi lần đến)
+  ├─ PlacePlanDialog (lazy, mount useUserTasks.addTask chỉ khi mở)
+  ├─ TripCard · TripSheet (tab Chuyến đi)
+  ├─ TripView (lazy, /places/trip/:tripId): bảng so sánh, TripOptionSheet, TripChooseDialog, AddPlacesSheet,
+  │    TripPrep (mount useUserTasks: addTask, addSubtasks, getSubtasks)
+  └─ PlacesLayer: lớp nổi render qua portal ra <body> (.places-page có isolation → z-index bị nhốt dưới tab đáy)
         ↓
 placeLogic / tripLogic (pure: placeState, filterPlaces, nearbyClusters, parseMapsUrl… / tripEstimate,
   groupTripPlaces, pastTripHint, parseQuote, clean*…)
@@ -193,9 +193,9 @@ useTrips  → trips / trip_options / trip_places, RPC choose_trip_option (+ fina
 useCollections (fetchLinkOptions, addItem cho "Viết thành bài")
 ```
 
-- Đã đến = có `place_visits` (không có cột trạng thái). Liên kết sang module khác chỉ nằm ở bảng Chốn
+- Đã đến = có `place_visits` (không có cột trạng thái). Liên kết sang module khác chỉ nằm ở bảng Places
   (`places.plan_task_id`, `place_sources.collection_id`, `place_visits.finance_tx_id`).
-- Thắp đèn có chi phí ghi hai bảng trong RPC `light_place` (SECURITY INVOKER) — không optimistic. Danh mục + necessity
+- Đánh dấu đã đến có chi phí thì ghi hai bảng trong RPC `light_place` (SECURITY INVOKER) — không optimistic. Danh mục + necessity
   tính ở client: `place-kinds.json` chọn nhóm / danh mục con, ghép tuỳ chỉnh của user bằng
   `financeLogic.mergeCategoryOverrides` (cùng hàm `useFinance` dùng) trên dữ liệu `usePlaces.fetchCategoryOverrides` —
   một lần đọc chỉ bảng `finance_category_overrides`, không mount `useFinance` (kéo cả giao dịch / hoá đơn / thẻ).

@@ -55,7 +55,7 @@ Only load `DESIGN.md` for UI/CSS/component/layout/theme/UX tasks — and read **
 | Tasks, Landing, Task Detail Modal, Calendar & Aurora workspace | `L912–1095` & `L1655–1750` |
 | Account Vault (`.acc-*`) | `L1096–1404` |
 | Knowledge / Cực quang (`.kb-*`) | `L1405–1487` |
-| Chốn / Đèn lồng (`.chon-*`) | `L1488–1542` |
+| Places (`.places-*`, trước là Chốn) | `L1488–1542` |
 | Tủ sách / Giấy & gỗ (`.bk-*`) | `L1543–1598` |
 | Body / Ngân hà (`.body-*`) | `L1599–1643` |
 | Do's and Don'ts (Layout/Motion/SearchSelect rules) | `L1751–1921` |

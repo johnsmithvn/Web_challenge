@@ -3,7 +3,7 @@
 > **Kỷ Luật = Hệ Thống, Không Phải Ý Chí**
 
 Life Hub là ứng dụng web cá nhân tích hợp: Trang chủ, Nhiệm Vụ (kèm Không gian Lịch 5 chế độ), Sổ Tay Tri Thức (Knowledge Base PKM / Athenaeum), Tài Chính, Thể Hình & Sức Khỏe (Body),
-Chốn (nơi muốn đến & chuyến đi), Account Vault và Focus. Frontend React/Vite, dữ liệu chính trên Supabase với RLS.
+Places (nơi muốn đến & chuyến đi), Account Vault và Focus. Frontend React/Vite, dữ liệu chính trên Supabase với RLS.
 
 - **Frontend:** React 19, Vite, React Router v7, vanilla CSS
 - **Backend:** Supabase PostgreSQL + Auth, Vercel Serverless Functions
@@ -11,7 +11,7 @@ Chốn (nơi muốn đến & chuyến đi), Account Vault và Focus. Frontend Re
 - **Kiểm thử:** Node.js test runner thuần (`node:assert/strict`), không phụ thuộc Jest/Vitest
 
 > **Lưu ý xác thực:** Landing Page, Nhiệm Vụ (ở chế độ khách), Focus và Body (in-memory) có thể dùng thử không cần tài khoản.
-> Knowledge, Finance, Chốn, Settings và Account Vault yêu cầu đăng nhập.
+> Knowledge, Finance, Places, Settings và Account Vault yêu cầu đăng nhập.
 
 ---
 
@@ -38,7 +38,7 @@ npm test
 ```
 
 > **Không có Supabase?** Task list, Focus và Body vẫn chạy guest bằng state in-memory và mất khi reload.
-> Knowledge, Finance, Chốn, Settings và Account Vault yêu cầu đăng nhập.
+> Knowledge, Finance, Places, Settings và Account Vault yêu cầu đăng nhập.
 
 ---
 
@@ -70,7 +70,7 @@ File [`.env.local.example`](./.env.local.example) liệt kê biến bắt buộc
 3. Copy `Project URL` → `VITE_SUPABASE_URL`
 4. Copy `anon public` key → `VITE_SUPABASE_ANON_KEY`
 
-### Tùy chọn — Nền bản đồ Chốn (CARTO)
+### Tùy chọn — Nền bản đồ Places (CARTO)
 
 `VITE_CARTO_KEY` (`.env.local` + Vercel): nhập email tại [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey), key gửi qua email, miễn phí cho dùng cá nhân.
 
@@ -212,9 +212,10 @@ Mở **Supabase → SQL Editor** và chạy đúng thứ tự:
 | 30 | [`supabase/migrations/20261025000000_knowledge_topics_v6_32_0.sql`](./supabase/migrations/20261025000000_knowledge_topics_v6_32_0.sql) | Chủ đề Knowledge: bảng `collection_topics` (tối đa 8 / user) + cột `collections.topic_id`, RPC seed / gộp chủ đề. **Cần Postgres 15+**. |
 | 31 | [`supabase/migrations/20261105000000_finance_lending_due_history_v6_35_0.sql`](./supabase/migrations/20261105000000_finance_lending_due_history_v6_35_0.sql) | Cột JSONB lịch sử "Lùi hẹn" trên khoản cho vay. Additive, idempotent. |
 | 32 | [`supabase/migrations/20261108000000_knowledge_snippets_v6_36_0.sql`](./supabase/migrations/20261108000000_knowledge_snippets_v6_36_0.sql) | Sổ lệnh: bảng `snippets`. Additive, idempotent. |
-| 33 | [`supabase/migrations/20261119000000_places_v6_38_0.sql`](./supabase/migrations/20261119000000_places_v6_38_0.sql) | Chốn: `places`, `place_sources`, `place_visits`, trigger `places_check_refs`, RPC `light_place`. |
-| 34 | [`supabase/migrations/20261119005000_places_check_refs_fix_v6_38_1.sql`](./supabase/migrations/20261119005000_places_check_refs_fix_v6_38_1.sql) | Vá trigger `places_check_refs` (lỗi 400 khi lưu lời giới thiệu / thắp đèn). Chỉ thay thân hàm, idempotent. |
+| 33 | [`supabase/migrations/20261119000000_places_v6_38_0.sql`](./supabase/migrations/20261119000000_places_v6_38_0.sql) | Places: `places`, `place_sources`, `place_visits`, trigger `places_check_refs`, RPC `light_place`. |
+| 34 | [`supabase/migrations/20261119005000_places_check_refs_fix_v6_38_1.sql`](./supabase/migrations/20261119005000_places_check_refs_fix_v6_38_1.sql) | Vá trigger `places_check_refs` (lỗi 400 khi lưu lời giới thiệu / đánh dấu đã đến). Chỉ thay thân hàm, idempotent. |
 | 35 | [`supabase/migrations/20261119010000_trips_v6_39_0.sql`](./supabase/migrations/20261119010000_trips_v6_39_0.sql) | Chuyến đi: `trips`, `trip_options`, `trip_places`, RPC `choose_trip_option`. Cần #33 trước. |
+| 36 | [`supabase/migrations/20270102000000_places_rename_text_v6_50_0.sql`](./supabase/migrations/20270102000000_places_rename_text_v6_50_0.sql) | Đổi chữ "Chốn" → "Places" trong hàm `light_place` (ghi chú giao dịch, câu lỗi). Không đổi bảng, idempotent. Cần #33 trước. |
 
 Từ v6.32.0 không còn bản sao trong `data/`: chạy thẳng file trong `supabase/migrations/` (SQL Editor hoặc
 `psql "$DATABASE_URL" -f <file>`).
@@ -287,7 +288,7 @@ Vào **Vercel → Project → Settings → Environment Variables**, thêm:
 |------|:--------:|---------|
 | `VITE_SUPABASE_URL` | ✅ | `https://xxx.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | ✅ | `sb_publishable_...` (hoặc `eyJhb...`) |
-| `VITE_CARTO_KEY` | bản đồ | Key CARTO — nền bản đồ Chốn |
+| `VITE_CARTO_KEY` | bản đồ | Key CARTO — nền bản đồ Places |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | media | Service Account JSON (1 dòng) — bật upload + stream |
 | `DRIVE_FOLDER_ID` | media | ID thư mục Drive gốc — bật upload + stream |
 | `ALLOWED_ORIGIN` | ❌ | Origin app cho CORS các serverless function |
@@ -312,9 +313,9 @@ src/
     FocusPage.jsx           ← /focus — Pomodoro
     SettingsPage.jsx        ← /settings — Tags + Profile
     BodyPage.jsx            ← /body/:screen — Thể hình & Sức khoẻ (giao diện Ngân hà)
-    ChonPage.jsx            ← /chon, /chon/:placeId, /chon/trip/:tripId — Chốn + Chuyến đi
+    PlacesPage.jsx            ← /places, /places/:placeId, /places/trip/:tripId — Places + Chuyến đi
     FxLabPage.jsx           ← /fx-lab — xem trước hiệu ứng trang Nhiệm vụ
-  components/               ← UI dùng lại; finance/, kb/ (Knowledge), body/, chon/, dashboard/ (Trang chủ)
+  components/               ← UI dùng lại; finance/, kb/ (Knowledge), body/, places/, dashboard/ (Trang chủ)
     CalendarToolbar.jsx     ← Toolbar ghim đỉnh đa chế độ Lịch
     CalendarWidgetPanel.jsx ← Bảng Lịch & sự kiện: lịch vạn niên, tiết khí, giờ hoàng đạo, ngày lễ & kỷ niệm
     WeekCalendar.jsx        ← Lịch Tuần 7 cột thông minh
@@ -326,7 +327,7 @@ src/
     useFinance.js           ← 10 bảng Finance
     useAccounts.js          ← Account Vault
     useCollections.js       ← Knowledge Base
-    usePlaces.js / useTrips.js ← Chốn + Chuyến đi
+    usePlaces.js / useTrips.js ← Places + Chuyến đi
     useWorkouts.js          ← Body: lộ trình, buổi tập
   contexts/                 ← Auth, Theme, Toast
   data/                     ← JSON tĩnh: UI strings, holidays, taxonomy, templates
@@ -410,7 +411,7 @@ CHANGELOG.md                ← Lịch sử phiên bản
 | `/collect` | Sổ tay Tri thức PKM (Athenaeum / Wiki-links / Graph View) |
 | `/finance`, `/finance/:screen` | Tổng quan, Nhập nhanh, Giao dịch, Định kỳ & Quỹ, Danh mục; Ngân sách / Thống kê nằm trong Tổng quan |
 | `/body`, `/body/:screen` | Thể hình & Sức khoẻ: lộ trình, buổi tập, tiến bộ, cơ thể, dinh dưỡng |
-| `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | Chốn: nơi muốn đến / đã đến, bản đồ, Chuyến đi |
+| `/places`, `/places/:placeId`, `/places/trip/:tripId` | Places: nơi muốn đến / đã đến, bản đồ, Chuyến đi |
 | `/accounts` | Account Vault mã hóa hai pane + Emergency Recovery Key |
 | `/focus` | Pomodoro timer + XP |
 | `/settings` | Tags + Profile |
@@ -427,7 +428,7 @@ CHANGELOG.md                ← Lịch sử phiên bản
 - **Account Vault:** full-content AES-GCM phía client, đổi Master Passphrase, Khóa khôi phục khẩn cấp 24 từ, xuất JSON rõ nghĩa và backup/restore mã hóa
 - **Knowledge Base (PKM):** Liên kết 2 chiều `[[Wiki-links]]`, Graph Network View canvas, Backlinks ngữ cảnh, Reader TOC & Read Time, Dual-mode editor (Markdown + Tiptap Visual)
 - **Body:** lộ trình theo thứ, buổi tập live, tiến bộ, chỉ số cơ thể, dinh dưỡng
-- **Chốn:** lưu nơi muốn đến, thắp đèn khi đã đến + cảm nhận, bản đồ Leaflet, Chuyến đi so sánh lựa chọn
+- **Places:** lưu chỗ muốn đến, đánh dấu khi đã đến + cảm nhận, bản đồ Leaflet, Chuyến đi so sánh lựa chọn
 - **Quick Capture:** nút ＋ nổi tạo nhanh Task
 - **Focus:** Pomodoro + XP event log
 
@@ -467,7 +468,7 @@ Lịch sử đầy đủ và các feature đã xóa chỉ nằm trong [`CHANGELO
 | Vấn đề | Giải pháp |
 |--------|-----------|
 | App trắng, không load | Kiểm tra `VITE_SUPABASE_URL` trong `.env.local` |
-| Bản đồ Chốn chỉ hiện "API KEY REQUIRED" | Thiếu hoặc sai `VITE_CARTO_KEY`. Local: thêm vào `.env.local` rồi chạy lại `npm run dev`; Vercel: thêm biến rồi Redeploy |
+| Bản đồ Places chỉ hiện "API KEY REQUIRED" | Thiếu hoặc sai `VITE_CARTO_KEY`. Local: thêm vào `.env.local` rồi chạy lại `npm run dev`; Vercel: thêm biến rồi Redeploy |
 | Upload ảnh/file thất bại | Đăng nhập trước; kiểm tra `GOOGLE_SERVICE_ACCOUNT_JSON` + `DRIVE_FOLDER_ID` trên Vercel |
 | Audio/video Drive không phát | Kiểm tra `DRIVE_FOLDER_ID` (stream proxy fail-closed nếu thiếu) |
 | Quotes tab trống / Collect lỗi khi lưu | Đối chiếu schema với ordered chain phía trên. Không chạy baseline một mình trên database v6.x |

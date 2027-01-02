@@ -16,7 +16,7 @@ Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và 
 | Tủ sách | `/books`, `/books/:bookId`, `/books/:bookId/read` | — | ✅ |
 | Finance | `/finance/:screen?` | — | ✅ |
 | Body | `/body/:screen?` | In-memory | Sync Supabase |
-| Chốn | `/chon`, `/chon/:placeId`, `/chon/trip/:tripId` | — | ✅ |
+| Places | `/places`, `/places/:placeId`, `/places/trip/:tripId` | — | ✅ |
 | Vault | `/accounts` | — | Login + Vault unlock |
 | Cài đặt | `/settings` | — | ✅ |
 | FX Lab | `/fx-lab` | ✅ | ✅ |
@@ -32,7 +32,7 @@ Tài liệu này chỉ mô tả tính năng đang chạy. Feature đã xóa và 
 - Navbar có sidebar desktop, topbar + bottom tabs mobile, user menu, XP bar và cảnh báo Finance.
 - Landing là entry public; page khác lazy-load với `Suspense` và `ErrorBoundary`.
 - Quick Capture (nút ＋ nổi, `QuickCapture.jsx`): gõ nhanh một dòng → tạo Task `todo` trong `user_tasks`.
-  Ẩn ở các module có nút thêm riêng (Nhiệm vụ, Finance, Body, Knowledge, Vault, Chốn); khách được mời đăng nhập.
+  Ẩn ở các module có nút thêm riêng (Nhiệm vụ, Finance, Body, Knowledge, Vault, Places); khách được mời đăng nhập.
 - Thiếu Supabase env sẽ tắt Auth thật. Task list và Focus vẫn dùng được in-memory; các module auth-only
   hiện cổng đăng nhập thay vì giả lập dữ liệu.
 
@@ -508,54 +508,54 @@ Module quản lý toàn diện thể trạng và rèn luyện thể chất, tuâ
 - **Dinh dưỡng tối giản:** Ghi nhận 4 bữa ăn với calo & macro (đạm, carb, béo) tự động cân đối theo TDEE, chọn nhanh từ danh sách món mẫu đã lưu, ngày theo múi giờ địa phương (`toDateStr`). Biểu đồ **7 ngày qua** (kcal từng ngày tới hôm nay, đường mục tiêu; ngày chưa ghi tính 0, trung bình chỉ tính ngày có ghi — `sumKcalByDay`). Theo dõi nước uống chưa làm.
 - **Check-in tuần:** Đánh giá thể trạng 4 tiêu chí (1-5 sao, khởi tạo 0 để tránh gửi điểm giả), cân nặng trung bình tuần và số đo vòng eo; tính số tuần theo chuẩn ISO-8601.
 
-## 8b. Chốn — nơi muốn đến & nơi đã qua (`/chon`)
+## 8b. Places — chỗ muốn đến & chỗ đã đến (`/places`)
 
-Auth-only. Sidebar → Chốn (điện thoại: menu Thêm).
+Auth-only. Sidebar → Places (điện thoại: menu Thêm). Trước v6.50.0 tên là Chốn; link `/chon…` cũ tự chuyển sang `/places…`.
 
-- **Vòng đời:** Muốn đến → **Thắp đèn** (đã đến) → cảm nhận. Không có cột trạng thái: chốn có ít nhất một lần ghé là
-  Đã đến. Ghé lại nhiều lần được ("Thắp thêm một lần"), mỗi lần một dòng lịch sử.
+- **Vòng đời:** Muốn đến → **Đánh dấu đã đến** → cảm nhận. Không có cột trạng thái: chỗ có ít nhất một lần ghé là
+  Đã đến. Ghé lại nhiều lần được ("Ghi thêm một lần đến"), mỗi lần một dòng lịch sử.
 - **Danh sách (máy tính):** tab Muốn đến / Đã đến (có đếm) / Thùng rác; thẻ có hình minh hoạ theo loại (Ăn uống, Cà
-  phê, Đi chơi, Du lịch, Lưu trú), nhãn nguồn (TikTok, Reel FB…), nút đèn, lời trích, "lưu 3 tuần trước", khoảng
-  cách (khi bật Gần tôi), viên hẹn ("Hẹn T6 22/11", quá hẹn thì đỏ). Bản đồ cột phải: ghim đèn tắt / đèn sáng, lớp
-  Muốn đến / Đã đến / Tất cả, rê thẻ thì ghim sáng, bấm ghim mở chi tiết. Menu ⋯ / chuột phải: Mở · Sửa · Thắp đèn ·
+  phê, Đi chơi, Du lịch, Lưu trú), nhãn nguồn (TikTok, Reel FB…), nút dấu tích, lời trích, "lưu 3 tuần trước", khoảng
+  cách (khi bật Gần tôi), viên hẹn ("Hẹn T6 22/11", quá hẹn thì đỏ). Bản đồ cột phải: ghim viền (muốn đến) / dấu tích đặc (đã đến), lớp
+  Muốn đến / Đã đến / Tất cả, rê thẻ thì ghim sáng, bấm ghim mở chi tiết. Menu ⋯ / chuột phải: Mở · Sửa · Đánh dấu đã đến ·
   Hẹn ngày · Chỉ đường · Rủ bạn · Bỏ vào thùng rác.
 - **Lọc / tìm:** loại, khu vực (gộp cách viết hoa / không dấu), dịp (Nhóm bạn, Hẹn hò, Gia đình, Một mình), Gần tôi
   (xin quyền vị trí, xếp gần trước), tìm không dấu trong tên, khu vực, địa chỉ, món, ghi chú, người giới thiệu, lời
-  trích, cảm nhận. Gợi ý cụm: ≥ 3 chốn muốn đến trong bán kính 1 km → "Xem cụm trên bản đồ".
-- **Lưu chốn:** chỉ bắt buộc tên. Loại · khu vực · địa chỉ · dán link Google Maps đầy đủ (tự lấy toạ độ + tên; link
+  trích, cảm nhận. Gợi ý cụm: ≥ 3 chỗ muốn đến trong bán kính 1 km → "Xem cụm trên bản đồ".
+- **Lưu chỗ mới:** chỉ bắt buộc tên. Loại · khu vực · địa chỉ · dán link Google Maps đầy đủ (tự lấy toạ độ + tên; link
   rút gọn `maps.app.goo.gl` thì nhắc mở link rồi chép link đầy đủ) · bản đồ nhỏ chạm để cắm / kéo ghim · Ai giới thiệu
   (link tự nhận nền tảng, tác giả, lời trích, "Bạn kể"). "Thêm chi tiết": món nên thử, hợp với, giá / người, giờ mở,
-  ghi chú. Trùng tên + khu vực → gợi ý gộp lời giới thiệu vào chốn có sẵn. Ctrl+Enter lưu, Esc đóng. Nút Hẹn ngày lưu
+  ghi chú. Trùng tên + khu vực → gợi ý gộp lời giới thiệu vào chỗ có sẵn. Ctrl+Enter lưu, Esc đóng. Nút Hẹn ngày lưu
   xong mở luôn hộp hẹn. Không tự lấy tiêu đề / ảnh từ link TikTok, FB (chưa làm).
 - **Chi tiết:** Chỉ đường (Google Maps), Hẹn ngày, Rủ bạn (Chia sẻ của máy, không có thì chép vào clipboard); Những
   lần ghé (ảnh bấm để mở cỡ lớn; sửa được — giao dịch Tài chính đã ghi giữ nguyên, sửa số tiền bên Tài chính; xoá
   được, giao dịch giữ nguyên); Ai giới thiệu (thêm / xoá, chọn bài Kiến thức làm nguồn, "Viết
-  thành bài Kiến thức"); Món nên thử có đếm số lần nhắc; Gần đây cũng muốn đến (≤ 3 chốn trong 1 km) + Gom một tối.
-- **Thắp đèn:** ngày đến (mặc định hôm nay, đổi được, không sau hôm nay), 1–5 sao + nhãn, Sẽ quay lại / Có thể / Một
+  thành bài Kiến thức"); Món nên thử có đếm số lần nhắc; Gần đây cũng muốn đến (≤ 3 chỗ trong 1 km) + Gom một tối.
+- **Đánh dấu đã đến:** ngày đến (mặc định hôm nay, đổi được, không sau hôm nay), 1–5 sao + nhãn, Sẽ quay lại / Có thể / Một
   lần thôi, món đã gọi (chạm = ngon ♥, chạm nữa = gọi thường, chạm nữa = bỏ), cảm nhận, số người, ảnh (dán link hoặc
-  tải lên Drive, tối đa 10), chi phí (gõ `360k`) + công tắc ghi Tài chính (nhóm theo loại chốn, theo tên / mức cần thiết
+  tải lên Drive, tối đa 10), chi phí (gõ `360k`) + công tắc ghi Tài chính (nhóm theo loại chỗ, theo tên / mức cần thiết
   bạn đã chỉnh bên Finance, cùng transaction với lần ghé). "Để sau" đóng không lưu.
-- **Bản đồ:** zoom xa thì chốn gần nhau thành bong bóng số tô màu đèn (cả cụm đã đến có thêm vòng viền); bấm bong bóng
-  mở thẻ cụm: khu vực · số chốn trong bán kính, danh sách (bấm mở chốn), **Mở lộ trình N điểm** (Google Maps chỉ đường
-  qua các chốn, gần nhất trước, tối đa 10), Phóng to vùng này. Từ zoom 16 hiện từng ghim. Chưa có ghim thì căn theo vị
-  trí của bạn (nếu trình duyệt đã cho phép) → chốn mới nhất có toạ độ → toàn cảnh Việt Nam; có dòng nhắc "N chốn chưa
-  có vị trí". Form Lưu chốn: khối xem trước (hình theo loại, tên, lời trích), "Tôi đang ở đây" cắm ghim ở vị trí hiện tại.
-- **Hẹn ngày:** tạo việc "Đi <tên chốn>" bên Nhiệm vụ (hạn = ngày chọn, giờ tuỳ chọn); xoá việc → chốn hết hẹn.
-- **Android:** cài PWA rồi Chia sẻ một link → Life Hub → form Lưu chốn mở sẵn link + lời trích.
-- **Chuyến đi (tab Chuyến đi, `/chon/trip/:tripId`):** thẻ chuyến (ngày, đếm ngược, trạng thái Đang chọn / Đã chốt /
+- **Bản đồ:** zoom xa thì chỗ gần nhau thành bong bóng số tô màu nhấn (cả cụm đã đến có thêm vòng viền); bấm bong bóng
+  mở thẻ cụm: khu vực · số chỗ trong bán kính, danh sách (bấm mở chỗ), **Mở lộ trình N điểm** (Google Maps chỉ đường
+  qua các chỗ, gần nhất trước, tối đa 10), Phóng to vùng này. Từ zoom 16 hiện từng ghim. Chưa có ghim thì căn theo vị
+  trí của bạn (nếu trình duyệt đã cho phép) → chỗ mới nhất có toạ độ → toàn cảnh Việt Nam; có dòng nhắc "N chỗ chưa
+  có vị trí". Form Lưu chỗ: khối xem trước (hình theo loại, tên, lời trích), "Tôi đang ở đây" cắm ghim ở vị trí hiện tại.
+- **Hẹn ngày:** tạo việc "Đi <tên chỗ>" bên Nhiệm vụ (hạn = ngày chọn, giờ tuỳ chọn); xoá việc → chỗ hết hẹn.
+- **Android:** cài PWA rồi Chia sẻ một link → Life Hub → form Lưu chỗ mở sẵn link + lời trích.
+- **Chuyến đi (tab Chuyến đi, `/places/trip/:tripId`):** thẻ chuyến (ngày, đếm ngược, trạng thái Đang chọn / Đã chốt /
   Đã đi / Đã huỷ, lựa chọn đang dùng + ước tính). Trang chuyến:
   - **So sánh lựa chọn**: mỗi lựa chọn một cột A/B/C cùng thứ tự dòng; "rẻ nhất" khi ≥ 2 lựa chọn có giá; menu ⋯ Sửa ·
     Đang nghiêng về · Xoá; **Chốt** → chọn số tiền (mặc định giá × số người) + công tắc ghi Tài chính · Du lịch. Đổi ý
     chốt lại được (giao dịch cũ giữ bên Tài chính). Điện thoại: bảng cuộn ngang, cột tiêu chí dính trái.
   - **Dán báo giá**: dán chữ từ Zalo / FB → tách giá (số tiền đầu tiên có đơn vị), dòng gạch đầu dòng sau "Bao gồm" /
     "Không bao gồm"; chỉ điền sẵn, sửa tay được.
-  - **Chốn trong chuyến**: theo ngày (đủ các ngày khi có ngày đi / về), "Chưa xếp ngày", thêm từ chốn đã lưu (chốn cùng
-    vùng lên đầu), đổi ngày, bỏ khỏi chuyến, thắp đèn tại chỗ.
+  - **Các chỗ trong chuyến**: theo ngày (đủ các ngày khi có ngày đi / về), "Chưa xếp ngày", thêm từ chỗ đã lưu (chỗ cùng
+    vùng lên đầu), đổi ngày, bỏ khỏi chuyến, đánh dấu đã đến ngay tại đó.
   - **Chuẩn bị**: tích / thêm / bỏ trong chuyến → "Đẩy sang Nhiệm vụ" tạo việc "Chuẩn bị <chuyến>" (hạn trước ngày đi
     một ngày) + việc con cho mục chưa xong; sau đó chỉ hiện tiến độ, tích bên Nhiệm vụ ("Mở ở Nhiệm vụ").
   - **Ước tính · N người**: lựa chọn đã chốt (không thì đang nghiêng về) × số người + chi phí khác.
   - **Sau chuyến** (đã đi hoặc qua ngày về): chấm cả chuyến, chấm lựa chọn đã chốt, nhận xét → hiện lại làm gợi ý
-    "Lần trước…" khi lên chuyến sau (ưu tiên cùng vùng).
+    "Lần trước…" khi lên chuyến sau (ưu tiên cùng vùng), kèm link "Xem chuyến cũ".
   - Menu chuyến: Sửa · Đánh dấu đã đi · Quay lại đang chọn · Huỷ chuyến · Bỏ vào thùng rác. Rủ bạn đi cùng = Chia sẻ.
 
 **Data:** `places`, `place_sources`, `place_visits`, `trips`, `trip_options`, `trip_places`, RPC `light_place`,

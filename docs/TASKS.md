@@ -6,19 +6,19 @@ Tài liệu **duy nhất** giữ thứ tự ưu tiên và việc còn mở. Vi�
 
 ## 0. Thứ tự ưu tiên hiện tại
 
-1. **Làm trước:** User duyệt **Chốn G2 — Chuyến đi** ([`FEATURES.md`](FEATURES.md) §8b) + đối chiếu 4 màn Finance với prototype handoff (`Tổng quan`, `Nhập nhanh`, `Giao dịch`, `Phân tích`).
-2. **Làm sau (mỗi mục một sprint riêng):** QA responsive/mobile (`finance.css`) → QA keyboard/a11y (§3) → Media API smoke (§4) → Chốn follow-up sau G2 (§5).
+1. **Làm trước:** User duyệt **Places G2 — Chuyến đi** ([`FEATURES.md`](FEATURES.md) §8b) + đối chiếu 4 màn Finance với prototype handoff (`Tổng quan`, `Nhập nhanh`, `Giao dịch`, `Phân tích`).
+2. **Làm sau (mỗi mục một sprint riêng):** QA responsive/mobile (`finance.css`) → QA keyboard/a11y (§3) → Media API smoke (§4) → Places follow-up sau G2 (§5).
 3. **Sau khi app ổn định:** Diễn tập phục hồi Vault đủ 3 bước (§6) → Vault UX security (`auto-lock`, `clipboard clear`, `TOTP`).
 4. **Điều kiện Production Handoff (user-run):** kiểm tra Vault production trống trước `v6.2` → chạy đúng thứ tự SQL trong [`README.md`](../README.md) → deploy frontend ngay sau schema → smoke Auth, Task, Finance, Vault → ghi kết quả vào đây/`CHANGELOG.md`.
 
-> **Chỉ làm khi có nhu cầu thật:** hoàn tác xóa quy tắc Finance, đồng bộ đa thiết bị Realtime, fetch giao dịch ngoài cửa sổ dữ liệu, geocoding/chia sẻ Chốn. Các mục Icebox (§8) cần user duyệt phạm vi riêng.
+> **Chỉ làm khi có nhu cầu thật:** hoàn tác xóa quy tắc Finance, đồng bộ đa thiết bị Realtime, fetch giao dịch ngoài cửa sổ dữ liệu, geocoding/chia sẻ Places. Các mục Icebox (§8) cần user duyệt phạm vi riêng.
 
 ## 1. Chờ user duyệt / tự chạy
 
 Code đã xong, agent không tự kiểm chứng được — tick theo lời user.
 
-- [ ] **Chốn G2 — Chuyến đi** (v6.39.0 + vá v6.40.0): user duyệt theo `FEATURES.md` §8b trước khi mở việc mới
-  cho Chốn.
+- [ ] **Places G2 — Chuyến đi** (v6.39.0 + vá v6.40.0): user duyệt theo `FEATURES.md` §8b trước khi mở việc mới
+  cho Places.
 - [ ] Chạy `migration_v6.9.0_finance_rule_detach.sql` trên hosted (nếu chưa), rồi smoke tay bốn nút xóa quy
   tắc (hóa đơn, thu nhập, khoản vay, thẻ).
 - [ ] Chạy `migration_v6.10.0_drop_inspirational_quotes.sql` trên hosted (nếu chưa). Fail-closed: từ chối
@@ -50,20 +50,20 @@ Code đã xong, agent không tự kiểm chứng được — tick theo lời us
 
 ## 4. Media API smoke
 
-- [ ] Upload một ảnh trên môi trường đã cấu hình Drive (Knowledge, hoặc ảnh cảm nhận của Chốn — cùng
+- [ ] Upload một ảnh trên môi trường đã cấu hình Drive (Knowledge, hoặc ảnh cảm nhận của Places — cùng
   đi qua `/api/upload`).
 - [ ] Upload/phát audio và seek để xác nhận response `206 Partial Content`.
 - [ ] Gọi `/api/upload` không token và xác nhận `401`.
 - [ ] Chỉ thay multipart parser hoặc stream pump bằng native API khi các case filename Unicode/file lớn
   và Range vẫn pass; nếu chưa có bằng chứng thì giữ implementation hiện tại.
 
-## 5. Chốn — follow-up (ngoài phạm vi G1/G2)
+## 5. Places — follow-up (ngoài phạm vi G1/G2)
 
 Chỉ mở sau khi G2 được duyệt.
 
-- [ ] Hoàn thành task "Đi …" bên Nhiệm vụ thì mở màn thắp đèn của chốn đó (đụng `TasksPage`).
-- [ ] Chốn trên Trang chủ (`components/dashboard/HomeDashboard.jsx`, có từ v6.22.0).
-- Chỉ khi có nhu cầu thật: geocoding địa chỉ → toạ độ (cần dịch vụ ngoài), chia sẻ chốn cho người khác.
+- [ ] Hoàn thành task "Đi …" bên Nhiệm vụ thì mở màn ghi lần đến của chỗ đó (đụng `TasksPage`).
+- [ ] Places trên Trang chủ (`components/dashboard/HomeDashboard.jsx`, có từ v6.22.0).
+- Chỉ khi có nhu cầu thật: geocoding địa chỉ → toạ độ (cần dịch vụ ngoài), chia sẻ chỗ cho người khác.
   Tự lấy tiêu đề/ảnh từ link TikTok/FB: **không làm** (cần API server; chỉ đọc link Google Maps đầy đủ ở client).
 
 ## 6. Vault follow-up

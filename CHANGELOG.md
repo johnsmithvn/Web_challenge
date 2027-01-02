@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v6.50.0 — 2027-01-02
+
+### Changed
+- **Module Chốn đổi tên thành Places.** Menu, tiêu đề, icon (ghim bản đồ thay đèn lồng) và mọi chữ bên trong: "chốn" → "chỗ",
+  "Thắp đèn" → "Đánh dấu đã đến" (nút dấu tích), "đèn chưa thắp" → "chưa đến chỗ nào".
+  - Route `/chon…` → `/places…` (link cũ tự chuyển, giữ cả query vì app đã cài còn chia sẻ vào `/chon?share=1`);
+    `manifest.json` `share_target` trỏ `/places`.
+  - Code: `components/chon/` → `components/places/`, `ChonPage` → `PlacesPage`, `ChonLightSheet` → `PlaceVisitSheet`,
+    `ChonTripView` → `TripView`…, `lightPlace` → `visitPlace`; `chon.css` → `places.css`, `.chon-*` / `--chon-*` →
+    `.places-*` / `--places-*` (`--chon-lamp` → `--places-accent`). Bỏ icon `lantern`.
+  - **Database (`20270102000000_places_rename_text_v6_50_0.sql`, cần chạy tay):** `light_place` ghi chú giao dịch
+    "Places · <tên>" thay "Chốn · <tên>". Tên bảng và tên hàm giữ nguyên; giao dịch cũ giữ ghi chú cũ.
+- **Places — trang chuyến đi bám bản vẽ 2E:** mỗi lựa chọn tour là một thẻ dọc tách rời, tên và giá chữ Spectral lớn, Gồm ✓ /
+  Chưa gồm ✕, Ưu ⊕ / Nhược ⊖, nút Chốt rộng hết thẻ; dòng "Lần trước ở…" có link **Xem chuyến cũ**.
+
 ## v6.49.10 — 2027-01-02
 
 ### Fixed
