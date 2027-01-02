@@ -4,14 +4,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { logger } from '../utils/logger';
 
 /**
- * usePlaces — data owner của module Chốn (bảng places, place_sources, place_visits; RPC light_place).
- * Auth-only. Bảng + RPC: docs/DATABASE.md "Chốn".
+ * usePlaces — data owner của module Places (bảng places, place_sources, place_visits; RPC light_place).
+ * Auth-only. Bảng + RPC: docs/DATABASE.md "Places".
  *
- * Mỗi chốn mang `place_sources[]`, `place_visits[]` và `plan_task` ({ id, title, due_date, due_time, completed } | null —
+ * Mỗi chỗ mang `place_sources[]`, `place_visits[]` và `plan_task` ({ id, title, due_date, due_time, completed } | null —
  * việc "Đi …" bên Nhiệm vụ). Trạng thái Muốn đến / Đã đến suy ra bằng placeLogic.placeState.
  *
  * Thao tác ghi trả `{ data }` hoặc `{ error: string }` (câu tiếng Việt để hiện toast).
- * Used by: ChonPage và các component trong components/chon.
+ * Used by: PlacesPage và các component trong components/places.
  */
 const PLACE_SELECT = '*, place_sources(*), place_visits(*), plan_task:user_tasks!fk_places_plan_task(id, title, due_date, due_time, completed)';
 const FAIL = 'Chưa lưu được — kiểm tra mạng rồi thử lại.';
@@ -67,9 +67,9 @@ export function usePlaces() {
     setIsLoading(false);
   }, [enabled, userId]);
 
-  // ── Chốn ─────────────────────────────────────────────────────
+  // ── Places ─────────────────────────────────────────────────────
   /**
-   * Tạo chốn (+ lời giới thiệu đầu tiên nếu có). Nguồn lỗi → xoá chốn vừa tạo để không còn chốn mồ côi.
+   * Tạo chỗ (+ lời giới thiệu đầu tiên nếu có). Nguồn lỗi → xoá chỗ vừa tạo để không còn chỗ mồ côi.
    * @param {object} fields — value của placeLogic.cleanPlace
    * @param {object|null} source — value của placeLogic.cleanSource
    */
@@ -97,7 +97,7 @@ export function usePlaces() {
     return { data: shaped };
   }, [enabled, userId]);
 
-  /** Sửa trường của chốn — optimistic, lỗi thì trả lại bản cũ. */
+  /** Sửa trường của chỗ — optimistic, lỗi thì trả lại bản cũ. */
   const updatePlace = useCallback(async (id, patch) => {
     if (!enabled) return { error: 'Cần đăng nhập.' };
     const before = places.find(p => p.id === id);
@@ -180,13 +180,13 @@ export function usePlaces() {
     return { data: true };
   }, [enabled, userId, patchPlace]);
 
-  // ── Thắp đèn ─────────────────────────────────────────────────
+  // ── Đánh dấu đã đến ─────────────────────────────────────────────────
   /**
    * Ghi một lần đến (+ giao dịch Tài chính) qua RPC light_place — một transaction, KHÔNG optimistic.
    * @param {object} visit — value của placeLogic.cleanVisit
    * @param {{ category_id, subcategory_id, necessity }|null} finance — null = không ghi Tài chính
    */
-  const lightPlace = useCallback(async (placeId, visit, finance = null) => {
+  const visitPlace = useCallback(async (placeId, visit, finance = null) => {
     if (!enabled) return { error: 'Cần đăng nhập.' };
     const { data, error } = await supabase.rpc('light_place', {
       p_place_id: placeId,
@@ -205,7 +205,7 @@ export function usePlaces() {
       p_necessity: finance?.necessity ?? null,
     });
     if (error) {
-      logger.warn('[usePlaces] lightPlace:', error.message);
+      logger.warn('[usePlaces] visitPlace:', error.message);
       return { error: errorText(error) };
     }
     patchPlace(placeId, p => ({ ...p, place_visits: [...(p.place_visits || []), data] }));
@@ -239,7 +239,7 @@ export function usePlaces() {
 
   // ── Danh mục Tài chính của user (chỉ đọc) ──
   /**
-   * Tuỳ chỉnh danh mục chi của user để ghi chi phí khi thắp đèn / chốt chuyến đúng tên + mức cần thiết của họ.
+   * Tuỳ chỉnh danh mục chi của user để ghi chi phí khi đánh dấu đã đến / chốt chuyến đúng tên + mức cần thiết của họ.
    * Đọc riêng một bảng nhỏ thay vì mount useFinance (kéo cả giao dịch, hoá đơn, thẻ…). Ghép bằng
    * financeLogic.mergeCategoryOverrides — cùng hàm useFinance dùng. Lỗi → [] (dùng bộ mặc định).
    */
@@ -274,7 +274,7 @@ export function usePlaces() {
   }, [enabled, userId, patchPlace]);
 
   return {
-    places,         // chốn đang dùng (không gồm thùng rác)
+    places,         // chỗ đang dùng (không gồm thùng rác)
     trash,          // thùng rác, bỏ gần nhất trước
     isLoading,
     loadError,      // string | null
@@ -288,7 +288,7 @@ export function usePlaces() {
     addSource,      // (placeId, source)
     updateSource,   // (placeId, sourceId, patch)
     deleteSource,   // (placeId, sourceId)
-    lightPlace,     // (placeId, visit, finance|null)
+    visitPlace,     // (placeId, visit, finance|null)
     updateVisit,    // (placeId, visitId, patch)
     deleteVisit,    // (placeId, visitId)
     setPlanTask,    // (placeId, task|null)

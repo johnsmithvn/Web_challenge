@@ -63,12 +63,12 @@ export default function UrlInputPopover({
     }
   }, [open]);
 
-  // Escape to close
+  // Escape chỉ đóng popover này: bắt ở pha capture + chặn lại để hộp thoại bọc ngoài không đóng theo
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
   }, [open, onClose]);
 
   // Click outside to close

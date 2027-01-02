@@ -1,5 +1,5 @@
 /**
- * Dữ liệu tĩnh của Chốn đã đánh chỉ mục để component tra nhanh (src/data/place-kinds.json).
+ * Dữ liệu tĩnh của Places đã đánh chỉ mục để component tra nhanh (src/data/place-kinds.json).
  * Nhãn danh mục Tài chính lấy từ finance-categories.json — nguồn duy nhất của tên danh mục.
  */
 import placeData from '../../data/place-kinds.json';
@@ -32,7 +32,7 @@ export function popoverAt(el, width = 320) {
 export const DEFAULT_FINANCE_CATS = financeCats;
 
 /**
- * Danh mục Tài chính khi thắp đèn một chốn loại `kindId` (hoặc chốt chuyến: 'travel').
+ * Danh mục Tài chính khi đánh dấu đã đến một chỗ loại `kindId` (hoặc chốt chuyến: 'travel').
  * @param cats — bộ danh mục đã ghép tuỳ chỉnh của user (mergeCategoryOverrides); mặc định = bản gốc.
  *   Danh mục con mặc định mà user đã bỏ khỏi nhóm → chỉ ghi theo nhóm.
  * @returns {{ category_id, subcategory_id, necessity, label }}

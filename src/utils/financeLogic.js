@@ -37,7 +37,7 @@ export function deriveNecessity(categoryId, subcategoryId, cats) {
 /**
  * Ghép tuỳ chỉnh danh mục của user (`finance_category_overrides`) vào bộ mặc định (finance-categories.json):
  * nhóm có override lấy tên / màu / icon / ẩn / necessity / danh mục con của user (subs null = giữ mặc định),
- * `necessityByCat` theo override. Dùng chung cho useFinance và Chốn (ghi chi phí khi thắp đèn / chốt chuyến).
+ * `necessityByCat` theo override. Dùng chung cho useFinance và Places (ghi chi phí khi đánh dấu đã đến / chốt chuyến).
  * @param base — object finance-categories.json · @param overrides — dòng finance_category_overrides
  */
 export function mergeCategoryOverrides(base, overrides = []) {

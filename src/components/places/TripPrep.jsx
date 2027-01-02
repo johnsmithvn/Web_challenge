@@ -10,11 +10,11 @@ import { shortDay } from '../../utils/placeLogic';
  *  - chưa đẩy: danh sách nằm ở trips.prep_items, tích / thêm / xoá ngay tại đây;
  *  - "Đẩy sang Nhiệm vụ": tạo việc cha "Chuẩn bị <chuyến>" (hạn = trước ngày đi một ngày) + việc con cho mục chưa
  *    xong, lưu prep_task_id, xoá prep_items. Sau đó chỉ hiện tiến độ đọc từ Nhiệm vụ; tích ở bên đó.
- * useUserTasks chỉ mount trong khối này (trang chuyến), không ở danh sách Chốn.
+ * useUserTasks chỉ mount trong khối này (trang chuyến), không ở danh sách Places.
  *
  * @param {(patch, extra?) => Promise<{data?, error?}>} onUpdateTrip
  */
-export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
+export default function TripPrep({ trip, today, onUpdateTrip, onToast }) {
   const navigate = useNavigate();
   const { addTask, addSubtasks, getSubtasks } = useUserTasks();
   const [draft, setDraft] = useState('');
@@ -64,23 +64,23 @@ export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
   const pushedDone = subtasks ? subtasks.filter(t => t.completed).length : 0;
 
   return (
-    <section className="chon-trip-box" aria-labelledby="chon-prep-h">
-      <div className="chon-sec-head">
-        <h2 id="chon-prep-h" className="chon-h2">Chuẩn bị</h2>
-        <span className="chon-faint">
+    <section className="places-trip-box" aria-labelledby="places-prep-h">
+      <div className="places-sec-head">
+        <h2 id="places-prep-h" className="places-h2">Chuẩn bị</h2>
+        <span className="places-faint">
           {pushedId ? (subtasks ? `${pushedDone}/${subtasks.length} xong` : '…') : local.total ? `${local.done}/${local.total} xong` : ''}
         </span>
       </div>
 
       {pushedId && (
-        <div className="chon-prep-pushed">
-          <p className="chon-prep-pushed__title">
+        <div className="places-prep-pushed">
+          <p className="places-prep-pushed__title">
             <AppIcon name="checkSquare" size={16} />
             {trip.prep_task?.title || 'Việc chuẩn bị'}
-            {trip.prep_task?.due_date && <span className="chon-faint"> · hạn {shortDay(trip.prep_task.due_date)}</span>}
+            {trip.prep_task?.due_date && <span className="places-faint"> · hạn {shortDay(trip.prep_task.due_date)}</span>}
           </p>
           {subtasks && subtasks.length > 0 && (
-            <ul className="chon-checklist chon-checklist--readonly">
+            <ul className="places-checklist places-checklist--readonly">
               {subtasks.map(t => (
                 <li key={t.id} className={t.completed ? 'is-done' : ''}>
                   <AppIcon name={t.completed ? 'checkCircle' : 'circle'} size={16} weight={t.completed ? 'fill' : 'regular'} />{t.title}
@@ -88,7 +88,7 @@ export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
               ))}
             </ul>
           )}
-          <button type="button" className="chon-btn chon-btn--ghost chon-btn--sm" onClick={() => navigate('/tasks', { state: { openTaskId: pushedId } })}>
+          <button type="button" className="places-btn places-btn--ghost places-btn--sm" onClick={() => navigate('/tasks', { state: { openTaskId: pushedId } })}>
             <AppIcon name="external" size={14} />Mở ở Nhiệm vụ
           </button>
         </div>
@@ -97,7 +97,7 @@ export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
       {(!pushedId || items.length > 0) && (
         <>
           {items.length > 0 && (
-            <ul className="chon-checklist">
+            <ul className="places-checklist">
               {items.map(it => (
                 <li key={it.id} className={it.done ? 'is-done' : ''}>
                   <label>
@@ -105,7 +105,7 @@ export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
                       onChange={() => save(items.map(x => (x.id === it.id ? { ...x, done: !x.done } : x)))} />
                     <span>{it.text}</span>
                   </label>
-                  <button type="button" className="chon-icon-btn chon-icon-btn--sm" aria-label={`Bỏ “${it.text}”`}
+                  <button type="button" className="places-icon-btn places-icon-btn--sm" aria-label={`Bỏ “${it.text}”`}
                     onClick={() => save(items.filter(x => x.id !== it.id))}>
                     <AppIcon name="x" size={13} />
                   </button>
@@ -113,13 +113,13 @@ export default function ChonTripPrep({ trip, today, onUpdateTrip, onToast }) {
               ))}
             </ul>
           )}
-          <label className="chon-input-icon">
+          <label className="places-input-icon">
             <AppIcon name="plus" size={15} />
-            <input className="chon-input chon-input--bare" value={draft} onChange={e => setDraft(e.target.value)}
+            <input className="places-input places-input--bare" value={draft} onChange={e => setDraft(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
               placeholder="Vé máy bay, áo ấm, bằng lái… Enter" aria-label="Thêm mục chuẩn bị" maxLength={120} />
           </label>
-          <button type="button" className="chon-btn chon-btn--soft chon-btn--sm chon-self-start" onClick={push}
+          <button type="button" className="places-btn places-btn--soft places-btn--sm places-self-start" onClick={push}
             disabled={busy || !items.some(i => !i.done)}>
             <AppIcon name="pushPin" size={14} />{busy ? 'Đang đẩy…' : 'Đẩy sang Nhiệm vụ'}
           </button>

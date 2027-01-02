@@ -124,7 +124,7 @@ assert.equal(deriveNecessity('food', 'food.rice', CATS), 'want');
 assert.equal(deriveNecessity('food', 'food.other', CATS), 'want', 'sub không có necessity fallback theo cat');
 assert.equal(deriveNecessity('housing', null, CATS), 'must', 'fallback theo cat');
 
-// mergeCategoryOverrides — dùng chung cho useFinance và Chốn
+// mergeCategoryOverrides — dùng chung cho useFinance và Places
 {
   const base = {
     necessityByCat: { food: 'want', housing: 'must' },

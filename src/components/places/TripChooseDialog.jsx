@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import AppIcon from '../AppIcon';
-import ChonSheet from './ChonSheet';
-import { financeFor } from './chonData';
+import PlacesSheet from './PlacesSheet';
+import { financeFor } from './placesData';
 import { parseCurrencyInput, formatVND } from '../../utils/currencyUtils';
 
 /**
@@ -10,7 +10,7 @@ import { parseCurrencyInput, formatVND } from '../../utils/currencyUtils';
  *
  * @param {(finance|null) => Promise<boolean>} onConfirm — finance = { amount, category_id, subcategory_id, necessity }
  */
-export default function ChonChooseDialog({ trip, option, letter, finCats, onConfirm, onClose }) {
+export default function TripChooseDialog({ trip, option, letter, finCats, onConfirm, onClose }) {
   const fin = financeFor('travel', finCats);
   const suggested = option.price_per_person ? option.price_per_person * (trip.people || 1) : 0;
   const [amount, setAmount] = useState(suggested ? String(suggested) : '');
@@ -29,40 +29,41 @@ export default function ChonChooseDialog({ trip, option, letter, finCats, onConf
   };
 
   return (
-    <ChonSheet
+    <PlacesSheet
       title={`Chốt lựa chọn ${letter}`}
       subtitle={[option.name, option.provider].filter(Boolean).join(' · ')}
       onClose={onClose}
+      draft={amount}
+      error={error}
       size="sm"
       footer={(
-        <button type="button" className="chon-btn chon-btn--lamp chon-btn--grow" onClick={confirm} disabled={busy} data-autofocus>
+        <button type="button" className="places-btn places-btn--accent places-btn--grow" onClick={confirm} disabled={busy} data-autofocus>
           <AppIcon name="check" size={17} weight="bold" />Chốt {letter}
         </button>
       )}
     >
-      <div className="chon-form">
-        <p className="chon-hint">
+      <div className="places-form">
+        <p className="places-hint">
           Chuyến chuyển sang <strong>Đã chốt</strong>. Đổi ý vẫn chốt lại lựa chọn khác được
           {trip.finance_tx_id ? ' — giao dịch đã ghi lần trước vẫn giữ bên Tài chính.' : '.'}
         </p>
-        <div className="chon-panel chon-spend">
-          <span className="chon-spend__icon" aria-hidden="true"><AppIcon name="wallet" size={17} /></span>
-          <div className="chon-spend__main">
-            <input className="chon-input chon-input--bare chon-spend__input" value={amount} onChange={e => setAmount(e.target.value)}
+        <div className="places-panel places-spend">
+          <span className="places-spend__icon" aria-hidden="true"><AppIcon name="wallet" size={17} /></span>
+          <div className="places-spend__main">
+            <input className="places-input places-input--bare places-spend__input" value={amount} onChange={e => setAmount(e.target.value)}
               inputMode="decimal" placeholder="Số tiền: 4.9tr" aria-label="Số tiền ghi vào Tài chính" />
-            <span className="chon-spend__hint">
+            <span className="places-spend__hint">
               {amountNum > 0 ? formatVND(amountNum) : 'Tổng cả nhóm hoặc tiền cọc'}
               {suggested > 0 && ` · gợi ý ${formatVND(option.price_per_person)} × ${trip.people || 1}`}
               {toFinance ? ` · ghi vào Tài chính · ${fin.label}` : ' · không ghi Tài chính'}
             </span>
           </div>
           <button type="button" role="switch" aria-checked={toFinance} aria-label="Ghi vào Tài chính"
-            className={`chon-switch${toFinance ? ' is-on' : ''}`} onClick={() => setToFinance(v => !v)}>
+            className={`places-switch${toFinance ? ' is-on' : ''}`} onClick={() => setToFinance(v => !v)}>
             <span aria-hidden="true" />
           </button>
         </div>
-        {error && <p className="chon-error" role="alert">{error}</p>}
       </div>
-    </ChonSheet>
+    </PlacesSheet>
   );
 }

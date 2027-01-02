@@ -4,17 +4,17 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { hasCoords, placeState, clusterByGrid, distanceM, formatDistance, routeUrl } from '../../utils/placeLogic';
 
 /**
- * Bản đồ Chốn — Leaflet + ô bản đồ CARTO Voyager, dữ liệu OpenStreetMap (DESIGN.md "Chốn").
+ * Bản đồ Places — Leaflet + ô bản đồ CARTO Voyager, dữ liệu OpenStreetMap (DESIGN.md "Places").
  * Leaflet tải lười (dynamic import) khi bản đồ hiện lần đầu, không vào chunk chính.
- * Ghim là divIcon HTML của app: muốn đến = đèn tắt (viền), đã đến = đèn sáng. Màu tối của nền
- * bản đồ do CSS (chon.css) — ô Voyager gốc là bản sáng.
+ * Ghim là divIcon HTML của app: muốn đến = ghim (viền), đã đến = dấu tích (nền đặc). Màu tối của nền
+ * bản đồ do CSS (places.css) — ô Voyager gốc là bản sáng.
  *
  * Hai chế độ:
  *  - đầy đủ: `places`, `origin` (vị trí tôi), `hoveredId` (thẻ đang rê → ghim sáng), `focus`
  *    ({ points: [{lat,lng}] } → khung vừa các điểm), `onSelect(place)`, `layer` + `onLayer`, `onLocate`.
- *  - `mini` (form Lưu chốn): một ghim kéo được, chạm bản đồ để cắm; `pin`, `onPinChange`.
+ *  - `mini` (form Lưu chỗ): một ghim kéo được, chạm bản đồ để cắm; `pin`, `onPinChange`.
  */
-// Chưa có gì để căn (không ghim, không vị trí, không chốn có toạ độ): toàn cảnh Việt Nam — không đoán thành phố.
+// Chưa có gì để căn (không ghim, không vị trí, không chỗ có toạ độ): toàn cảnh Việt Nam — không đoán thành phố.
 const VN_CENTER = [16.2, 106.3];
 const VN_ZOOM = 5;
 
@@ -42,7 +42,7 @@ const TILE_URL = `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.
 const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
   + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
 
-const LANTERN_SVG = lit => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5h4M12 2.5v2M12 17.5V20M10.5 21.5h3"/><rect x="6.5" y="4.5" width="11" height="13" rx="5.5"${lit ? ' fill="currentColor"' : ''}/><path d="M9.7 5c-.9 2.4-.9 9.6 0 12M14.3 5c.9 2.4.9 9.6 0 12"${lit ? ' stroke="#000" stroke-opacity="0.32"' : ''}/></svg>`;
+const DOT_SVG = visited => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="${visited ? 2.8 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${visited ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M12 21.5s7-6.2 7-11.5a7 7 0 0 0-14 0c0 5.3 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.6"/>'}</svg>`;
 
 let leafletPromise = null;
 const loadLeaflet = () => {
@@ -54,7 +54,7 @@ const loadLeaflet = () => {
 
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export default function ChonMap({
+export default function PlacesMap({
   places = [], origin = null, hoveredId = null, focus = null, onSelect, layer, onLayer, onLocate,
   mini = false, pin = null, onPinChange, fallbackCenter = null, missingCount = 0, caption = '',
 }) {
@@ -108,7 +108,7 @@ export default function ChonMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Chưa có ghim nào để căn và cũng không có chốn gợi ý → thử vị trí của tôi (chỉ khi đã được phép sẵn)
+  // Chưa có ghim nào để căn và cũng không có chỗ gợi ý → thử vị trí của tôi (chỉ khi đã được phép sẵn)
   useEffect(() => {
     if (!ready || hasCoords(fallbackCenter) || hasCoords(pin) || places.some(hasCoords)) return undefined;
     let alive = true;
@@ -139,7 +139,7 @@ export default function ChonMap({
     return () => { map.off('zoomend', onZoom); };
   }, [ready, mini]);
 
-  // ── Ghim các chốn (+ bong bóng cụm) ──
+  // ── Ghim các chỗ (+ bong bóng cụm) ──
   useEffect(() => {
     if (!ready || mini) return;
     const L = LRef.current;
@@ -152,33 +152,33 @@ export default function ChonMap({
 
     for (const c of clusters) {
       const n = c.places.length;
-      const litAll = c.places.every(p => placeState(p).state === 'visited');
+      const allVisited = c.places.every(p => placeState(p).state === 'visited');
       const m = L.marker([c.center.lat, c.center.lng], {
         icon: L.divIcon({
-          className: `chon-cluster${litAll ? ' is-lit' : ''}`,
-          html: `<span class="chon-cluster__dot">${n}</span>`,
+          className: `places-cluster${allVisited ? ' is-visited' : ''}`,
+          html: `<span class="places-cluster__dot">${n}</span>`,
           iconSize: [44, 44],
           iconAnchor: [22, 22],
         }),
         keyboard: true,
-        title: `${n} chốn`,
-        alt: `Cụm ${n} chốn — mở danh sách`,
+        title: `${n} chỗ`,
+        alt: `Cụm ${n} chỗ — mở danh sách`,
         riseOnHover: true,
       });
-      // Thẻ cụm (mockup 2A): "Quận 4 · 3 chốn trong 900 m", danh sách (bấm = mở chốn), Mở lộ trình N điểm, Phóng to.
+      // Thẻ cụm (mockup 2A): "Quận 4 · 3 chỗ trong 900 m", danh sách (bấm = mở chỗ), Mở lộ trình N điểm, Phóng to.
       const area = c.places.find(p => p.area)?.area || '';
       let span = 0;
       c.places.forEach((a, i) => c.places.slice(i + 1).forEach(b => { span = Math.max(span, distanceM(a, b)); }));
       const route = routeUrl(c.places);
-      const html = `<div class="chon-cpop">
-        <p class="chon-cpop__head">${escapeHtml([area, `${n} chốn trong ${formatDistance(Math.max(span, 50))}`].filter(Boolean).join(' · '))}</p>
-        <ul class="chon-cpop__list">${c.places.slice(0, 8).map(p => `<li><button type="button" data-id="${escapeHtml(p.id)}">
-          <span class="chon-cpop__dot${placeState(p).state === 'visited' ? ' is-lit' : ''}" aria-hidden="true"></span>${escapeHtml(p.name)}</button></li>`).join('')}
-          ${n > 8 ? `<li class="chon-cpop__more">+${n - 8} chốn nữa</li>` : ''}</ul>
-        ${route ? `<a class="chon-cpop__route" href="${escapeHtml(route)}" target="_blank" rel="noopener noreferrer">Mở lộ trình ${Math.min(n, 10)} điểm</a>` : ''}
-        <button type="button" class="chon-cpop__zoom" data-act="zoom">Phóng to vùng này</button>
+      const html = `<div class="places-cpop">
+        <p class="places-cpop__head">${escapeHtml([area, `${n} chỗ trong ${formatDistance(Math.max(span, 50))}`].filter(Boolean).join(' · '))}</p>
+        <ul class="places-cpop__list">${c.places.slice(0, 8).map(p => `<li><button type="button" data-id="${escapeHtml(p.id)}">
+          <span class="places-cpop__dot${placeState(p).state === 'visited' ? ' is-visited' : ''}" aria-hidden="true"></span>${escapeHtml(p.name)}</button></li>`).join('')}
+          ${n > 8 ? `<li class="places-cpop__more">+${n - 8} chỗ nữa</li>` : ''}</ul>
+        ${route ? `<a class="places-cpop__route" href="${escapeHtml(route)}" target="_blank" rel="noopener noreferrer">Mở lộ trình ${Math.min(n, 10)} điểm</a>` : ''}
+        <button type="button" class="places-cpop__zoom" data-act="zoom">Phóng to vùng này</button>
       </div>`;
-      m.bindPopup(html, { className: 'chon-cpop-wrap', closeButton: true, maxWidth: 280, minWidth: 240, offset: [0, -14] });
+      m.bindPopup(html, { className: 'places-cpop-wrap', closeButton: true, maxWidth: 280, minWidth: 240, offset: [0, -14] });
       m.on('popupopen', (e) => {
         const el = e.popup.getElement();
         el?.querySelectorAll('[data-id]').forEach(btn => btn.addEventListener('click', () => {
@@ -195,22 +195,23 @@ export default function ChonMap({
         });
       });
       m.addTo(group);
-      c.places.forEach(p => next.set(p.id, m));   // rê thẻ của chốn trong cụm → bong bóng sáng
+      c.places.forEach(p => next.set(p.id, m));   // rê thẻ của chỗ trong cụm → bong bóng sáng
     }
 
     for (const p of singles) {
-      const lit = placeState(p).state === 'visited';
+      const visited = placeState(p).state === 'visited';
       const icon = L.divIcon({
-        className: `chon-pin${lit ? ' is-lit' : ''}`,
-        html: `<span class="chon-pin__dot">${LANTERN_SVG(lit)}</span>`,
+        className: `places-pin${visited ? ' is-visited' : ''}`,
+        html: `<span class="places-pin__dot">${DOT_SVG(visited)}</span>`,
         iconSize: [38, 38],
         iconAnchor: [19, 19],
       });
       const m = L.marker([p.lat, p.lng], {
-        icon, keyboard: true, title: p.name, alt: `${p.name}, ${lit ? 'đã đến' : 'muốn đến'}`, riseOnHover: true,
+        icon, keyboard: true, title: p.name, alt: `${p.name}, ${visited ? 'đã đến' : 'muốn đến'}`, riseOnHover: true,
       });
-      m.bindTooltip(escapeHtml(p.name), { direction: 'top', offset: [0, -18], className: 'chon-map-tip' });
+      m.bindTooltip(escapeHtml(p.name), { direction: 'top', offset: [0, -18], className: 'places-map-tip' });
       m.on('click', () => cbRef.current.onSelect?.(p));
+      m.on('keypress', (e) => { if (e.originalEvent.key === 'Enter') cbRef.current.onSelect?.(p); });   // Leaflet chỉ tự lo Enter cho marker có popup
       m.addTo(group);
       next.set(p.id, m);
     }
@@ -224,7 +225,7 @@ export default function ChonMap({
     }
   }, [ready, mini, places, zoom]);
 
-  // Thẻ đang rê ↔ ghim sáng (chốn nằm trong cụm → bong bóng của cụm sáng)
+  // Thẻ đang rê ↔ ghim sáng (chỗ nằm trong cụm → bong bóng của cụm sáng)
   useEffect(() => {
     if (!ready) return;
     const hot = hoveredId ? markersRef.current.get(hoveredId) : null;
@@ -242,13 +243,13 @@ export default function ChonMap({
     meRef.current = null;
     if (hasCoords(origin)) {
       meRef.current = L.marker([origin.lat, origin.lng], {
-        icon: L.divIcon({ className: 'chon-me', html: '<span></span>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        icon: L.divIcon({ className: 'places-me', html: '<span></span>', iconSize: [16, 16], iconAnchor: [8, 8] }),
         keyboard: false, interactive: false, alt: 'Vị trí của bạn',
       }).addTo(mapRef.current);
     }
   }, [ready, mini, origin]);
 
-  // Căn tới cụm / chốn được yêu cầu
+  // Căn tới cụm / chỗ được yêu cầu
   useEffect(() => {
     if (!ready || !focus?.points?.length) return;
     const pts = focus.points.filter(hasCoords).map(p => [p.lat, p.lng]);
@@ -269,8 +270,8 @@ export default function ChonMap({
     if (!pinRef.current) {
       pinRef.current = L.marker([pin.lat, pin.lng], {
         draggable: true,
-        icon: L.divIcon({ className: 'chon-pin chon-pin--drop', html: `<span class="chon-pin__dot">${LANTERN_SVG(true)}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] }),
-        alt: 'Vị trí chốn — kéo để chỉnh',
+        icon: L.divIcon({ className: 'places-pin places-pin--drop', html: `<span class="places-pin__dot">${DOT_SVG(true)}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] }),
+        alt: 'Vị trí — kéo để chỉnh',
       }).addTo(mapRef.current);
       pinRef.current.on('dragend', e => {
         const ll = e.target.getLatLng();
@@ -289,51 +290,51 @@ export default function ChonMap({
   const zoomBy = d => mapRef.current?.[d > 0 ? 'zoomIn' : 'zoomOut']();
 
   return (
-    <div className={`chon-map${mini ? ' chon-map--mini' : ''}`}>
-      <div ref={boxRef} className="chon-map__canvas" role="region" aria-label={mini ? 'Bản đồ chọn vị trí chốn' : 'Bản đồ chốn'} />
+    <div className={`places-map${mini ? ' places-map--mini' : ''}`}>
+      <div ref={boxRef} className="places-map__canvas" role="region" aria-label={mini ? 'Bản đồ chọn vị trí' : 'Bản đồ các chỗ đã lưu'} />
       {mini && (
         <>
-          <span className="chon-map__chip" aria-hidden="true">{hasCoords(pin) ? 'Kéo ghim cho đúng' : 'Chạm để cắm ghim'}</span>
-          {/* caption: một ô nhập (thanh địa chỉ của form Lưu chốn) — label để bấm cả thanh là vào ô */}
+          <span className="places-map__chip" aria-hidden="true">{hasCoords(pin) ? 'Kéo ghim cho đúng' : 'Chạm để cắm ghim'}</span>
+          {/* caption: một ô nhập (thanh địa chỉ của form Lưu chỗ) — label để bấm cả thanh là vào ô */}
           {caption && (
-            <label className="chon-map__caption"><AppIcon name="mapPin" size={14} />{caption}</label>
+            <label className="places-map__caption"><AppIcon name="mapPin" size={14} />{caption}</label>
           )}
         </>
       )}
-      {failed && <p className="chon-map__fail">Không tải được bản đồ. Kiểm tra mạng rồi mở lại trang.</p>}
+      {failed && <p className="places-map__fail">Không tải được bản đồ. Kiểm tra mạng rồi mở lại trang.</p>}
       {!mini && missingCount > 0 && (
-        <p className="chon-map__missing" role="status">
+        <p className="places-map__missing" role="status">
           <AppIcon name="mapPin" size={14} />
           {missingCount === places.length && !places.some(hasCoords)
-            ? `${missingCount} chốn chưa có vị trí nên chưa hiện trên bản đồ.`
-            : `${missingCount} chốn chưa có vị trí.`}
-          {' '}Sửa chốn → dán link Google Maps đầy đủ hoặc cắm ghim.
+            ? `${missingCount} chỗ chưa có vị trí nên chưa hiện trên bản đồ.`
+            : `${missingCount} chỗ chưa có vị trí.`}
+          {' '}Bấm Sửa ở từng chỗ → dán link Google Maps đầy đủ hoặc cắm ghim.
         </p>
       )}
 
       {!mini && onLayer && (
-        <div className="chon-map__layers chon-seg" role="group" aria-label="Lớp bản đồ">
+        <div className="places-map__layers places-seg" role="group" aria-label="Lớp bản đồ">
           {[['want', 'Muốn đến'], ['visited', 'Đã đến'], ['all', 'Tất cả']].map(([id, label]) => (
-            <button key={id} type="button" className={`chon-seg__btn${layer === id ? ' is-on' : ''}`}
+            <button key={id} type="button" className={`places-seg__btn${layer === id ? ' is-on' : ''}`}
               aria-pressed={layer === id} onClick={() => onLayer(id)}>{label}</button>
           ))}
         </div>
       )}
       {!mini && onLocate && (
-        <button type="button" className="chon-map__btn chon-map__locate" aria-label="Về vị trí của tôi" onClick={onLocate}>
+        <button type="button" className="places-map__btn places-map__locate" aria-label="Về vị trí của tôi" onClick={onLocate}>
           <AppIcon name="crosshair" size={18} />
         </button>
       )}
       {!mini && (
-        <div className="chon-map__zoom">
-          <button type="button" className="chon-map__btn" aria-label="Phóng to" onClick={() => zoomBy(1)}><AppIcon name="plus" size={17} /></button>
-          <button type="button" className="chon-map__btn" aria-label="Thu nhỏ" onClick={() => zoomBy(-1)}><AppIcon name="minus" size={17} /></button>
+        <div className="places-map__zoom">
+          <button type="button" className="places-map__btn" aria-label="Phóng to" onClick={() => zoomBy(1)}><AppIcon name="plus" size={17} /></button>
+          <button type="button" className="places-map__btn" aria-label="Thu nhỏ" onClick={() => zoomBy(-1)}><AppIcon name="minus" size={17} /></button>
         </div>
       )}
       {!mini && (
-        <div className="chon-map__legend" aria-hidden="true">
-          <span><i className="chon-legend-dot" />Muốn đến</span>
-          <span><i className="chon-legend-dot is-lit" />Đã đến</span>
+        <div className="places-map__legend" aria-hidden="true">
+          <span><i className="places-legend-dot" />Muốn đến</span>
+          <span><i className="places-legend-dot is-visited" />Đã đến</span>
         </div>
       )}
     </div>

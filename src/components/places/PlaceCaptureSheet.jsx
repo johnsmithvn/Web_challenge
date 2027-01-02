@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import AppIcon from '../AppIcon';
-import ChonSheet from './ChonSheet';
-import ChonMap from './ChonMap';
-import ChonKindArt from './ChonKindArt';
-import { KINDS, OCCASIONS, PLATFORMS, kindOf } from './chonData';
+import PlacesSheet from './PlacesSheet';
+import PlacesMap from './PlacesMap';
+import PlaceKindArt from './PlaceKindArt';
+import { KINDS, OCCASIONS, PLATFORMS, kindOf } from './placesData';
 import {
   cleanPlace, cleanSource, parseHours, formatHours, parseMapsUrl, detectPlatform, findDuplicatePlace, cleanList, looksLikeAddress, splitAddress, MAX_MUST_TRY,
 } from '../../utils/placeLogic';
@@ -26,7 +26,7 @@ const toForm = (place, prefill = {}) => {
     where,
     area: place?.area ?? '',
     // Khu vực đã lưu khác bản tự tách (user đã sửa tay) → giữ nguyên, không tự đè
-    // Chốn lưu từ bản hai ô cũ có thể mang cả địa chỉ trong cột khu vực → coi như chưa sửa tay, tự tách lại
+    // Chỗ lưu từ bản hai ô cũ có thể mang cả địa chỉ trong cột khu vực → coi như chưa sửa tay, tự tách lại
     areaTouched: !!place && (place.area || '') !== autoArea(where) && !looksLikeAddress(place.area || ''),
     ...restOf(place),
   };
@@ -44,9 +44,9 @@ const restOf = (place) => ({
 });
 
 /**
- * Lưu chốn / Sửa chốn (mockup 2B). Thứ tự như mockup: khối nguồn (tên, lời giới thiệu, ai giới thiệu) → Ở đâu
+ * Lưu chỗ / Sửa chỗ (mockup 2B). Thứ tự như mockup: khối nguồn (tên, lời giới thiệu, ai giới thiệu) → Ở đâu
  * (bản đồ nhỏ + thanh địa chỉ) → Loại → Món nên thử → Hợp với; giờ / giá / ghi chú gập dưới "Thêm…". Dán link Google Maps đầy đủ → tự điền toạ độ (và tên nếu trống).
- * Trùng tên + khu vực với chốn có sẵn → gợi ý thêm lời giới thiệu vào chốn đó thay vì tạo mới.
+ * Trùng tên + khu vực với chỗ có sẵn → gợi ý thêm lời giới thiệu vào chỗ đó thay vì tạo mới.
  * Ctrl+Enter lưu, Esc đóng.
  *
  * @param {object|null} place — có = Sửa (không hiện phần nguồn: nguồn sửa ở trang chi tiết)
@@ -54,7 +54,7 @@ const restOf = (place) => ({
  * @param {(fields, source, { plan }) => Promise<boolean>} onSave
  * @param {(existing, source) => Promise<boolean>} onMerge
  */
-export default function ChonCaptureSheet({ place = null, prefill = {}, places, onSave, onMerge, onClose }) {
+export default function PlaceCaptureSheet({ place = null, prefill = {}, places, onSave, onMerge, onClose }) {
   const editing = !!place;
   const [f, setF] = useState(() => toForm(place, prefill));
   const [src, setSrc] = useState({ url: prefill.url || '', author: '', quote: prefill.quote || '', platform: '' });
@@ -70,7 +70,7 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
   const [mergeDismissed, setMergeDismissed] = useState(false);
   const [locating, setLocating] = useState(false);
 
-  // Tâm bản đồ nhỏ khi chưa có ghim: chốn mới nhất có toạ độ (thường cùng thành phố) — không đóng cứng TP.HCM
+  // Tâm bản đồ nhỏ khi chưa có ghim: chỗ mới nhất có toạ độ (thường cùng thành phố) — không đóng cứng TP.HCM
   const recentCenter = useMemo(() => {
     const p = (places || []).find(x => Number.isFinite(x.lat) && Number.isFinite(x.lng));
     return p ? { lat: p.lat, lng: p.lng } : null;
@@ -172,64 +172,66 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
   };
 
-  const subtitle = editing ? 'Sửa thông tin chốn'
+  const subtitle = editing ? 'Sửa thông tin đã lưu'
     : prefill.url ? <><AppIcon name="share" size={14} />Nhận từ Chia sẻ{srcPlatform && srcPlatform !== 'web' ? ` · ${PLATFORMS.find(p => p.id === srcPlatform)?.label}` : ''}</>
     : 'Nơi bạn muốn đến — ghi tên là đủ, còn lại tuỳ.';
 
   return (
-    <ChonSheet
-      title={editing ? 'Sửa chốn' : 'Lưu chốn'}
+    <PlacesSheet
+      title={editing ? 'Sửa chỗ đã lưu' : 'Lưu chỗ mới'}
       subtitle={subtitle}
       onClose={onClose}
+      draft={[f, src, dish]}
+      error={error}
       size="md"
       footer={(
         <>
           {!editing && (
-            <button type="button" className="chon-btn chon-btn--ghost" onClick={() => submit({ plan: true })} disabled={busy}>
+            <button type="button" className="places-btn places-btn--ghost" onClick={() => submit({ plan: true })} disabled={busy}>
               <AppIcon name="calendar" size={17} />Hẹn ngày
             </button>
           )}
-          <button type="button" className="chon-btn chon-btn--lamp chon-btn--grow" onClick={() => submit()} disabled={busy}>
-            <AppIcon name="lantern" size={18} />{editing ? 'Lưu thay đổi' : 'Lưu vào Muốn đến'}
+          <button type="button" className="places-btn places-btn--accent places-btn--grow" onClick={() => submit()} disabled={busy}>
+            <AppIcon name="mapPin" size={18} />{editing ? 'Lưu thay đổi' : 'Lưu vào Muốn đến'}
           </button>
         </>
       )}
     >
-      <form className="chon-form" onKeyDown={onKeyDown} onSubmit={e => { e.preventDefault(); submit(); }}>
+      <form className="places-form" onKeyDown={onKeyDown} onSubmit={e => { e.preventDefault(); submit(); }}>
         {/* Khối nguồn (mockup 2B): hình theo loại + nhãn nguồn | loại · khu vực, tên, lời giới thiệu, người giới thiệu.
             Mockup tự điền từ caption; chưa có bước đó nên các dòng này gõ thẳng trong khối. */}
-        <div className={`chon-cap-preview chon-kind--${kindNow.id}`}>
-          <div className="chon-cap-preview__art">
-            <ChonKindArt kind={kindNow.id} size={92} />
-            {srcLabel && <span className="chon-cap-preview__src">{srcLabel}</span>}
+        <div className={`places-cap-preview places-kind--${kindNow.id}`}>
+          <div className="places-cap-preview__art">
+            <PlaceKindArt kind={kindNow.id} size={92} />
+            {srcLabel && <span className="places-cap-preview__src">{srcLabel}</span>}
           </div>
-          <div className="chon-cap-preview__main">
-            <p className={`chon-card__kind chon-kind--${kindNow.id}`}>
+          <div className="places-cap-preview__main">
+            <p className={`places-card__kind places-kind--${kindNow.id}`}>
               <AppIcon name={kindNow.icon} size={14} />{kindNow.label}
-              {area && <span className="chon-card__area" title={area}>· {area}</span>}
+              {area && <span className="places-card__area" title={area}>· {area}</span>}
             </p>
             <input
-              className="chon-input chon-input--preview"
+              className="places-input places-input--preview"
               value={f.name}
               onChange={e => set('name', e.target.value)}
-              placeholder="Tên chốn"
-              aria-label="Tên chốn"
+              placeholder="Tên chỗ"
+              aria-label="Tên chỗ"
               maxLength={120}
               data-autofocus
               required
             />
             {editing ? (
-              place?.note && <p className="chon-cap-preview__quote">“{place.note}”</p>
+              place?.note && <p className="places-cap-preview__quote">“{place.note}”</p>
             ) : (
               <>
-                <textarea className="chon-input chon-input--bare chon-cap-preview__say" rows={2} value={src.quote} maxLength={500}
+                <textarea className="places-input places-input--bare places-cap-preview__say" rows={2} value={src.quote} maxLength={500}
                   onChange={e => setSrc(s => ({ ...s, quote: e.target.value }))}
                   placeholder="Lời giới thiệu: “Ốc hương rang muối ớt, đi nhóm 4 là vừa.”" aria-label="Lời giới thiệu" />
-                <div className="chon-cap-preview__by">
-                  <input className="chon-input chon-input--bare" value={src.author} maxLength={80}
+                <div className="places-cap-preview__by">
+                  <input className="places-input places-input--bare" value={src.author} maxLength={80}
                     onChange={e => setSrc(s => ({ ...s, author: e.target.value }))}
                     placeholder="Ai giới thiệu: @angi.dau, Minh…" aria-label="Người giới thiệu" />
-                  <button type="button" className={`chon-chip chon-chip--xs${src.platform === 'friend' ? ' is-on' : ''}`}
+                  <button type="button" className={`places-chip places-chip--xs${src.platform === 'friend' ? ' is-on' : ''}`}
                     aria-pressed={src.platform === 'friend'}
                     onClick={() => setSrc(s => ({ ...s, platform: s.platform === 'friend' ? '' : 'friend' }))}>
                     Bạn kể
@@ -240,47 +242,47 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
           </div>
         </div>
         {!editing && (
-          <label className="chon-input-icon">
+          <label className="places-input-icon">
             <AppIcon name="link" size={15} />
-            <input className="chon-input chon-input--bare" value={src.url} onChange={e => setSrc(s => ({ ...s, url: e.target.value }))}
+            <input className="places-input places-input--bare" value={src.url} onChange={e => setSrc(s => ({ ...s, url: e.target.value }))}
               placeholder="Link TikTok, Facebook, YouTube… (tuỳ chọn)" aria-label="Link giới thiệu" inputMode="url" />
             {/* Chỉ nhãn nền tảng đoán từ link — "Bạn kể" là nút riêng trong khối trên */}
             {src.url.trim() && srcPlatform && srcPlatform !== 'other' && srcPlatform !== 'friend' && (
-              <span className="chon-pill">{PLATFORMS.find(p => p.id === srcPlatform)?.label}</span>
+              <span className="places-pill">{PLATFORMS.find(p => p.id === srcPlatform)?.label}</span>
             )}
           </label>
         )}
 
         {duplicate && (
-          <div className="chon-merge" role="status">
-            <AppIcon name="lantern" size={18} />
-            <p>Đã có <strong>{duplicate.name}</strong>{duplicate.area ? ` · ${duplicate.area}` : ''}. Thêm lời giới thiệu này vào chốn đó?</p>
-            <div className="chon-merge__actions">
-              <button type="button" className="chon-btn chon-btn--soft chon-btn--sm" onClick={merge} disabled={busy}>Gộp vào</button>
-              <button type="button" className="chon-btn chon-btn--text chon-btn--sm" onClick={() => setMergeDismissed(true)}>Vẫn tạo mới</button>
+          <div className="places-merge" role="status">
+            <AppIcon name="mapPin" size={18} />
+            <p>Đã có <strong>{duplicate.name}</strong>{duplicate.area ? ` · ${duplicate.area}` : ''}. Thêm lời giới thiệu này vào chỗ đó?</p>
+            <div className="places-merge__actions">
+              <button type="button" className="places-btn places-btn--soft places-btn--sm" onClick={merge} disabled={busy}>Gộp vào</button>
+              <button type="button" className="places-btn places-btn--text places-btn--sm" onClick={() => setMergeDismissed(true)}>Vẫn tạo mới</button>
             </div>
           </div>
         )}
 
         {/* Ở đâu (mockup 2B): nhãn + "Dán link Google Maps" một hàng, bản đồ nhỏ có thanh địa chỉ đè ở đáy */}
-        <div className="chon-field">
-          <div className="chon-field__head">
-            <span className="chon-field__label">Ở đâu</span>
-            <span className="chon-field__tools">
-              <button type="button" className="chon-btn chon-btn--text chon-btn--sm" onClick={useMyLocation} disabled={locating}>
+        <div className="places-field">
+          <div className="places-field__head">
+            <span className="places-field__label">Ở đâu</span>
+            <span className="places-field__tools">
+              <button type="button" className="places-btn places-btn--text places-btn--sm" onClick={useMyLocation} disabled={locating}>
                 <AppIcon name="crosshair" size={14} />{locating ? 'Đang lấy…' : 'Tôi đang ở đây'}
               </button>
-              <button type="button" className="chon-btn chon-btn--text chon-btn--sm" aria-expanded={mapsOpen}
+              <button type="button" className="places-btn places-btn--text places-btn--sm" aria-expanded={mapsOpen}
                 onClick={() => setMapsOpen(o => !o)}>
                 <AppIcon name="link" size={14} />{f.maps_url ? 'Đổi link Google Maps' : 'Dán link Google Maps'}
               </button>
             </span>
           </div>
           {mapsOpen && (
-            <label className="chon-input-icon">
+            <label className="places-input-icon">
               <AppIcon name="link" size={15} />
               <input
-                className="chon-input chon-input--bare"
+                className="places-input places-input--bare"
                 value={mapsInput}
                 onChange={e => applyMaps(e.target.value)}
                 placeholder="Dán link Google Maps để lấy vị trí"
@@ -290,13 +292,13 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
               />
             </label>
           )}
-          {mapsMsg && <p className="chon-hint" role="status">{mapsMsg}</p>}
-          <ChonMap
+          {mapsMsg && <p className="places-hint" role="status">{mapsMsg}</p>}
+          <PlacesMap
             mini
             places={[]}
             fallbackCenter={recentCenter}
             caption={(
-              <input className="chon-map__addr" value={f.where} onChange={e => set('where', e.target.value)}
+              <input className="places-map__addr" value={f.where} onChange={e => set('where', e.target.value)}
                 placeholder="Địa chỉ, hoặc chỉ khu vực: Quận 4, Đà Lạt…" aria-label="Địa chỉ" maxLength={240} />
             )}
             pin={f.lat != null ? { lat: f.lat, lng: f.lng } : null}
@@ -304,41 +306,41 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
           />
           {/* Khu vực ngắn (lọc + nhãn thẻ) tự tách từ địa chỉ; chỉ hiện khi khác chữ đã gõ, cho sửa nếu tách sai */}
           {areaOpen ? (
-            <label className="chon-input-icon">
+            <label className="places-input-icon">
               <AppIcon name="mapPin" size={15} />
-              <input className="chon-input chon-input--bare" value={area} autoFocus maxLength={60}
+              <input className="places-input places-input--bare" value={area} autoFocus maxLength={60}
                 onChange={e => setF(prev => ({ ...prev, area: e.target.value, areaTouched: true }))}
                 onBlur={() => setAreaOpen(false)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setAreaOpen(false); } }}
                 placeholder="Khu vực để lọc: Đống Đa, Quận 4…" aria-label="Khu vực để lọc" />
             </label>
           ) : (f.areaTouched || (area && area !== f.where.trim()) || f.lat != null) && (
-            <p className="chon-hint chon-hint--row">
+            <p className="places-hint places-hint--row">
               <span>
                 {(f.areaTouched || (area && area !== f.where.trim())) && <>
                   Khu vực để lọc: <strong>{area || '—'}</strong>
-                  {' · '}<button type="button" className="chon-link" onClick={() => setAreaOpen(true)}>Sửa</button>
-                  {f.areaTouched && <>{' · '}<button type="button" className="chon-link"
+                  {' · '}<button type="button" className="places-link" onClick={() => setAreaOpen(true)}>Sửa</button>
+                  {f.areaTouched && <>{' · '}<button type="button" className="places-link"
                     onClick={() => setF(prev => ({ ...prev, areaTouched: false }))}>Tự tách lại</button></>}
                 </>}
               </span>
               {f.lat != null && (
-                <button type="button" className="chon-link" onClick={() => setF(prev => ({ ...prev, lat: null, lng: null }))}>Bỏ ghim</button>
+                <button type="button" className="places-link" onClick={() => setF(prev => ({ ...prev, lat: null, lng: null }))}>Bỏ ghim</button>
               )}
             </p>
           )}
         </div>
 
-        <fieldset className="chon-field">
-          <legend className="chon-field__label">Loại</legend>
-          <div className="chon-kind-grid" role="radiogroup" aria-label="Loại chốn">
+        <fieldset className="places-field">
+          <legend className="places-field__label">Loại</legend>
+          <div className="places-kind-grid" role="radiogroup" aria-label="Loại địa điểm">
             {KINDS.filter(k => k.id !== 'other' || f.kind === 'other').map(k => (
               <button
                 key={k.id}
                 type="button"
                 role="radio"
                 aria-checked={f.kind === k.id}
-                className={`chon-kind-opt chon-kind--${k.id}${f.kind === k.id ? ' is-on' : ''}`}
+                className={`places-kind-opt places-kind--${k.id}${f.kind === k.id ? ' is-on' : ''}`}
                 onClick={() => set('kind', k.id)}
               >
                 <AppIcon name={k.icon} size={20} />{k.label}
@@ -347,17 +349,17 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
           </div>
         </fieldset>
 
-        <div className="chon-field">
-          <span className="chon-field__label">Món nên thử <span className="chon-field__opt">· chạm để bỏ</span></span>
-          <div className="chon-chips">
+        <div className="places-field">
+          <span className="places-field__label">Món nên thử <span className="places-field__opt">· chạm để bỏ</span></span>
+          <div className="places-chips">
             {f.must_try.map(d => (
-              <button key={d} type="button" className="chon-chip chon-chip--dish is-on"
+              <button key={d} type="button" className="places-chip places-chip--dish is-on"
                 onClick={() => set('must_try', f.must_try.filter(x => x !== d))} aria-label={`Bỏ món ${d}`}>
                 <AppIcon name="check" size={13} weight="bold" />{d}
               </button>
             ))}
             {f.must_try.length < MAX_MUST_TRY && (
-              <input className="chon-input chon-input--chip" value={dish} onChange={e => setDish(e.target.value)}
+              <input className="places-input places-input--chip" value={dish} onChange={e => setDish(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); addDish(); } }}
                 onBlur={() => dish.trim() && addDish()}
                 placeholder="+ Thêm món" aria-label="Thêm món nên thử" maxLength={60} />
@@ -365,11 +367,11 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
           </div>
         </div>
 
-        <fieldset className="chon-field">
-          <legend className="chon-field__label">Hợp với</legend>
-          <div className="chon-chips" role="group" aria-label="Hợp với dịp nào">
+        <fieldset className="places-field">
+          <legend className="places-field__label">Hợp với</legend>
+          <div className="places-chips" role="group" aria-label="Hợp với dịp nào">
             {OCCASIONS.map(o => (
-              <button key={o.id} type="button" className={`chon-chip${f.occasions.includes(o.id) ? ' is-on' : ''}`}
+              <button key={o.id} type="button" className={`places-chip${f.occasions.includes(o.id) ? ' is-on' : ''}`}
                 aria-pressed={f.occasions.includes(o.id)} onClick={() => toggleIn('occasions', o.id)}>
                 {o.label}
               </button>
@@ -379,21 +381,21 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
 
         {/* Ngoài mockup: giờ / giá / ghi chú (trang chi tiết hiện chúng) — gập lại cho form gọn như 2B */}
         {!more ? (
-          <button type="button" className="chon-more-btn" onClick={() => setMore(true)} aria-expanded="false">
+          <button type="button" className="places-more-btn" onClick={() => setMore(true)} aria-expanded="false">
             <AppIcon name="plus" size={15} />Thêm giờ mở cửa, giá, ghi chú
           </button>
         ) : (
           <>
-            <div className="chon-field">
-              <span className="chon-field__label" id="chon-hours-l">Giờ mở cửa</span>
-              <div className="chon-hours" role="group" aria-labelledby="chon-hours-l">
-                <input type="time" className="chon-input" value={f.hours.open} aria-label="Giờ mở"
+            <div className="places-field">
+              <span className="places-field__label" id="places-hours-l">Giờ mở cửa</span>
+              <div className="places-hours" role="group" aria-labelledby="places-hours-l">
+                <input type="time" className="places-input" value={f.hours.open} aria-label="Giờ mở"
                   onChange={e => set('hours', { ...f.hours, open: e.target.value })} />
-                <span className="chon-hours__dash" aria-hidden="true">–</span>
-                <input type="time" className="chon-input" value={f.hours.close} aria-label="Giờ đóng"
+                <span className="places-hours__dash" aria-hidden="true">–</span>
+                <input type="time" className="places-input" value={f.hours.close} aria-label="Giờ đóng"
                   onChange={e => set('hours', { ...f.hours, close: e.target.value })} />
                 {(f.hours.open || f.hours.close) && (
-                  <button type="button" className="chon-icon-btn chon-icon-btn--sm" aria-label="Bỏ giờ mở cửa"
+                  <button type="button" className="places-icon-btn places-icon-btn--sm" aria-label="Bỏ giờ mở cửa"
                     onClick={() => set('hours', { ...f.hours, open: '', close: '' })}>
                     <AppIcon name="x" size={13} />
                   </button>
@@ -401,29 +403,27 @@ export default function ChonCaptureSheet({ place = null, prefill = {}, places, o
               </div>
             </div>
 
-            <div className="chon-row2">
-              <label className="chon-field">
-                <span className="chon-field__label">Giá / người</span>
-                <input className="chon-input" value={f.price} onChange={e => set('price', e.target.value)}
+            <div className="places-row2">
+              <label className="places-field">
+                <span className="places-field__label">Giá / người</span>
+                <input className="places-input" value={f.price} onChange={e => set('price', e.target.value)}
                   placeholder="120k" inputMode="decimal" />
               </label>
-              <label className="chon-field">
-                <span className="chon-field__label">Ngày nghỉ <span className="chon-field__opt">· tuỳ chọn</span></span>
-                <input className="chon-input" value={f.hours.off} onChange={e => set('hours', { ...f.hours, off: e.target.value })}
+              <label className="places-field">
+                <span className="places-field__label">Ngày nghỉ <span className="places-field__opt">· tuỳ chọn</span></span>
+                <input className="places-input" value={f.hours.off} onChange={e => set('hours', { ...f.hours, off: e.target.value })}
                   placeholder="nghỉ thứ Hai" maxLength={60} />
               </label>
             </div>
 
-            <label className="chon-field">
-              <span className="chon-field__label">Ghi chú riêng</span>
-              <textarea className="chon-input chon-textarea" rows={2} value={f.note} maxLength={2000}
+            <label className="places-field">
+              <span className="places-field__label">Ghi chú riêng</span>
+              <textarea className="places-input places-textarea" rows={2} value={f.note} maxLength={2000}
                 onChange={e => set('note', e.target.value)} placeholder="Nên tới sau 21h, gửi xe đầu hẻm…" />
             </label>
           </>
         )}
-
-        {error && <p className="chon-error" role="alert">{error}</p>}
       </form>
-    </ChonSheet>
+    </PlacesSheet>
   );
 }

@@ -1218,7 +1218,7 @@ select.fin-input { color-scheme: dark; cursor: pointer; }
   border: 1px solid var(--n-border, #E8E8EF); padding: 0 10px; font-size: 13px; outline: none;
   background: var(--n-card); color: var(--n-txt);
 }
-/* SearchSelect dùng chung (ô Tên món): map token nó đọc sang --n-* như Chốn / Knowledge; menu nền đặc.
+/* SearchSelect dùng chung (ô Tên món): map token nó đọc sang --n-* như Places / Knowledge; menu nền đặc.
    Ô gõ bên trong bỏ chiều cao của `.fin-item-row input` — khung nằm ở .search-select__control. */
 .finance-module .search-select {
   --color-bg: var(--n-card);

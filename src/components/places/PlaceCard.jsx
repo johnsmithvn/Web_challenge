@@ -1,15 +1,15 @@
 import { memo } from 'react';
 import AppIcon from '../AppIcon';
-import ChonKindArt from './ChonKindArt';
-import { kindOf, PLATFORM } from './chonData';
+import PlaceKindArt from './PlaceKindArt';
+import { kindOf, PLATFORM } from './placesData';
 import { placeState, planBadge, timeAgo, distanceM, formatDistance, hasCoords } from '../../utils/placeLogic';
 
 /**
- * Thẻ chốn (mockup 2A): hình theo loại + nhãn nguồn, nút đèn góc phải, loại · khu vực, tên, lời trích,
- * ngày lưu · khoảng cách. Đã đến: đèn sáng + sao. Có hẹn: viên hẹn.
- * Bấm thẻ = mở chi tiết; nút đèn = thắp đèn; ⋯ / chuột phải = menu thao tác.
+ * Thẻ chỗ (mockup 2A): hình theo loại + nhãn nguồn, nút dấu tích góc phải, loại · khu vực, tên, lời trích,
+ * ngày lưu · khoảng cách. Đã đến: dấu tích đặc + sao. Có hẹn: viên hẹn.
+ * Bấm thẻ = mở chi tiết; nút dấu tích = đánh dấu đã đến; ⋯ / chuột phải = menu thao tác.
  */
-function ChonPlaceCard({ place, origin, today, active, trip = null, onOpenTrip, onOpen, onLight, onMenu, onHover }) {
+function PlaceCard({ place, origin, today, active, trip = null, onOpenTrip, onOpen, onVisit, onMenu, onHover }) {
   const kind = kindOf(place.kind);
   const st = placeState(place);
   const visited = st.state === 'visited';
@@ -22,44 +22,44 @@ function ChonPlaceCard({ place, origin, today, active, trip = null, onOpenTrip, 
 
   return (
     <article
-      className={`chon-card${visited ? ' is-visited' : ''}${active ? ' is-active' : ''}`}
+      className={`places-card${visited ? ' is-visited' : ''}${active ? ' is-active' : ''}`}
       onMouseEnter={() => onHover?.(place.id)}
       onMouseLeave={() => onHover?.(null)}
       onContextMenu={e => { e.preventDefault(); onMenu(place, { x: e.clientX, y: e.clientY }); }}
     >
-      <div className={`chon-card__art chon-kind--${kind.id}`}>
-        <ChonKindArt kind={kind.id} />
+      <div className={`places-card__art places-kind--${kind.id}`}>
+        <PlaceKindArt kind={kind.id} />
         {platform && firstSource.platform !== 'other' && (
-          <span className="chon-card__src">
+          <span className="places-card__src">
             {platform.video && <AppIcon name="play" size={10} weight="fill" />}
             {platform.label}
           </span>
         )}
         <button
           type="button"
-          className={`chon-lamp-btn${visited ? ' is-lit' : ''}`}
-          onClick={() => onLight(place)}
-          aria-label={visited ? `Thắp thêm một lần: ${place.name}` : `Thắp đèn: đánh dấu đã đến ${place.name}`}
-          title={visited ? 'Thắp thêm một lần' : 'Thắp đèn · tôi đã đến'}
+          className={`places-visited-btn${visited ? ' is-visited' : ''}`}
+          onClick={() => onVisit(place)}
+          aria-label={visited ? `Ghi thêm một lần đến ${place.name}` : `Đánh dấu đã đến ${place.name}`}
+          title={visited ? 'Ghi thêm một lần đến' : 'Đánh dấu đã đến'}
         >
-          <AppIcon name="lantern" size={18} weight={visited ? 'fill' : 'regular'} />
+          <AppIcon name="checkCircle" size={18} weight={visited ? 'fill' : 'regular'} />
         </button>
       </div>
 
-      <div className="chon-card__body">
-        <p className={`chon-card__kind chon-kind--${kind.id}`}>
+      <div className="places-card__body">
+        <p className={`places-card__kind places-kind--${kind.id}`}>
           <AppIcon name={kind.icon} size={14} />
           {kind.label}
-          {place.area && <span className="chon-card__area" title={place.area}>· {place.area}</span>}
+          {place.area && <span className="places-card__area" title={place.area}>· {place.area}</span>}
         </p>
         {/* Nút phủ cả thẻ để mở chi tiết — tên là nhãn truy cập */}
-        <h3 className="chon-card__name">
-          <button type="button" className="chon-card__open" onClick={() => onOpen(place)}>{place.name}</button>
+        <h3 className="places-card__name">
+          <button type="button" className="places-card__open" onClick={() => onOpen(place)}>{place.name}</button>
         </h3>
         {visited ? (
-          <p className="chon-card__visit">
+          <p className="places-card__visit">
             {st.rating != null && (
-              <span className="chon-stars-mini" aria-label={`${st.rating} sao`}>
+              <span className="places-stars-mini" aria-label={`${st.rating} sao`}>
                 <AppIcon name="star" size={13} weight="fill" />{st.rating}
               </span>
             )}
@@ -68,36 +68,36 @@ function ChonPlaceCard({ place, origin, today, active, trip = null, onOpenTrip, 
           </p>
         ) : null}
         {visited && lastNote ? (
-          <p className="chon-card__quote">“{lastNote}”</p>
+          <p className="places-card__quote">“{lastNote}”</p>
         ) : quoteSource ? (
-          <p className="chon-card__quote">
-            “{quoteSource.quote}”{quoteSource.author && <span className="chon-card__by"> — {quoteSource.author}</span>}
+          <p className="places-card__quote">
+            “{quoteSource.quote}”{quoteSource.author && <span className="places-card__by"> — {quoteSource.author}</span>}
           </p>
         ) : place.note ? (
-          <p className="chon-card__quote chon-card__quote--plain">{place.note}</p>
+          <p className="places-card__quote places-card__quote--plain">{place.note}</p>
         ) : null}
         {trip && (
-          <button type="button" className="chon-link chon-card__trip" onClick={() => onOpenTrip(trip)}>
+          <button type="button" className="places-link places-card__trip" onClick={() => onOpenTrip(trip)}>
             <AppIcon name="flag" size={13} />
             Chuyến đi · {(trip.trip_options || []).length ? `${trip.trip_options.length} lựa chọn tour` : trip.title}
           </button>
         )}
-        <p className="chon-card__meta">
-          <span className="chon-card__when">
+        <p className="places-card__meta">
+          <span className="places-card__when">
             {visited ? `đến ${timeAgo(`${st.lastVisit.visited_on}T12:00:00`)}` : `lưu ${timeAgo(place.created_at)}`}
           </span>
           {badge && (
-            <span className={`chon-pill chon-pill--plan${badge.overdue ? ' is-overdue' : ''}`}>
+            <span className={`places-pill places-pill--plan${badge.overdue ? ' is-overdue' : ''}`}>
               <AppIcon name="calendar" size={12} />{badge.label}
             </span>
           )}
-          {dist && <span className="chon-card__dist"><AppIcon name="navigationArrow" size={12} />{dist}</span>}
+          {dist && <span className="places-card__dist"><AppIcon name="navigationArrow" size={12} />{dist}</span>}
         </p>
       </div>
 
       <button
         type="button"
-        className="chon-icon-btn chon-card__more"
+        className="places-icon-btn places-card__more"
         aria-label={`Thao tác với ${place.name}`}
         onClick={e => { const r = e.currentTarget.getBoundingClientRect(); onMenu(place, { x: r.right - 200, y: r.bottom + 4 }); }}
       >
@@ -107,4 +107,4 @@ function ChonPlaceCard({ place, origin, today, active, trip = null, onOpenTrip, 
   );
 }
 
-export default memo(ChonPlaceCard);
+export default memo(PlaceCard);

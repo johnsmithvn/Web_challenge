@@ -18,15 +18,15 @@ const PRIMARY_NAV = [
   { to: '/tasks',     icon: 'pushPin', label: 'Nhiệm Vụ' },
   { to: '/collect',   icon: 'book', label: 'Knowledge' },
   { to: '/books',     icon: 'books', label: 'Tủ sách' },
-  { to: '/chon',      icon: 'lantern', label: 'Chốn' },
+  { to: '/places',      icon: 'mapPin', label: 'Places' },
   { to: '/finance',   icon: 'wallet', label: 'Finance' },
   { to: '/body',      icon: 'barbell', label: 'Body' },
   { to: '/accounts',  icon: 'lock', label: 'Tài Khoản' },
 ];
 
 // Bottom tabs giữ 5 workflow thường dùng để vùng chạm không bị co quá nhỏ.
-// Tủ sách và Chốn nằm ở menu Thêm trên điện thoại.
-const MOBILE_PRIMARY_NAV = PRIMARY_NAV.filter(link => !['/accounts', '/books', '/chon'].includes(link.to));
+// Tủ sách và Places nằm ở menu Thêm trên điện thoại.
+const MOBILE_PRIMARY_NAV = PRIMARY_NAV.filter(link => !['/accounts', '/books', '/places'].includes(link.to));
 
 const FINANCE_NAV = [
   { to: '/finance/overview', icon: 'chartDonut', label: 'Tổng quan' },
@@ -44,7 +44,7 @@ const SECONDARY_NAV = [
 
 const MOBILE_MORE_NAV = [
   { to: '/books', icon: 'books', label: 'Tủ sách' },
-  { to: '/chon', icon: 'lantern', label: 'Chốn' },
+  { to: '/places', icon: 'mapPin', label: 'Places' },
   { to: '/accounts', icon: 'lock', label: 'Tài Khoản' },
   ...SECONDARY_NAV,
 ];
@@ -192,9 +192,9 @@ export default function Navbar() {
   const isFinance = location.pathname.startsWith('/finance');
   // Knowledge có hàng trên + tab đáy riêng (khi đã đăng nhập; chưa thì cần thanh chung để đăng nhập)
   const isKnowledge = location.pathname.startsWith('/collect') && !!user;
-  // Chốn cũng vậy: thanh trên + tab đáy riêng trên điện thoại khi đã đăng nhập (body.in-chon-workspace)
-  const isChon = location.pathname.startsWith('/chon') && !!user;
-  const hideGlobalMobileNav = isBody || isFinance || isKnowledge || isChon;
+  // Places cũng vậy: thanh trên + tab đáy riêng trên điện thoại khi đã đăng nhập (body.in-places-workspace)
+  const isPlaces = location.pathname.startsWith('/places') && !!user;
+  const hideGlobalMobileNav = isBody || isFinance || isKnowledge || isPlaces;
   if (isLanding && !user) return showAuth ? <AuthModal onClose={() => setShowAuth(false)} /> : null;
 
   return (

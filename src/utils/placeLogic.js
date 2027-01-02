@@ -1,12 +1,13 @@
 /**
- * placeLogic.js — logic thuần của module Chốn (test: src/__tests__/core/placeLogic.test.js).
+ * placeLogic.js — logic thuần của module Places (test: src/__tests__/core/placeLogic.test.js).
  *
- * Không Supabase, không React, không import JSON (danh mục loại chốn nằm ở src/data/place-kinds.json,
- * test đối chiếu id hai bên). Một chốn (`place`) là dòng `places` kèm `place_sources` và `place_visits`
+ * Không Supabase, không React, không import JSON (danh mục loại chỗ nằm ở src/data/place-kinds.json,
+ * test đối chiếu id hai bên). Một chỗ (`place`) là dòng `places` kèm `place_sources` và `place_visits`
  * do usePlaces nạp. "Muốn đến" / "Đã đến" không lưu: đã đến = có ít nhất một lần đến.
  */
 import { normalizeVi } from './kbDeriveUtils.js';
 import { normalizeHttpUrl, getDriveStreamUrl } from './mediaUtils.js';
+import { toDateStr } from './dateUtils.js';
 
 const DAY_MS = 86400000;
 
@@ -51,7 +52,7 @@ export function placeState(place) {
 
 /* ── Tìm & lọc ──────────────────────────────────────────────── */
 
-/** Toàn bộ chữ tìm được của một chốn, đã bỏ dấu. */
+/** Toàn bộ chữ tìm được của một chỗ, đã bỏ dấu. */
 export function placeSearchText(place) {
   const parts = [
     place.name, place.area, place.address, place.note, place.hours_note,
@@ -94,7 +95,7 @@ export function countBy(places, key) {
   return map;
 }
 
-/** Khu vực đã dùng, gộp cách viết khác hoa thường / dấu ("quận 4" = "Quận 4"), nhiều chốn trước. */
+/** Khu vực đã dùng, gộp cách viết khác hoa thường / dấu ("quận 4" = "Quận 4"), nhiều chỗ trước. */
 export function areaOptions(places) {
   const map = new Map();
   for (const p of places || []) {
@@ -151,8 +152,8 @@ export function sortPlaces(list, mode = 'recent', origin = null) {
 }
 
 /**
- * Gom chốn gần nhau (gợi ý "một tối đi 3 chỗ"). Tham lam: chọn chốn có nhiều hàng xóm trong
- * `radiusM` nhất làm tâm, lấy nó + hàng xóm thành một cụm, bỏ khỏi tập, lặp lại. Mỗi chốn thuộc
+ * Gom chỗ gần nhau (gợi ý "một tối đi 3 chỗ"). Tham lam: chọn chỗ có nhiều hàng xóm trong
+ * `radiusM` nhất làm tâm, lấy nó + hàng xóm thành một cụm, bỏ khỏi tập, lặp lại. Mỗi chỗ thuộc
  * tối đa một cụm. Cụm nhỏ hơn `minSize` không tính.
  * @returns {{ places: object[], center: {lat,lng}, area: string, spanM: number }[]} cụm lớn trước
  */
@@ -187,8 +188,8 @@ export function nearbyClusters(places, { radiusM = 1000, minSize = 3 } = {}) {
 }
 
 /**
- * Gom ghim trên bản đồ theo lưới điểm ảnh ở mức zoom hiện tại (Web Mercator, ô `cellPx`): chốn rơi cùng ô thành một
- * bong bóng số. O(n) — dùng cho bản đồ (nearbyClusters ở trên là gợi ý "một buổi", chậm hơn với nhiều chốn).
+ * Gom ghim trên bản đồ theo lưới điểm ảnh ở mức zoom hiện tại (Web Mercator, ô `cellPx`): chỗ rơi cùng ô thành một
+ * bong bóng số. O(n) — dùng cho bản đồ (nearbyClusters ở trên là gợi ý "một buổi", chậm hơn với nhiều chỗ).
  * Từ `maxZoom` trở lên không gom.
  * @returns {{ singles: object[], clusters: { places: object[], center: {lat,lng} }[] }}
  */
@@ -220,7 +221,7 @@ export function clusterByGrid(places, zoom, { cellPx = 64, maxZoom = 16 } = {}) 
   return { singles, clusters };
 }
 
-/** Chốn muốn đến khác trong bán kính, gần trước (khối "Gần đây cũng muốn đến"). */
+/** Chỗ muốn đến khác trong bán kính, gần trước (khối "Gần đây cũng muốn đến"). */
 export function nearbyWant(place, places, { radiusM = 1000, limit = 3 } = {}) {
   if (!hasCoords(place)) return [];
   return (places || [])
@@ -370,9 +371,9 @@ export function formatHours({ open = '', close = '', off = '' } = {}) {
 }
 
 /**
- * Link Google Maps chỉ đường qua nhiều chốn (thẻ cụm "Mở lộ trình N điểm", mockup 2A). Bỏ chốn không toạ độ;
- * xếp tham lam gần nhất trước (bắt đầu từ chốn đầu); không đặt origin để Maps tự lấy vị trí hiện tại.
- * Maps nhận tối đa 9 điểm dừng giữa → tối đa 10 chốn. Ít hơn 1 chốn → ''.
+ * Link Google Maps chỉ đường qua nhiều chỗ (thẻ cụm "Mở lộ trình N điểm", mockup 2A). Bỏ chỗ không toạ độ;
+ * xếp tham lam gần nhất trước (bắt đầu từ chỗ đầu); không đặt origin để Maps tự lấy vị trí hiện tại.
+ * Maps nhận tối đa 9 điểm dừng giữa → tối đa 10 chỗ. Ít hơn 1 chỗ → ''.
  */
 export function routeUrl(places) {
   const pts = (places || []).filter(hasCoords);
@@ -396,7 +397,7 @@ export function routeUrl(places) {
 const nameKey = s => normalizeVi(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 /**
- * Chốn đã có trùng tên (bỏ dấu, bỏ ký tự lạ) và cùng khu vực. Một bên chưa ghi khu vực vẫn tính là
+ * Chỗ đã có trùng tên (bỏ dấu, bỏ ký tự lạ) và cùng khu vực. Một bên chưa ghi khu vực vẫn tính là
  * trùng; hai khu vực khác nhau thì không.
  */
 export function findDuplicatePlace(places, { name, area = '' }, excludeId = null) {
@@ -463,6 +464,13 @@ export function shortDay(ymd) {
   return `${WEEKDAYS[d.getUTCDay()]} ${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
 }
 
+/** "27/11" — cột ngày ('yyyy-mm-dd') lấy thẳng; mốc giờ của DB (UTC) đổi về giờ máy trước, không thì lưu lúc sáng sớm lùi một ngày. */
+export function ddmm(iso) {
+  if (!Number.isFinite(Date.parse(iso))) return '';
+  const ymd = iso.length > 10 ? toDateStr(new Date(iso)) : iso;
+  return `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
+}
+
 /**
  * Viên hẹn trên thẻ từ việc gắn bên Nhiệm vụ.
  * @param {{ due_date?: string|null, completed?: boolean }|null} task
@@ -505,13 +513,13 @@ export function formatPriceShort(vnd) {
 const trimTo = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /**
- * Chuẩn hoá form Lưu / Sửa chốn thành dòng `places`.
+ * Chuẩn hoá form Lưu / Sửa chỗ thành dòng `places`.
  * @returns {{ value: object }|{ error: string }}
  */
 export function cleanPlace(f = {}) {
   const name = trimTo(f.name, 200);
-  if (!name) return { error: 'Ghi tên chốn.' };
-  if (name.length > 120) return { error: 'Tên chốn quá dài (tối đa 120 ký tự).' };
+  if (!name) return { error: 'Ghi tên chỗ.' };
+  if (name.length > 120) return { error: 'Tên chỗ quá dài (tối đa 120 ký tự).' };
   const kind = PLACE_KIND_IDS.includes(f.kind) ? f.kind : 'other';
 
   const lat = f.lat === '' || f.lat == null ? null : Number(f.lat);
@@ -571,7 +579,7 @@ export function cleanSource(f = {}) {
 }
 
 /**
- * Chuẩn hoá form Thắp đèn thành tham số RPC light_place (trừ phần Tài chính).
+ * Chuẩn hoá form Đánh dấu đã đến thành tham số RPC light_place (trừ phần Tài chính).
  * @returns {{ value: object }|{ error: string }}
  */
 export function cleanVisit(f = {}, today) {

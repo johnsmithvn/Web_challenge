@@ -176,6 +176,8 @@ export default function TaskCard({
   menuOpen = false,
   focusAddSub = 0,
   dragProps,
+  dragging = false,       // đang bị kéo đi (thẻ nguồn) → hiệu ứng "nhấc" mờ + thu nhỏ
+  dropEdge = null,        // 'before' | 'after' — vạch báo vị trí thả khi kéo thẻ khác ngang qua
 }) {
   const { taskStyle } = useTheme();
   const m = taskCardModel(task, today);
@@ -354,7 +356,13 @@ export default function TaskCard({
   // variant === 'card' (Kanban desktop)
   const hasMeta = !!(m.run || subtasks.length || m.repeat || m.tags.length || docs.length);
   return (
-    <div className={`tk-card${selected ? ' is-selected' : ''}${menuOpen ? ' is-menu' : ''}`} style={{ ...style, '--tk-vt': `tkc-${task.id}` }} onClick={() => onOpen?.(task)} onContextMenu={onContextMenu} {...dragProps}>
+    <div
+      className={`tk-card${selected ? ' is-selected' : ''}${menuOpen ? ' is-menu' : ''}${dragging ? ' is-dragging' : ''}${dropEdge ? ` is-drop-${dropEdge}` : ''}`}
+      style={{ ...style, '--tk-vt': `tkc-${task.id}` }}
+      onClick={() => onOpen?.(task)}
+      onContextMenu={onContextMenu}
+      {...dragProps}
+    >
       <span className="tk-k-bar" />
       {elfDeco}
       {taskStyle === 'elf' && m.done && <ElfBloom />}

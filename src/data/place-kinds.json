@@ -1,5 +1,5 @@
 {
-  "_note": "Chốn: loại chốn, dịp, quay lại, nền tảng nguồn. `id` khớp CHECK trong migration places_v6_38_0.sql. `finance` = danh mục khi Thắp đèn ghi chi phí vào Tài chính: `category` là key nhóm, `sub` là key danh mục con THẬT trong finance-categories.json (null = chỉ nhóm). Màu từng loại nằm ở chon.css (--chon-kind-<id>), không ở đây.",
+  "_note": "Places: loại chỗ, dịp, quay lại, nền tảng nguồn. `id` khớp CHECK trong migration places_v6_38_0.sql. `finance` = danh mục khi Đánh dấu đã đến ghi chi phí vào Tài chính: `category` là key nhóm, `sub` là key danh mục con THẬT trong finance-categories.json (null = chỉ nhóm). Màu từng loại nằm ở places.css (--places-kind-<id>), không ở đây.",
   "kinds": [
     { "id": "food",   "label": "Ăn uống",  "icon": "forkKnife", "finance": { "category": "food",     "sub": "food.eatout" } },
     { "id": "cafe",   "label": "Cà phê",   "icon": "coffee",    "finance": { "category": "food",     "sub": "food.drinks" } },

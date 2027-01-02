@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v6.49.10 — 2027-01-02
+
+### Fixed
+- **Chốn — 13 lỗi sau khi soát theo Web Interface Guidelines:**
+  - Form (`ChonSheet.jsx`): đang nhập dở mà bấm nền mờ / Esc / nút đóng thì hỏi "Bỏ phần đang nhập?" (prop `draft`); lỗi khi
+    lưu hiện ngay trên nút ở chân (prop `error`) thay vì cuối form; Tab không chạy ra trang phía sau.
+  - Esc khi mở lịch hoặc ô dán link chỉ đóng lịch / ô đó (`DatePickerPopover.jsx`, `UrlInputPopover.jsx` dùng chung, nên form
+    Nhiệm vụ và trình soạn thảo cũng vậy); hộp Hẹn ngày đóng được bằng Esc.
+  - Xoá lựa chọn tour phải xác nhận. Khôi phục từ thùng rác bị lỗi thì báo. Tải chuyến đi lỗi thì hiện lỗi + Tải lại, không
+    còn báo "Chưa có chuyến đi nào"; tải chốn lỗi cũng không còn báo "Không thấy chốn này".
+  - Ngày lưu / ngày giới thiệu theo giờ máy (`placeLogic.ddmm`): trước đây cắt thẳng mốc UTC nên lưu trước 7 giờ sáng lùi
+    một ngày.
+  - Ô tìm ẩn ở Chuyến đi / Thùng rác (trước đây gõ vào không lọc gì). Món, mục tour, tên khu vực dài không tràn ngang.
+    Ô tích, ô Lời giới thiệu, Ai giới thiệu có dấu hiệu khi đang chọn. Enter mở được ghim lẻ trên bản đồ.
+
 ## v6.49.9 — 2027-01-01
 
 ### Fixed

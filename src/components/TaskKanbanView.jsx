@@ -85,6 +85,7 @@ export default function TaskKanbanView({
   const [touchX, setTouchX] = useState(null);
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
+  const [dropHint, setDropHint] = useState(null); // { taskId, before } — vạch báo vị trí thả khi rê qua 1 thẻ
   const [popover, setPopover] = useState(null); // { type, task, x, y } — type 'menu' = menu ⋯ (TaskActionMenu)
   const closePopover = useCallback(() => setPopover(null), []);
   const [expanded, setExpanded] = useState(() => new Set());
@@ -141,18 +142,22 @@ export default function TaskKanbanView({
   const grouped = useMemo(() => groupKanbanColumns(openTasks, completedList, range, PAGE_LOADED_AT), [openTasks, completedList, range]);
   const allVisible = useMemo(() => [...openTasks, ...completedList], [openTasks, completedList]);
 
-  const handleMoveTo = useCallback((task, target) => withSlide(async () => {
-    if (target === 'done') await completeTask(task.id);
-    else if (task.completed || task.status === 'completed' || task.status === 'done') await uncompleteTask(task.id, target);
-    else await updateTask(task.id, { status: target });
+  // Chỉ bọc phần optimistic (đồng bộ) trong view transition — KHÔNG await các hàm này, vì chúng
+  // tự cập nhật state ngay rồi mới gọi Supabase; await ở đây sẽ giữ màn hình đứng hình tới khi
+  // mạng xong, làm hiệu ứng trượt bị khựng/nặng thay vì mượt.
+  const handleMoveTo = useCallback((task, target) => withSlide(() => {
+    if (target === 'done') completeTask(task.id);
+    else if (task.completed || task.status === 'completed' || task.status === 'done') uncompleteTask(task.id, target);
+    else updateTask(task.id, { status: target });
   }), [completeTask, uncompleteTask, updateTask]);
 
-  const handleDrop = async (e, col) => {
+  const handleDrop = (e, col) => {
     e.preventDefault();
     setDragOverCol(null);
+    setDropHint(null);
     const task = allVisible.find((t) => t.id === draggedTaskId);
     setDraggedTaskId(null);
-    if (task && task.status !== col) await handleMoveTo(task, col);
+    if (task && task.status !== col) handleMoveTo(task, col);
   };
 
   const openPop = (type, task) => (e) => {
@@ -307,7 +312,10 @@ export default function TaskKanbanView({
             if (dragOverCol !== c.key) setDragOverCol(c.key);
           },
           onDragLeave: (e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setDragOverCol(null);
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              setDragOverCol(null);
+              setDropHint(null);
+            }
           },
           onDrop: (e) => handleDrop(e, c.key),
         };
@@ -415,6 +423,8 @@ export default function TaskKanbanView({
                   key={task.id}
                   variant="card"
                   {...cardProps(task)}
+                  dragging={draggedTaskId === task.id}
+                  dropEdge={draggedTaskId && draggedTaskId !== task.id && dropHint?.taskId === task.id ? (dropHint.before ? 'before' : 'after') : null}
                   dragProps={{
                     draggable: true,
                     onDragStart: (e) => {
@@ -425,6 +435,14 @@ export default function TaskKanbanView({
                     onDragEnd: () => {
                       setDraggedTaskId(null);
                       setDragOverCol(null);
+                      setDropHint(null);
+                    },
+                    // Thẻ khác rê ngang qua: báo sẽ thả trước/sau thẻ này theo vị trí con trỏ
+                    onDragOver: (e) => {
+                      if (draggedTaskId === task.id) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const before = e.clientY < rect.top + rect.height / 2;
+                      setDropHint((prev) => (prev?.taskId === task.id && prev.before === before ? prev : { taskId: task.id, before }));
                     },
                   }}
                 />

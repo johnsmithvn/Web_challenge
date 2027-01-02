@@ -1,7 +1,7 @@
 /**
- * Hình minh hoạ theo loại chốn (thay ảnh bìa) — nét sáng như mockup "Chốn" 2A.
- * Màu nét chính = currentColor (đặt bằng class .chon-kind--<kind>), nét phụ (khói, sao) = class `hi`
- * (--chon-art-hi). Thuần trang trí: aria-hidden.
+ * Hình minh hoạ theo loại chỗ (thay ảnh bìa) — nét sáng như mockup "Places" 2A.
+ * Màu nét chính = currentColor (đặt bằng class .places-kind--<kind>), nét phụ (khói, sao) = class `hi`
+ * (--places-art-hi). Thuần trang trí: aria-hidden.
  */
 const ART = {
   food: (
@@ -57,10 +57,10 @@ const ART = {
   ),
 };
 
-export default function ChonKindArt({ kind, size = 128 }) {
+export default function PlaceKindArt({ kind, size = 128 }) {
   return (
     <svg
-      className={`chon-art chon-kind--${ART[kind] ? kind : 'other'}`}
+      className={`places-art places-kind--${ART[kind] ? kind : 'other'}`}
       viewBox="0 0 200 140"
       width={size}
       height={Math.round(size * 0.7)}

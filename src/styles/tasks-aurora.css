@@ -1543,6 +1543,29 @@
   animation-timing-function: cubic-bezier(.2, .8, .2, 1);
 }
 
+/* Đang kéo thẻ này đi: mờ + thu nhỏ tại chỗ (giống "nhấc" lên), ảnh kéo nổi theo con trỏ là mặc định của trình duyệt */
+.tk-card.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+  box-shadow: none;
+  cursor: grabbing;
+}
+
+/* Vạch báo sẽ thả trước/sau thẻ này khi kéo 1 thẻ khác rê ngang qua */
+.tk-card.is-drop-before::before,
+.tk-card.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tk-accent);
+  box-shadow: 0 0 6px var(--tk-accent);
+}
+.tk-card.is-drop-before::before { top: 2px; }
+.tk-card.is-drop-after::after { bottom: 2px; }
+
 .tk-card:hover {
   border-color: var(--tk-card-bd-hover);
   box-shadow: var(--tk-card-shadow-hover);

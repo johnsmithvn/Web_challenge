@@ -4,14 +4,14 @@ import { useUserTasks } from '../../hooks/useUserTasks';
 import { toDateStr } from '../../utils/dateUtils';
 
 /**
- * Hẹn ngày đi một chốn → việc "Đi <tên chốn>" bên Nhiệm vụ (hạn = ngày chọn, giờ tuỳ chọn).
- * useUserTasks chỉ mount khi hộp này mở để trang Chốn không tải cả danh sách việc
+ * Hẹn ngày đi một chỗ → việc "Đi <tên chỗ>" bên Nhiệm vụ (hạn = ngày chọn, giờ tuỳ chọn).
+ * useUserTasks chỉ mount khi hộp này mở để trang Places không tải cả danh sách việc
  * lúc vào. Đang có hẹn chưa xong → DỜI việc đó (updateTask, giữ tên user có thể đã sửa), không tạo việc trùng;
  * chưa hẹn / hẹn cũ đã xong → tạo việc mới.
  *
  * @param {(task) => Promise<void>} onPlanned — task: { id, title, due_date, due_time, completed, moved }
  */
-export default function ChonPlanDialog({ place, onPlanned, onError, onClose }) {
+export default function PlacePlanDialog({ place, onPlanned, onError, onClose }) {
   const { addTask, updateTask } = useUserTasks();
   const picked = useRef({ date: '', time: '', saved: false, busy: false });
   const open = place.plan_task && !place.plan_task.completed ? place.plan_task : null;
@@ -39,13 +39,13 @@ export default function ChonPlanDialog({ place, onPlanned, onError, onClose }) {
   };
 
   return (
-    <div className="chon-sheet-backdrop chon-plan" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="chon-plan__box" role="dialog" aria-modal="true" aria-label={`Hẹn ngày đi ${place.name}`}>
-        <p className="chon-plan__title">{open ? 'Dời ngày đi' : 'Hẹn ngày đi'} <strong>{place.name}</strong></p>
-        <p className="chon-plan__sub">
+    <div className="places-sheet-backdrop places-plan" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="places-plan__box" role="dialog" aria-modal="true" aria-label={`Hẹn ngày đi ${place.name}`}>
+        <p className="places-plan__title">{open ? 'Dời ngày đi' : 'Hẹn ngày đi'} <strong>{place.name}</strong></p>
+        <p className="places-plan__sub">
           {open ? `Sẽ dời việc “${open.title}” bên Nhiệm vụ.` : `Sẽ thêm việc “Đi ${place.name}” vào Nhiệm vụ.`}
         </p>
-        <div className="chon-plan__picker">
+        <div className="places-plan__picker">
           <DatePickerPopover
             value={open?.due_date || toDateStr()}
             onChange={d => { picked.current.date = d; picked.current.saved = true; }}

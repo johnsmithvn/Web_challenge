@@ -1,5 +1,5 @@
 /**
- * placeLogic.test.js — Chốn: trạng thái, lọc / tìm không dấu, khoảng cách, cụm, link Maps, nền tảng,
+ * placeLogic.test.js — Places: trạng thái, lọc / tìm không dấu, khoảng cách, cụm, link Maps, nền tảng,
  * gộp trùng, món, nhãn hẹn, kiểm form.
  *
  * Run: node src/__tests__/core/placeLogic.test.js
@@ -10,7 +10,7 @@ import {
   PLACE_KIND_IDS, OCCASION_IDS, REVISIT_IDS, PLATFORM_IDS,
   placeState, filterPlaces, areaOptions, distanceM, formatDistance, sortPlaces, nearbyClusters, nearbyWant, clusterByGrid, routeUrl,
   parseHours, formatHours, parseMapsUrl, detectPlatform, directionsUrl, findDuplicatePlace, looksLikeAddress, splitAddress, cleanList, dishMentions, ratingLabel,
-  shortDay, planBadge, timeAgo, formatPriceShort, cleanPlace, cleanSource, cleanVisit, photoSrc, MAX_PHOTOS,
+  shortDay, ddmm, planBadge, timeAgo, formatPriceShort, cleanPlace, cleanSource, cleanVisit, photoSrc, MAX_PHOTOS,
 } from '../../utils/placeLogic.js';
 
 const p = (id, name, extra = {}) => ({
@@ -67,7 +67,7 @@ assert.deepEqual(placeState(p(1, 'A')), { state: 'want', lastVisit: null, visitC
   assert.deepEqual(filterPlaces(list, { query: 'ANGI' }).map(x => x.id), [3], 'tìm theo người giới thiệu');
   assert.deepEqual(filterPlaces(list, { query: 'dem' }).map(x => x.id), [1, 3]);
   assert.deepEqual(areaOptions(list), [{ name: 'Quận 4', count: 2 }, { name: 'Quận 1', count: 1 }],
-    'gộp "quận 4" vào "Quận 4", bỏ chốn trong thùng rác và chốn chưa ghi khu vực');
+    'gộp "quận 4" vào "Quận 4", bỏ chỗ trong thùng rác và chỗ chưa ghi khu vực');
 }
 
 // distance / format
@@ -103,7 +103,7 @@ assert.deepEqual(placeState(p(1, 'A')), { state: 'want', lastVisit: null, visitC
   const list = [
     at('a', 10.7570, 106.7000), at('b', 10.7575, 106.7040), at('c', 10.7600, 106.7020),
     at('d', 10.7610, 106.7060),                      // cũng gần → cụm 4
-    at('far1', 10.80, 106.65), at('far2', 10.8005, 106.6505),   // cặp 2 chốn: không đủ cụm
+    at('far1', 10.80, 106.65), at('far2', 10.8005, 106.6505),   // cặp 2 chỗ: không đủ cụm
     p('nocoord', 'x'),
     at('trash', 10.7571, 106.7001, { archived_at: '2026-11-01T00:00:00Z' }),
   ];
@@ -112,11 +112,11 @@ assert.deepEqual(placeState(p(1, 'A')), { state: 'want', lastVisit: null, visitC
   assert.deepEqual(cs[0].places.map(x => x.id).sort(), ['a', 'b', 'c', 'd']);
   assert.equal(cs[0].area, 'Quận 4');
   assert.ok(cs[0].spanM < 1500);
-  assert.deepEqual(nearbyClusters(list, { minSize: 2 }).map(c => c.places.length), [4, 2], 'mỗi chốn chỉ thuộc một cụm');
+  assert.deepEqual(nearbyClusters(list, { minSize: 2 }).map(c => c.places.length), [4, 2], 'mỗi chỗ chỉ thuộc một cụm');
   assert.deepEqual(nearbyClusters([]), []);
   const near = nearbyWant(list[0], [...list, at('seen', 10.7572, 106.7002, { place_visits: [v('2026-11-01')] })]);
   // a→c ≈ 400 m, a→b ≈ 440 m, a→d ≈ 720 m
-  assert.deepEqual(near.map(x => x.place.id), ['c', 'b', 'd'], 'bỏ chính nó, chốn đã đến, thùng rác; gần trước, tối đa 3');
+  assert.deepEqual(near.map(x => x.place.id), ['c', 'b', 'd'], 'bỏ chính nó, chỗ đã đến, thùng rác; gần trước, tối đa 3');
   assert.deepEqual(nearbyWant(p('z', 'z'), list), []);
 }
 
@@ -125,11 +125,11 @@ assert.deepEqual(placeState(p(1, 'A')), { state: 'want', lastVisit: null, visitC
   const at = (id, lat, lng) => p(id, id, { lat, lng });
   const url = routeUrl([at('a', 10.0, 106.0), at('far', 10.05, 106.0), at('near', 10.01, 106.0), p('x', 'không toạ độ')]);
   assert.equal(url, `https://www.google.com/maps/dir/?api=1&destination=10.05,106&waypoints=${encodeURIComponent('10,106|10.01,106')}`,
-    'gần nhất trước: a → near → far (đích), bỏ chốn không toạ độ');
+    'gần nhất trước: a → near → far (đích), bỏ chỗ không toạ độ');
   assert.equal(routeUrl([at('a', 10.5, 106.25)]), 'https://www.google.com/maps/dir/?api=1&destination=10.5,106.25');
   assert.equal(routeUrl([p('x', 'x')]), '');
   const many = Array.from({ length: 14 }, (_, i) => at(`m${i}`, 10 + i * 0.001, 106));
-  assert.equal(decodeURIComponent(routeUrl(many).split('waypoints=')[1]).split('|').length, 9, 'tối đa 10 chốn (9 điểm dừng + đích)');
+  assert.equal(decodeURIComponent(routeUrl(many).split('waypoints=')[1]).split('|').length, 9, 'tối đa 10 chỗ (9 điểm dừng + đích)');
 }
 
 // clusterByGrid (bong bóng trên bản đồ)
@@ -203,7 +203,7 @@ assert.equal(directionsUrl(p(1, 'Ốc', { area: 'Quận 4' })), `https://www.goo
   assert.equal(findDuplicatePlace(list, { name: '  oc dem  HEM 200!', area: 'quan 4' })?.id, 1);
   assert.equal(findDuplicatePlace(list, { name: 'Ốc đêm hẻm 200' })?.id, 1, 'chưa ghi khu vực vẫn gợi ý');
   assert.equal(findDuplicatePlace(list, { name: 'Ốc đêm hẻm 200', area: 'Quận 7' }), null, 'khác khu vực → không trùng');
-  assert.equal(findDuplicatePlace(list, { name: 'Bún bò Cô Ba', area: 'Quận 3' })?.id, 2, 'chốn cũ chưa ghi khu vực');
+  assert.equal(findDuplicatePlace(list, { name: 'Bún bò Cô Ba', area: 'Quận 3' })?.id, 2, 'chỗ cũ chưa ghi khu vực');
   assert.equal(findDuplicatePlace(list, { name: 'Gác Xép' }), null, 'thùng rác không tính');
   assert.equal(findDuplicatePlace(list, { name: 'Ốc đêm hẻm 200' }, 1), null, 'bỏ chính nó khi sửa');
   assert.equal(findDuplicatePlace(list, { name: '  ' }), null);
@@ -228,6 +228,10 @@ assert.equal(ratingLabel(null), '');
 assert.equal(shortDay('2026-11-27'), 'T6 27/11');
 assert.equal(shortDay('2026-11-29'), 'CN 29/11');
 assert.equal(shortDay(''), '');
+assert.equal(ddmm('2026-11-27'), '27/11');
+assert.equal(ddmm(new Date(2027, 0, 2, 0, 30).toISOString()), '02/01', 'mốc UTC hiện theo ngày của máy');
+assert.equal(ddmm(new Date(2027, 0, 2, 23, 30).toISOString()), '02/01');
+assert.equal(ddmm(null), '');
 assert.equal(planBadge(null, '2026-11-19'), null);
 assert.equal(planBadge({ due_date: '2026-11-18', completed: true }, '2026-11-19'), null, 'việc đã xong thì thôi');
 assert.deepEqual(planBadge({ due_date: null }, '2026-11-19'), { label: 'Đã hẹn', overdue: false });
@@ -250,7 +254,7 @@ assert.equal(formatPriceShort(1250000), '1,3tr');
 assert.equal(formatPriceShort(0), '');
 
 // cleanPlace
-assert.deepEqual(cleanPlace({ name: '  ' }), { error: 'Ghi tên chốn.' });
+assert.deepEqual(cleanPlace({ name: '  ' }), { error: 'Ghi tên chỗ.' });
 assert.match(cleanPlace({ name: 'x'.repeat(121) }).error, /quá dài/);
 assert.match(cleanPlace({ name: 'A', lat: 10 }).error, /thiếu một nửa/);
 assert.match(cleanPlace({ name: 'A', lat: 91, lng: 1 }).error, /không hợp lệ/);

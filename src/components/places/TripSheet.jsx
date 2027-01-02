@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import AppIcon from '../AppIcon';
-import ChonSheet from './ChonSheet';
+import PlacesSheet from './PlacesSheet';
 import SearchSelect from '../SearchSelect';
 import DatePickerPopover from '../DatePickerPopover';
 import { cleanTrip, formatTripRange } from '../../utils/tripLogic';
-import { popoverAt } from './chonData';
+import { popoverAt } from './placesData';
 import { parseCurrencyInput, formatVND } from '../../utils/currencyUtils';
 
 /**
  * Tạo / sửa chuyến đi: tên (+ dòng nhấn in nghiêng), vùng, ngày đi → về (lịch chọn khoảng), số người,
- * chốn đích (vd thẻ "Hà Giang loop" trong Muốn đến), chi phí khác cho ước tính (máy bay, xe…), ghi chú.
+ * điểm đến (vd thẻ "Hà Giang loop" trong Muốn đến), chi phí khác cho ước tính (máy bay, xe…), ghi chú.
  * Ctrl+Enter lưu, Esc đóng.
  *
  * @param {object|null} trip — có = Sửa
- * @param {object} prefill — { title, region, place_id } khi lên chuyến từ một chốn
+ * @param {object} prefill — { title, region, place_id } khi lên chuyến từ một chỗ
  * @param {(fields) => Promise<boolean>} onSave
  */
-export default function ChonTripSheet({ trip = null, prefill = {}, places, onSave, onClose }) {
+export default function TripSheet({ trip = null, prefill = {}, places, onSave, onClose }) {
   const [f, setF] = useState(() => ({
     title: trip?.title ?? prefill.title ?? '',
     tagline: trip?.tagline ?? '',
@@ -52,41 +52,43 @@ export default function ChonTripSheet({ trip = null, prefill = {}, places, onSav
   const rangeLabel = f.start_date ? formatTripRange(f) : 'Chọn ngày đi → về';
 
   return (
-    <ChonSheet
+    <PlacesSheet
       title={trip ? 'Sửa chuyến đi' : 'Lên chuyến đi'}
-      subtitle="So các lựa chọn tour, xếp chốn theo ngày, chuẩn bị đồ."
+      subtitle="So các lựa chọn tour, xếp lịch từng ngày, chuẩn bị đồ."
       onClose={onClose}
+      draft={[f, costs]}
+      error={error}
       size="md"
       footer={(
-        <button type="button" className="chon-btn chon-btn--lamp chon-btn--grow" onClick={submit} disabled={busy}>
+        <button type="button" className="places-btn places-btn--accent places-btn--grow" onClick={submit} disabled={busy}>
           <AppIcon name="flag" size={17} />{trip ? 'Lưu thay đổi' : 'Tạo chuyến đi'}
         </button>
       )}
     >
-      <form className="chon-form" onSubmit={e => { e.preventDefault(); submit(); }}
+      <form className="places-form" onSubmit={e => { e.preventDefault(); submit(); }}
         onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); } }}>
-        <label className="chon-field">
-          <span className="chon-field__label">Tên chuyến</span>
-          <input className="chon-input chon-input--title" value={f.title} onChange={e => set('title', e.target.value)}
+        <label className="places-field">
+          <span className="places-field__label">Tên chuyến</span>
+          <input className="places-input places-input--title" value={f.title} onChange={e => set('title', e.target.value)}
             placeholder="Hà Giang loop" maxLength={120} data-autofocus required />
         </label>
-        <div className="chon-row2">
-          <label className="chon-field">
-            <span className="chon-field__label">Dòng nhấn <span className="chon-field__opt">tuỳ chọn</span></span>
-            <input className="chon-input" value={f.tagline} onChange={e => set('tagline', e.target.value)}
+        <div className="places-row2">
+          <label className="places-field">
+            <span className="places-field__label">Dòng nhấn <span className="places-field__opt">tuỳ chọn</span></span>
+            <input className="places-input" value={f.tagline} onChange={e => set('tagline', e.target.value)}
               placeholder="mùa tam giác mạch" maxLength={80} />
           </label>
-          <label className="chon-field">
-            <span className="chon-field__label">Vùng</span>
-            <input className="chon-input" value={f.region} onChange={e => set('region', e.target.value)}
+          <label className="places-field">
+            <span className="places-field__label">Vùng</span>
+            <input className="places-input" value={f.region} onChange={e => set('region', e.target.value)}
               placeholder="Hà Giang" maxLength={60} />
           </label>
         </div>
 
-        <div className="chon-row2">
-          <div className="chon-field">
-            <span className="chon-field__label">Ngày đi → về</span>
-            <button type="button" className="chon-input chon-input--btn" aria-expanded={!!datePop}
+        <div className="places-row2">
+          <div className="places-field">
+            <span className="places-field__label">Ngày đi → về</span>
+            <button type="button" className="places-input places-input--btn" aria-expanded={!!datePop}
               onClick={e => setDatePop(datePop ? null : popoverAt(e.currentTarget, 360))}>
               <AppIcon name="calendar" size={16} />{rangeLabel}
             </button>
@@ -100,67 +102,65 @@ export default function ChonTripSheet({ trip = null, prefill = {}, places, onSav
               />
             )}
             {f.start_date && (
-              <button type="button" className="chon-link chon-hint" onClick={() => setF(prev => ({ ...prev, start_date: '', end_date: '' }))}>
+              <button type="button" className="places-link places-hint" onClick={() => setF(prev => ({ ...prev, start_date: '', end_date: '' }))}>
                 Bỏ ngày
               </button>
             )}
           </div>
-          <div className="chon-field">
-            <span className="chon-field__label" id="chon-trip-people">Số người</span>
-            <div className="chon-stepper" role="group" aria-labelledby="chon-trip-people">
-              <button type="button" className="chon-icon-btn" aria-label="Bớt một người" onClick={() => set('people', Math.max(1, Number(f.people) - 1))}>
+          <div className="places-field">
+            <span className="places-field__label" id="places-trip-people">Số người</span>
+            <div className="places-stepper" role="group" aria-labelledby="places-trip-people">
+              <button type="button" className="places-icon-btn" aria-label="Bớt một người" onClick={() => set('people', Math.max(1, Number(f.people) - 1))}>
                 <AppIcon name="minus" size={16} />
               </button>
-              <input className="chon-input chon-input--tiny" value={f.people} inputMode="numeric" aria-label="Số người"
+              <input className="places-input places-input--tiny" value={f.people} inputMode="numeric" aria-label="Số người"
                 onChange={e => set('people', e.target.value.replace(/\D/g, '').slice(0, 2))} />
-              <button type="button" className="chon-icon-btn" aria-label="Thêm một người" onClick={() => set('people', Math.min(50, Number(f.people || 0) + 1))}>
+              <button type="button" className="places-icon-btn" aria-label="Thêm một người" onClick={() => set('people', Math.min(50, Number(f.people || 0) + 1))}>
                 <AppIcon name="plus" size={16} />
               </button>
             </div>
           </div>
         </div>
 
-        <div className="chon-field">
-          <span className="chon-field__label">Chốn đích <span className="chon-field__opt">tuỳ chọn · nối với một chốn trong Muốn đến</span></span>
+        <div className="places-field">
+          <span className="places-field__label">Điểm đến <span className="places-field__opt">tuỳ chọn · nối với một chỗ trong Muốn đến</span></span>
           <SearchSelect
             options={places.map(p => ({ value: p.id, label: p.name, sub: p.area || undefined }))}
             value={f.place_id}
             onChange={v => set('place_id', v || '')}
-            placeholder="Chọn chốn (vd Hà Giang loop)"
-            ariaLabel="Chốn đích của chuyến"
+            placeholder="Chọn chỗ (vd Hà Giang loop)"
+            ariaLabel="Điểm đến của chuyến"
             clearable
           />
         </div>
 
-        <div className="chon-field">
-          <span className="chon-field__label">Chi phí khác <span className="chon-field__opt">· cộng vào ước tính (máy bay, xe khách…)</span></span>
+        <div className="places-field">
+          <span className="places-field__label">Chi phí khác <span className="places-field__opt">· cộng vào ước tính (máy bay, xe khách…)</span></span>
           {costs.map((c, i) => (
-            <div key={i} className="chon-cost-row">
-              <input className="chon-input" value={c.label} onChange={e => setCost(i, 'label', e.target.value)}
+            <div key={i} className="places-cost-row">
+              <input className="places-input" value={c.label} onChange={e => setCost(i, 'label', e.target.value)}
                 placeholder="Máy bay SG ⇄ Hà Nội" maxLength={60} aria-label={`Khoản ${i + 1}`} />
-              <input className="chon-input chon-cost-row__amt" value={c.amount} onChange={e => setCost(i, 'amount', e.target.value)}
+              <input className="places-input places-cost-row__amt" value={c.amount} onChange={e => setCost(i, 'amount', e.target.value)}
                 placeholder="3.6tr" inputMode="decimal" aria-label={`Số tiền khoản ${i + 1}`} />
-              <button type="button" className="chon-icon-btn" aria-label={`Bỏ khoản ${i + 1}`} onClick={() => setCosts(cs => cs.filter((_, j) => j !== i))}>
+              <button type="button" className="places-icon-btn" aria-label={`Bỏ khoản ${i + 1}`} onClick={() => setCosts(cs => cs.filter((_, j) => j !== i))}>
                 <AppIcon name="x" size={15} />
               </button>
-              {parseCurrencyInput(c.amount) > 0 && <span className="chon-hint chon-cost-row__hint">{formatVND(parseCurrencyInput(c.amount))}</span>}
+              {parseCurrencyInput(c.amount) > 0 && <span className="places-hint places-cost-row__hint">{formatVND(parseCurrencyInput(c.amount))}</span>}
             </div>
           ))}
           {costs.length < 30 && (
-            <button type="button" className="chon-btn chon-btn--dashed chon-btn--sm chon-self-start" onClick={() => setCosts(cs => [...cs, { label: '', amount: '' }])}>
+            <button type="button" className="places-btn places-btn--dashed places-btn--sm places-self-start" onClick={() => setCosts(cs => [...cs, { label: '', amount: '' }])}>
               <AppIcon name="plus" size={14} />Thêm khoản
             </button>
           )}
         </div>
 
-        <label className="chon-field">
-          <span className="chon-field__label">Ghi chú</span>
-          <textarea className="chon-input chon-textarea" rows={2} value={f.note} maxLength={2000}
+        <label className="places-field">
+          <span className="places-field__label">Ghi chú</span>
+          <textarea className="places-input places-textarea" rows={2} value={f.note} maxLength={2000}
             onChange={e => set('note', e.target.value)} placeholder="Đi mùa nào đẹp, ai rủ được…" />
         </label>
-
-        {error && <p className="chon-error" role="alert">{error}</p>}
       </form>
-    </ChonSheet>
+    </PlacesSheet>
   );
 }

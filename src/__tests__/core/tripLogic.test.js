@@ -1,5 +1,5 @@
 /**
- * tripLogic.test.js — Chuyến đi (Chốn G2): ngày, đếm ngược, lựa chọn, ước tính, chốn theo ngày, chuẩn bị,
+ * tripLogic.test.js — Chuyến đi (Places G2): ngày, đếm ngược, lựa chọn, ước tính, chỗ theo ngày, chuẩn bị,
  * gợi ý lần trước, dán báo giá, kiểm form.
  *
  * Run: node src/__tests__/core/tripLogic.test.js
@@ -71,7 +71,7 @@ assert.equal(countdown(trip({ start_date: null }), '2026-11-19'), null);
   assert.deepEqual(tripEstimate(trip()), { lines: [], total: 0, hasUnknown: false }, 'chưa chọn gì');
 }
 
-// Chốn theo ngày
+// Các chỗ theo ngày
 {
   const places = new Map([['p1', { id: 'p1' }], ['p2', { id: 'p2' }], ['p3', { id: 'p3' }], ['p4', { id: 'p4' }]]);
   const t = trip({ trip_places: [
@@ -79,7 +79,7 @@ assert.equal(countdown(trip({ start_date: null }), '2026-11-19'), null);
     { place_id: 'p1', day_index: 1, sort_order: 1 },
     { place_id: 'p3', day_index: null, sort_order: 0 },
     { place_id: 'p4', day_index: 9, sort_order: 0 },   // ngoài số ngày (chuyến bị rút ngắn) → chưa xếp
-    { place_id: 'gone', day_index: 2, sort_order: 0 }, // chốn đã xoá
+    { place_id: 'gone', day_index: 2, sort_order: 0 }, // chỗ đã xoá
   ] });
   const g = groupTripPlaces(t, places);
   assert.equal(g.days.length, 4, 'đủ 4 ngày kể cả ngày trống');
@@ -87,7 +87,7 @@ assert.equal(countdown(trip({ start_date: null }), '2026-11-19'), null);
   assert.deepEqual(g.days[1].places, []);
   assert.deepEqual(g.unscheduled.map(p => p.id), ['p3', 'p4']);
   const noDates = groupTripPlaces(trip({ start_date: null, end_date: null, trip_places: [{ place_id: 'p1', day_index: 3 }] }), places);
-  assert.deepEqual(noDates.days, [{ day: 3, date: null, places: [{ id: 'p1' }] }], 'chưa có ngày: chỉ các ngày có chốn');
+  assert.deepEqual(noDates.days, [{ day: 3, date: null, places: [{ id: 'p1' }] }], 'chưa có ngày: chỉ các ngày có chỗ');
 }
 
 // Chuẩn bị

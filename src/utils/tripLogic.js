@@ -1,5 +1,5 @@
 /**
- * tripLogic.js — logic thuần của Chuyến đi trong module Chốn (mockup 2E).
+ * tripLogic.js — logic thuần của Chuyến đi trong module Places (mockup 2E).
  * Không Supabase, không React. Một chuyến (`trip`) là dòng `trips` kèm `trip_options[]` và `trip_places[]`
  * do usePlaces nạp.
  */
@@ -101,15 +101,15 @@ export function tripEstimate(trip, option = pickedOption(trip)) {
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0), hasUnknown };
 }
 
-/* ── Chốn trong chuyến ──────────────────────────────────────── */
+/* ── Các chỗ trong chuyến ──────────────────────────────────────── */
 
 /**
- * Xếp chốn theo ngày.
+ * Xếp chỗ theo ngày.
  * @param {object} trip — có trip_places [{ place_id, day_index, sort_order }]
  * @param {Map<string, object>} placeById
  * @returns {{ days: { day, date, places }[], unscheduled: object[] }}
- *   Có số ngày → đủ các ngày kể cả ngày trống; không thì chỉ các ngày có chốn.
- *   Chốn đã bị xoá (không còn trong placeById) bị bỏ qua.
+ *   Có số ngày → đủ các ngày kể cả ngày trống; không thì chỉ các ngày có chỗ.
+ *   Chỗ đã bị xoá (không còn trong placeById) bị bỏ qua.
  */
 export function groupTripPlaces(trip, placeById) {
   const rows = [...(trip?.trip_places || [])]

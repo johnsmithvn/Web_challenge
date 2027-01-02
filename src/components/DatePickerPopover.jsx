@@ -161,8 +161,14 @@ export default function DatePickerPopover({ value, onChange, onClose, timeValue,
         onClose();
       }
     };
+    // Escape chỉ đóng lịch: bắt ở pha capture + chặn lại để hộp thoại bọc ngoài không đóng theo
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey, true);
+    };
   }, [onClose]);
 
   // ── Shortcuts ──

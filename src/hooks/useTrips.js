@@ -4,13 +4,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { logger } from '../utils/logger';
 
 /**
- * useTrips — data owner Chuyến đi của module Chốn (bảng trips, trip_options, trip_places; RPC choose_trip_option).
- * Auth-only. Bảng + RPC: docs/DATABASE.md "Chốn".
+ * useTrips — data owner Chuyến đi của module Places (bảng trips, trip_options, trip_places; RPC choose_trip_option).
+ * Auth-only. Bảng + RPC: docs/DATABASE.md "Places".
  *
  * Mỗi chuyến mang `trip_options[]`, `trip_places[]` và `prep_task` ({ id, title, due_date, completed } | null — việc
  * cha "Chuẩn bị …" bên Nhiệm vụ). Việc con của nó (danh sách chuẩn bị đã đẩy) đọc bằng useUserTasks().getSubtasks.
  * Thao tác ghi trả `{ data }` hoặc `{ error: string }`.
- * Used by: ChonPage, ChonTripView.
+ * Used by: PlacesPage, TripView.
  */
 const TRIP_SELECT = '*, trip_options(*), trip_places(*), prep_task:user_tasks!fk_trips_prep_task(id, title, due_date, completed)';
 const FAIL = 'Chưa lưu được — kiểm tra mạng rồi thử lại.';
@@ -30,6 +30,7 @@ export function useTrips() {
   const [trips, setTrips] = useState([]);           // chưa vào thùng rác
   const [tripTrash, setTripTrash] = useState([]);
   const [tripsLoading, setTripsLoading] = useState(enabled);
+  const [tripsError, setTripsError] = useState(null);
 
   const userRef = useRef(userId);
   useEffect(() => { userRef.current = userId; }, [userId]);
@@ -54,10 +55,12 @@ export function useTrips() {
     if (userRef.current !== uid) return;
     if (error) {
       logger.warn('[useTrips] fetch error:', error.message);
+      setTripsError('Chưa tải được chuyến đi. Kiểm tra mạng rồi thử lại.');
     } else {
       const all = data || [];
       setTrips(all.filter(t => !t.archived_at));
       setTripTrash(all.filter(t => t.archived_at).sort((a, b) => String(b.archived_at).localeCompare(String(a.archived_at))));
+      setTripsError(null);
     }
     setTripsLoading(false);
   }, [enabled, userId]);
@@ -109,7 +112,7 @@ export function useTrips() {
   const archiveTrip = useCallback(t => setTripTrashed(t, true), [setTripTrashed]);
   const restoreTrip = useCallback(t => setTripTrashed(t, false), [setTripTrashed]);
 
-  /** Xoá vĩnh viễn (từ thùng rác). Lựa chọn + chốn trong chuyến đi theo cascade; việc / giao dịch giữ nguyên. */
+  /** Xoá vĩnh viễn (từ thùng rác). Lựa chọn + chỗ trong chuyến đi theo cascade; việc / giao dịch giữ nguyên. */
   const deleteTrip = useCallback(async (id) => {
     if (!enabled) return { error: 'Cần đăng nhập.' };
     setTripTrash(prev => prev.filter(t => t.id !== id));
@@ -208,7 +211,7 @@ export function useTrips() {
     return { data };
   }, [enabled, patchTrip]);
 
-  // ── Chốn trong chuyến ──
+  // ── Các chỗ trong chuyến ──
   const addTripPlaces = useCallback(async (tripId, rows) => {
     if (!enabled || !rows.length) return { data: [] };
     const payload = rows.map(r => ({ ...r, trip_id: tripId, user_id: userId }));
@@ -247,7 +250,7 @@ export function useTrips() {
   }, [enabled, userId, patchTrip]);
 
   return {
-    trips, tripTrash, tripsLoading, fetchTrips,
+    trips, tripTrash, tripsLoading, tripsError, fetchTrips,
     addTrip, updateTrip, archiveTrip, restoreTrip, deleteTrip,
     addOption, updateOption, deleteOption, setLeaning, chooseOption,
     addTripPlaces, moveTripPlace, removeTripPlace,

@@ -24,8 +24,8 @@ const FinancePage       = lazy(() => import('./pages/FinancePage'));
 const AccountsPage      = lazy(() => import('./pages/AccountsPage'));
 const SettingsPage      = lazy(() => import('./pages/SettingsPage'));
 const BodyPage          = lazy(() => import('./pages/BodyPage'));
-// Chốn: nơi muốn đến & nơi đã qua (docs/FEATURES.md §8b)
-const ChonPage          = lazy(() => import('./pages/ChonPage'));
+// Places: chỗ muốn đến & chỗ đã đến (docs/FEATURES.md §8b)
+const PlacesPage          = lazy(() => import('./pages/PlacesPage'));
 // Tủ sách: sách tách từ PDF, đọc lật trang / cuộn dọc (docs/FEATURES.md "Tủ sách")
 const BooksPage         = lazy(() => import('./pages/BooksPage'));
 // FX Lab (sidebar → Khác): xem trước hiệu ứng / kịch bản nền trang Nhiệm vụ
@@ -41,10 +41,17 @@ const ROUTE_META = {
   '/accounts':   { title: 'Vault — Life Hub',                                                  desc: 'Account Vault mã hóa toàn bộ nội dung bằng AES-GCM phía client.' },
   '/settings':   { title: 'Cài Đặt — Life Hub',                                                  desc: 'Quản lý tags, quotes và hồ sơ cá nhân.' },
   '/body':       { title: 'Body · Thể Hình & Sức Khỏe — Life Hub',                            desc: 'Lộ trình tập luyện, theo dõi cơ thể và tiến bộ từng buổi tập.' },
-  '/chon':       { title: 'Chốn — Life Hub',                                                   desc: 'Nơi muốn đến & nơi đã qua: lưu quán, thắp đèn khi đã đến, ghi cảm nhận.' },
+  '/places':       { title: 'Places — Life Hub',                                                   desc: 'Chỗ muốn đến & chỗ đã đến: lưu quán, đánh dấu khi đã đến, ghi cảm nhận.' },
   '/books':      { title: 'Tủ sách — Life Hub',                                                desc: 'Thư viện sách cá nhân: đọc như sách in, lật trang hoặc cuộn, tự nhớ chỗ đang đọc.' },
   '/fx-lab':     { title: 'FX Lab — Life Hub',                                                desc: 'Xem trước hiệu ứng và kịch bản nền trang Nhiệm vụ.' },
 };
+
+/** /chon/... → /places/... (đổi tên module ở v6.50.0). Giữ cả query: app đã cài trên điện thoại còn chia sẻ link vào
+    /chon?share=1 cho tới khi Chrome cập nhật manifest. */
+function OldPlacesRedirect() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={pathname.replace('/chon', '/places') + search} replace />;
+}
 
 function PageMeta() {
   const { pathname } = useLocation();
@@ -52,8 +59,8 @@ function PageMeta() {
     ? ROUTE_META['/finance']
     : pathname.startsWith('/body')
     ? ROUTE_META['/body']
-    : pathname.startsWith('/chon')
-    ? ROUTE_META['/chon']
+    : pathname.startsWith('/places')
+    ? ROUTE_META['/places']
     : pathname.startsWith('/books')
     ? ROUTE_META['/books']
     : ROUTE_META[pathname] || ROUTE_META['/'];
@@ -73,8 +80,8 @@ function AppShell() {
     ? '/body'
     : pathname.startsWith('/finance')
     ? '/finance'
-    : pathname.startsWith('/chon')
-    ? '/chon'
+    : pathname.startsWith('/places')
+    ? '/places'
     : pathname.startsWith('/books')
     ? '/books'
     : pathname;
@@ -107,9 +114,9 @@ function AppShell() {
                 <Route path="/finance/:screen"  element={<FinancePage />} />
                 <Route path="/body"             element={<BodyPage />} />
                 <Route path="/body/:screen"     element={<BodyPage />} />
-                <Route path="/chon"             element={<ChonPage />} />
-                <Route path="/chon/:placeId"    element={<ChonPage />} />
-                <Route path="/chon/trip/:tripId" element={<ChonPage />} />
+                <Route path="/places"             element={<PlacesPage />} />
+                <Route path="/places/:placeId"    element={<PlacesPage />} />
+                <Route path="/places/trip/:tripId" element={<PlacesPage />} />
                 <Route path="/books"            element={<BooksPage />} />
                 <Route path="/books/:bookId"    element={<BooksPage />} />
                 <Route path="/books/:bookId/read" element={<BooksPage />} />
@@ -120,6 +127,7 @@ function AppShell() {
                 <Route path="/fx-lab"       element={<FxLabPage />} />
                 {/* Redirect của các route đã gỡ. Giữ lại để link/bookmark cũ
                     không rơi vào catch-all im lặng. */}
+                <Route path="/chon/*"       element={<OldPlacesRedirect />} />
                 <Route path="/tracker"      element={<Navigate to="/tasks" replace />} />
                 <Route path="/habits"       element={<Navigate to="/tasks" replace />} />
                 <Route path="/dashboard"    element={<Navigate to="/tasks" replace />} />
