@@ -36,8 +36,9 @@ async function silentPosition() {
     return null;
   }
 }
-// Không dùng tile.openstreetmap.org: DNS của một số mạng chặn cả tên miền openstreetmap.org → bản đồ trống
-const TILE_URL = 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+// Không dùng tile.openstreetmap.org: DNS của một số mạng chặn cả tên miền openstreetmap.org → bản đồ trống.
+// CARTO bắt buộc key (miễn phí, lấy theo .env.local.example): thiếu / sai key vẫn trả 200 nhưng là ô trắng in "API KEY REQUIRED".
+const TILE_URL = `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env.VITE_CARTO_KEY}`;
 const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
   + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
 

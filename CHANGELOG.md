@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v6.49.9 — 2027-01-01
+
+### Fixed
+- **Chốn — nền bản đồ chỉ còn chữ "API KEY REQUIRED"** (`ChonMap.jsx`): từ 25/09/2026 CARTO chỉ vẽ ô bản đồ khi có key. Thiếu
+  hoặc sai key vẫn trả mã 200 kèm ô trắng in chữ, nên lần đổi sang CARTO (22/12) kiểm mã 200 mà không phát hiện. Địa chỉ ô
+  nay kèm key miễn phí đọc từ biến mới `VITE_CARTO_KEY` (thêm vào `.env.local` và Vercel, xem `.env.local.example`). Kiểu
+  bản đồ và bộ lọc màu tối / sáng giữ nguyên.
+
 ## v6.49.8 — 2026-12-27
 
 ### Fixed

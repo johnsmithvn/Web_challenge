@@ -9,6 +9,7 @@ import {
   groupKanbanColumns,
   matchTaskSearch,
   STATUS_META,
+  withSlide,
 } from '../utils/kanbanUtils';
 import { parseTaskQuickText } from '../utils/taskNlpParser';
 import { sortSubtasks } from '../utils/subtaskUtils';
@@ -140,11 +141,11 @@ export default function TaskKanbanView({
   const grouped = useMemo(() => groupKanbanColumns(openTasks, completedList, range, PAGE_LOADED_AT), [openTasks, completedList, range]);
   const allVisible = useMemo(() => [...openTasks, ...completedList], [openTasks, completedList]);
 
-  const handleMoveTo = useCallback(async (task, target) => {
+  const handleMoveTo = useCallback((task, target) => withSlide(async () => {
     if (target === 'done') await completeTask(task.id);
     else if (task.completed || task.status === 'completed' || task.status === 'done') await uncompleteTask(task.id, target);
     else await updateTask(task.id, { status: target });
-  }, [completeTask, uncompleteTask, updateTask]);
+  }), [completeTask, uncompleteTask, updateTask]);
 
   const handleDrop = async (e, col) => {
     e.preventDefault();

@@ -201,9 +201,10 @@ useCollections (fetchLinkOptions, addItem cho "Viết thành bài")
   một lần đọc chỉ bảng `finance_category_overrides`, không mount `useFinance` (kéo cả giao dịch / hoá đơn / thẻ).
 - Chuẩn bị của chuyến: một nguồn sự thật mỗi lúc — trước khi đẩy là `trips.prep_items`, đẩy rồi là việc cha + việc
   con bên Nhiệm vụ (`trips.prep_task_id`), `prep_items` rỗng.
-- Bản đồ: ô CARTO Voyager (dữ liệu OpenStreetMap) tải trực tiếp từ `basemaps.cartocdn.com` (CARTO thấy vùng đang xem;
-  không dùng `tile.openstreetmap.org` vì DNS một số mạng chặn cả tên miền openstreetmap.org); vị trí người dùng chỉ
-  nằm trong state, không lưu.
+- Bản đồ: ô CARTO Voyager (dữ liệu OpenStreetMap) tải trực tiếp từ `basemaps.cartocdn.com` kèm key `VITE_CARTO_KEY`
+  (thiếu / sai key vẫn trả 200 nhưng là ô trắng in "API KEY REQUIRED"; CARTO thấy vùng đang xem; không dùng
+  `tile.openstreetmap.org` vì DNS một số mạng chặn cả tên miền openstreetmap.org); vị trí người dùng chỉ nằm trong
+  state, không lưu.
 
 ### Finance
 

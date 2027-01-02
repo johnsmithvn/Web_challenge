@@ -1532,6 +1532,15 @@
   overflow: hidden;
   cursor: grab;
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  view-transition-name: var(--tk-vt, none);
+}
+
+/* Đổi cột/trạng thái: thẻ trượt mượt tới vị trí mới thay vì bật tắt đột ngột (View Transitions API) */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
 }
 
 .tk-card:hover {

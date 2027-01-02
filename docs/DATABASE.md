@@ -274,45 +274,14 @@ Từ v5.0.0–v6.15.0 (18 file đầu):
 
 Snapshot đã tồn tại là bất biến. Schema change mới phải dùng migration timestamp mới.
 
-### Hosted fresh install / handoff
+### Hosted / cloud fresh install
 
-1. `data/schema_v4.24.0.sql`
-2. `data/migration_v5.2.0_vault.sql`
-3. `data/migration_v6.0.0_finance.sql`
-4. `data/migration_v6.2.0_vault_encryption.sql`
-5. `data/migration_v6.3.0_finance_bill_note.sql`
-6. `data/migration_v6.4.0_finance_lending.sql`
-7. `data/migration_v6.5.0_finance_bill_icon.sql`
-8. `data/migration_v6.6.0_finance_card_annual_fee.sql`
-9. `data/migration_v6.7.0_finance_bill_multi_month.sql`
-10. `data/migration_v6.8.0_finance_bill_term_offset.sql`
-11. `data/migration_v6.9.0_finance_rule_detach.sql`
-12. `data/migration_v6.9.1_finance_lending_forfeited.sql`
-13. `data/migration_v6.10.0_drop_inspirational_quotes.sql`
-14. `data/migration_v6.11.0_finance_taxonomy.sql`
-15. `data/migration_v6.12.0_finance_necessity_two_tiers.sql`
-16. `data/migration_v6.13.0_finance_transaction_description.sql`
-17. `data/migration_v6.14.0_vault_change_passphrase.sql`
-18. `data/migration_v6.15.0_vault_recovery_key.sql`
-19. `supabase/migrations/20261008000000_body_workout_v6_22_0.sql`
-20. `supabase/migrations/20261008000001_body_biometrics_v6_22_0.sql`
-21. `supabase/migrations/20261008000002_body_nutrition_checkin_v6_22_0.sql`
-22. `supabase/migrations/20261009000000_body_exercise_videos_v6_22_0.sql`
-23. `supabase/migrations/20261025000000_knowledge_topics_v6_32_0.sql` (cần Postgres 15+)
-24. `supabase/migrations/20261105000000_finance_lending_due_history_v6_35_0.sql`
-25. `supabase/migrations/20261108000000_knowledge_snippets_v6_36_0.sql`
-26. `supabase/migrations/20261119000000_places_v6_38_0.sql` (cần Postgres 15+, sau Tasks v6.19.0 + Finance)
-27. `supabase/migrations/20261119005000_places_check_refs_fix_v6_38_1.sql` — vá trigger `places_check_refs` (v6.38.0 lỗi
-    42703 khi lưu nguồn / thắp đèn). Bắt buộc nếu đã chạy bước 26.
-28. `supabase/migrations/20261119010000_trips_v6_39_0.sql` — Chuyến đi (Chốn giai đoạn 2)
-29. `supabase/migrations/20261125000000_finance_card_prepay_v6_40_0.sql` — cho `finance_pay_card_statement` trả trước
-    kỳ thẻ đang mở (nút "Trả sớm dư nợ"). Chỉ thay thân hàm, idempotent.
-30. `supabase/migrations/20261202000000_finance_work_category_v6_41_0.sql` — thêm nhóm chi `work` (Công việc)
-31. `supabase/migrations/20261222000000_books_v6_43_0.sql` — Tủ sách (`books`, `book_chapters`)
-32. `supabase/migrations/20261223000000_book_notes_v6_45_0.sql` — `collections.book_id` (mục Ghi chép ở trang sách,
-    trích dẫn từ trình đọc). Chạy sau bước 31.
-33. `supabase/migrations/20261223010000_book_review_v6_47_0.sql` — `books.review`, `books.review_audio` (thẻ review
-    đầu trang sách, audio nghe kèm). Chạy sau bước 31.
+Giống hệt local: chạy toàn bộ `supabase/migrations/*.sql` theo đúng thứ tự tên file (timestamp tự
+sort đúng), không cần liệt kê tay từng bước. 17 file `data/migration_v5.2.0...v6.15.0.sql` (tiền-CLI)
+đã được gộp vào `supabase/migrations/20260802000000_base_v5_0_0.sql` từ lâu — chỉ còn giá trị lưu trữ
+lịch sử, **không chạy lại**. `data/schema_v4.24.0.sql`, `data/migration_v4.31.0_recurrence_chain.sql`,
+`data/migration_v5.0.0_activity_logs_v2.sql`, `data/RUNBOOK.sql` cũng vậy — hồ sơ cũ, không thuộc
+fresh-install order hiện tại.
 
 Dọn dẹp bảng cũ (tùy chọn):
 - `data/drop_incubator_tables.sql` (gỡ bỏ các bảng `intention_*` của phân hệ Ươm mầm đã ngưng phát triển).
@@ -321,10 +290,6 @@ Sửa dữ liệu một lần (database đã dùng trước v6.37.0, không cầ
 - `data/repair_v6.37.0_kb_tiptap_wikilink.sql` — bài Kiến thức Trực quan bị nút "Liên kết bài viết" cũ cộng
   `Liên quan: [[…]]` vào JSON làm hỏng thân bài; tách JSON gốc, đưa các dòng đó thành đoạn văn. Chỉ sửa `body` +
   `content_format` của dòng mang dấu hiệu lỗi, chạy lại được.
-
-Không chạy `data/migration_v5.0.0_activity_logs_v2.sql` sau baseline fresh vì thay đổi đã nằm trong
-baseline. `data/migration_v4.31.0_recurrence_chain.sql` và `data/RUNBOOK.sql` là hồ sơ/upgrade cũ,
-không thuộc fresh-install order hiện tại.
 
 **Không chạy lại baseline một mình trên database đã ở v6.x.** Baseline vẫn tạo các bảng Finance legacy
 trước khi migration Finance xóa chúng; chạy riêng sẽ làm schema cuối bị drift. Khi cần dựng lại, luôn

@@ -354,7 +354,7 @@ export default function TaskCard({
   // variant === 'card' (Kanban desktop)
   const hasMeta = !!(m.run || subtasks.length || m.repeat || m.tags.length || docs.length);
   return (
-    <div className={`tk-card${selected ? ' is-selected' : ''}${menuOpen ? ' is-menu' : ''}`} style={style} onClick={() => onOpen?.(task)} onContextMenu={onContextMenu} {...dragProps}>
+    <div className={`tk-card${selected ? ' is-selected' : ''}${menuOpen ? ' is-menu' : ''}`} style={{ ...style, '--tk-vt': `tkc-${task.id}` }} onClick={() => onOpen?.(task)} onContextMenu={onContextMenu} {...dragProps}>
       <span className="tk-k-bar" />
       {elfDeco}
       {taskStyle === 'elf' && m.done && <ElfBloom />}

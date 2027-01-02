@@ -195,6 +195,12 @@ export function calculateKanbanCounts({
   };
 }
 
+/** Bọc 1 đổi trạng thái (fn async) bằng View Transitions API: thẻ trượt mượt sang cột mới nếu trình duyệt hỗ trợ. */
+export function withSlide(fn) {
+  if (typeof document !== 'undefined' && document.startViewTransition) document.startViewTransition(() => fn());
+  else fn();
+}
+
 /** Biến CSS --k-* của tình trạng thời gian k (late/today/soon/none/done/skip) — xem token --tk-ks-*. */
 export const ksStyle = (k) => ({
   '--k-glow': `var(--tk-ks-${k}-glow)`,

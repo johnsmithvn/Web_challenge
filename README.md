@@ -70,6 +70,10 @@ File [`.env.local.example`](./.env.local.example) liệt kê biến bắt buộc
 3. Copy `Project URL` → `VITE_SUPABASE_URL`
 4. Copy `anon public` key → `VITE_SUPABASE_ANON_KEY`
 
+### Tùy chọn — Nền bản đồ Chốn (CARTO)
+
+`VITE_CARTO_KEY` (`.env.local` + Vercel): nhập email tại [carto.com/basemaps/apikey](https://carto.com/basemaps/apikey), key gửi qua email, miễn phí cho dùng cá nhân.
+
 ### Tùy chọn — Google Drive (upload ảnh / audio / video / file)
 
 Mọi file được upload qua **Google Drive Service Account** (Vercel serverless [`api/upload.js`](./api/upload.js)) và phát lại qua proxy [`api/stream.js`](./api/stream.js). Upload **yêu cầu người dùng đã đăng nhập** (xác thực Supabase JWT).
@@ -283,6 +287,7 @@ Vào **Vercel → Project → Settings → Environment Variables**, thêm:
 |------|:--------:|---------|
 | `VITE_SUPABASE_URL` | ✅ | `https://xxx.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | ✅ | `sb_publishable_...` (hoặc `eyJhb...`) |
+| `VITE_CARTO_KEY` | bản đồ | Key CARTO — nền bản đồ Chốn |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | media | Service Account JSON (1 dòng) — bật upload + stream |
 | `DRIVE_FOLDER_ID` | media | ID thư mục Drive gốc — bật upload + stream |
 | `ALLOWED_ORIGIN` | ❌ | Origin app cho CORS các serverless function |
@@ -462,6 +467,7 @@ Lịch sử đầy đủ và các feature đã xóa chỉ nằm trong [`CHANGELO
 | Vấn đề | Giải pháp |
 |--------|-----------|
 | App trắng, không load | Kiểm tra `VITE_SUPABASE_URL` trong `.env.local` |
+| Bản đồ Chốn chỉ hiện "API KEY REQUIRED" | Thiếu hoặc sai `VITE_CARTO_KEY`. Local: thêm vào `.env.local` rồi chạy lại `npm run dev`; Vercel: thêm biến rồi Redeploy |
 | Upload ảnh/file thất bại | Đăng nhập trước; kiểm tra `GOOGLE_SERVICE_ACCOUNT_JSON` + `DRIVE_FOLDER_ID` trên Vercel |
 | Audio/video Drive không phát | Kiểm tra `DRIVE_FOLDER_ID` (stream proxy fail-closed nếu thiếu) |
 | Quotes tab trống / Collect lỗi khi lưu | Đối chiếu schema với ordered chain phía trên. Không chạy baseline một mình trên database v6.x |
